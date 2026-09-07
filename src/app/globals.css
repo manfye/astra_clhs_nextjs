@@ -108,3 +108,9 @@ footer{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:sp
 .mirror-message{position:absolute;top:30%;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;padding:10px 18px;color:#344738;background:#f9f9f0d9;border-radius:4px;font-family:'Songti SC','Noto Serif CJK SC',serif;font-size:clamp(18px,2.2vw,28px);letter-spacing:.08em;line-height:1.6;text-align:center;pointer-events:none;opacity:0;transition:opacity 700ms ease}
 .mirror-message.visible{opacity:1}
 @media(prefers-reduced-motion:reduce){.mirror-message{transition:none}}
+
+.mirror-character{display:inline-block;opacity:0;transform:translateY(5px)}
+.mirror-message.visible .mirror-character{animation:mirror-character-reveal 650ms cubic-bezier(.22,1,.36,1) var(--reveal-delay) both}
+@keyframes mirror-character-reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.mirror-accessible{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){.mirror-message.visible .mirror-character{animation:none;opacity:1;transform:none}}

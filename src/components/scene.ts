@@ -122,9 +122,21 @@ export function createScene(host:HTMLDivElement,onSelect:(id:string,walkingStart
  const keyUp=(e:KeyboardEvent)=>{input.keyUp(e);input.release(`key:${e.code}`);};
  const releasePointer=(e:PointerEvent)=>input.release(`pointer:${e.pointerId}`);
  const mirrorDwell=new MirrorDwell(),mirrorRay=new THREE.Raycaster(),mirrorEye=new THREE.Vector3();
- const mirrorMessage=document.createElement('div');mirrorMessage.className='mirror-message';mirrorMessage.lang='zh';mirrorMessage.setAttribute('role','status');host.appendChild(mirrorMessage);
+ const mirrorMessage=document.createElement('div');mirrorMessage.className='mirror-message';mirrorMessage.lang='zh';mirrorMessage.setAttribute('role','status');mirrorMessage.setAttribute('aria-atomic','true');host.appendChild(mirrorMessage);
  let mirrorShown=false;
- function showMirrorMessage(show:boolean){if(show===mirrorShown)return;mirrorShown=show;mirrorMessage.textContent=show?'当年的你，现在还好吗？':'';mirrorMessage.classList.toggle('visible',show);}
+ function showMirrorMessage(show:boolean){
+  if(show===mirrorShown)return;mirrorShown=show;mirrorMessage.replaceChildren();
+  if(show){
+   const sentence='当年的你，现在还好吗？';
+   const accessible=document.createElement('span');accessible.className='mirror-accessible';accessible.textContent=sentence;mirrorMessage.appendChild(accessible);
+   let delay=0;
+   for(const character of sentence){
+    const span=document.createElement('span');span.className='mirror-character';span.textContent=character;span.setAttribute('aria-hidden','true');span.style.setProperty('--reveal-delay',`${delay}ms`);mirrorMessage.appendChild(span);
+    delay+=character==='，'?480:190;
+   }
+  }
+  mirrorMessage.classList.toggle('visible',show);
+ }
  function resetMirror(){mirrorDwell.reset();showMirrorMessage(false);}
  function updateMirror(now:number){
   const model=campusWalking?campusHall:room===rooms.hall?rooms.hall:null;
