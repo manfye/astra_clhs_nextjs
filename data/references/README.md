@@ -1,0 +1,20 @@
+# User-provided visual references — 2026-09-07
+
+These photographs were supplied by the user for modeling. They are stored as local reference inputs, not exposed as application assets under `public/`. Copyright remains with the original photographers; no redistribution licence was supplied. No pictured people are reconstructed.
+
+- `classroom.png`: dark desks, blue plastic chairs, pale walls, whiteboards flanking a central display. Ceiling fans, exact dimensions, text on screens and seating layout are imagined. A clear centre aisle supports walkthrough navigation.
+- `bell.png`: a suspended bronze bell, four gold open-frame supports, decorative circular crown, two lower rings and stepped circular plinth. Dimensions and the chosen courtyard location (-30, -70 local metres) are approximate; planting avoids the sculpture footprint.
+- `hall.png`: green court floor with white markings, individual wood-topped exam desks, pale chairs, dark-green curtains, pale columns, wood-toned end wall and 愛吾鍾靈 inscription. The model uses an illustrative 24 × 36 m room and 88 desks. The photo is not confirmed to depict a particular named hall.
+
+User supplied the article text at https://zh.wikipedia.org/wiki/槟城鍾灵国民型华文中学 . Its facilities section identifies Huai Ze Hall (懷澤堂), describes classroom blocks and discusses a replacement comprehensive building after G Block's demolition. These descriptions are contextual source claims, not proof that the current OSM shapes are up to date. No current building remapping was inferred from the prose. The 2017 commemorative-bell mention is not assumed to identify the pictured sculpture.
+
+The original classroom and hall studies remain standalone views. The connected campus now reuses the classroom study in ten approximate ground-floor rooms across the two long mapped academic wings. These partitions and door locations are an interpretation, not surveyed room placements. Entry and exit switch scene visibility; returning to campus restores exterior camera limits. Walk mode has approximate furniture and wall collision boundaries. It does not model doors, stairs or navigation across floors.
+
+## Form 6 area — user correction, 7 September 2026
+The user supplied a screenshot of the southern campus and stated this area should contain the Form 6 block and car park. We interpret the existing T-shaped OSM building `276973517` beside the covered sports court as the identified block. Its mapped footprint is retained. The two-storey appearance, name board, covered eastern walkway, asphalt parking layout, bay count and parked cars are inferred, not surveyed or verified from building photographs. Random planting is excluded from this area. The car park and exterior covered walkway are navigable; the original building remains solid and its rooms are not enterable.
+
+## Front orientation — user clarification, 7 September 2026
+The user confirmed the playing field is at the front of the school. The default aerial camera now approaches from the field side, facing the clock-tower façade. Field and building coordinates are unchanged; the plan remains north-up.
+
+## Front corridors — user photographs, 7 September 2026
+The user supplied front-on and close-up photographs showing three levels, open side corridors with solid parapets, recessed classroom openings, and a projecting Art Deco central clock entrance. The front edge of OSM complex 276946665 is recessed in the render/collision model to local z=-102.3, while the raw OSM data is retained. The added slabs, columns, window frames, louvers, pilasters and cornices are separately constructed geometry. The broad front pitched roof is removed in favor of a parapet. Dimensions and bay counts remain approximate; upper corridors are visual only until stairs and elevated floor collision exist. Both ground side corridors are traversable; the central facade remains closed. The separate Blender file is not modified by this Three.js refinement.

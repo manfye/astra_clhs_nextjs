@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {threePointShot,BASKET_X,BASKET_Y,SHOOT_X} from '../src/components/basketball-rules.ts';
+const good=threePointShot(0,65);
+assert(good.made,'Centred correctly powered shot scores');
+assert(!threePointShot(0,30).made,'Underpowered shot misses');
+assert(!threePointShot(0,100).made,'Overpowered shot misses');
+assert(!threePointShot(1,65).made,'Lateral miss');
+assert(!threePointShot(-1,65).made,'Lateral miss in either direction');
+assert.equal(good.position(0).x,SHOOT_X);
+assert(Math.abs(good.position(good.crossing).y-BASKET_Y)<1e-8,'Scoring is at rim height');
+assert(good.position(good.crossing-.01).y>good.position(good.crossing+.01).y,'Ball crosses rim on descent');
+assert(SHOOT_X-BASKET_X>6.75,'Shot starts beyond three-point arc');
+console.log('PASS: made threes, short/long/lateral misses, descending rim crossing and three-point distance.');

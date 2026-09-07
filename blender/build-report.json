@@ -1,0 +1,16 @@
+{
+  "blender": "5.2.1 LTS",
+  "objects": 9322,
+  "collections": 147,
+  "mesh_objects": 6793,
+  "cameras": [
+    "01 \u00b7 Form 6 architectural overview",
+    "02 \u00b7 Whole campus",
+    "03 \u00b7 Car park at eye level",
+    "04 \u00b7 Bell courtyard"
+  ],
+  "file": "/Volumes/Mac_Extra/github/astra_clhs_nextjs/blender/chung-ling-campus.blend",
+  "notes": "Editable approximate model, not surveyed; Three.js untouched.",
+  "lights": 7,
+  "validation": "PASS: reopened saved file and validated every mesh"
+}
