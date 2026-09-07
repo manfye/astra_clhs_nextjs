@@ -87,3 +87,24 @@ footer{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:sp
 .penalty-mode .header{z-index:3;pointer-events:auto}
 .penalty-mode .header .about{display:none}
 @media(max-width:767px){.exit-game{padding:0 12px}.exit-game kbd{display:none}}
+
+/* Floating left thumbstick; the unobstructed right side retains drag-to-look. */
+.joystick-zone{display:none}
+@media(max-width:767px),(pointer:coarse),(max-width:1024px) and (max-height:500px){
+ .joystick-zone{display:block;position:absolute;z-index:1;left:0;bottom:calc(58px + env(safe-area-inset-bottom));width:46%;height:min(32dvh,240px);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+ .joystick-base{position:absolute;left:50%;top:56%;width:116px;height:116px;margin:-58px 0 0 -58px;border:1px solid #f9f9f099;background:#304d3b22;border-radius:50%;display:grid;place-items:center;pointer-events:none;box-shadow:0 0 0 5px #304d3b0d}
+ .joystick-base.active{background:#304d3b40;border-color:#f9f9f0cc}
+ .joystick-thumb{width:48px;height:48px;border-radius:50%;background:#f9f9f0c9;border:2px solid #304d3b70;box-shadow:0 2px 8px #243e3230}
+ .joystick-hint{position:absolute;top:calc(56% + 67px);width:100%;text-align:center;font-size:11px;color:var(--ink);pointer-events:none}
+ .interior .walk-controls:not(:has(span)){display:none}
+ .interior .bottom-panel{justify-content:flex-end}
+ .interior .view-toggle,.interior .place-detail,.interior .header,.interior .bottom-panel{z-index:2}
+ .about-panel{z-index:4}
+ .interior footer>span:first-child{display:none}
+ .interaction-prompt{left:auto;right:12px;transform:none;max-width:49%;bottom:calc(116px + env(safe-area-inset-bottom))}
+ .interaction-prompt kbd{display:none}
+}
+
+.mirror-message{position:absolute;top:30%;left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);width:max-content;padding:10px 18px;color:#344738;background:#f9f9f0d9;border-radius:4px;font-family:'Songti SC','Noto Serif CJK SC',serif;font-size:clamp(18px,2.2vw,28px);letter-spacing:.08em;line-height:1.6;text-align:center;pointer-events:none;opacity:0;transition:opacity 700ms ease}
+.mirror-message.visible{opacity:1}
+@media(prefers-reduced-motion:reduce){.mirror-message{transition:none}}

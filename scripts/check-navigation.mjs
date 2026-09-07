@@ -143,3 +143,25 @@ const fragments=subtractRect([[-2,-2],[2,-2],[2,2],[-2,2]],{minX:-1,maxX:1,minZ:
 const area=p=>Math.abs(p.reduce((a,v,i)=>a+v[0]*p[(i+1)%p.length][1]-p[(i+1)%p.length][0]*v[1],0))/2;
 assert(Math.abs(fragments.reduce((a,p)=>a+area(p),0)-12)<.001,'Carving removes only hall void');
 console.log('PASS: connected dewan entry, both mirror routes, return, stage and architectural carving.');
+
+const {joystickVector}=await import('../src/components/joystick-input.ts');
+const {MovementInput:JoystickMovement}=await import('../src/components/movement-input.ts');
+assert.deepEqual(joystickVector(2,2),{x:0,y:0},'thumb jitter stays in dead zone');
+assert.deepEqual(joystickVector(0,-100),{x:0,y:-1},'travel is capped');
+assert(joystickVector(0,-23).y>-.5,'partial travel provides slower movement');
+const diagonal=joystickVector(100,-100);assert(Math.abs(Math.hypot(diagonal.x,diagonal.y)-1)<1e-8);
+const joystickInput=new JoystickMovement();joystickInput.setAnalog(diagonal.x,diagonal.y);
+assert(Math.abs(Math.hypot(joystickInput.vector.x,joystickInput.vector.y)-1)<1e-8,'diagonals cannot run faster');
+joystickInput.keyDown({code:'KeyW',key:'w'});assert(Math.hypot(joystickInput.vector.x,joystickInput.vector.y)<=1.000001,'mixed inputs capped');
+joystickInput.clear();assert.deepEqual(joystickInput.vector,{x:0,y:0},'blur/mode reset stops joystick and keys');
+joystickInput.setAnalog(.5,0);joystickInput.setAnalog(0,0);assert.deepEqual(joystickInput.vector,{x:0,y:0},'touch release stops movement');
+console.log('PASS: joystick dead zone, proportional speed, diagonal cap and input resets.');
+
+const {MirrorDwell}=await import('../src/components/mirror-dwell.ts');
+const gaze=new MirrorDwell();
+assert.equal(gaze.update(true,0),false);assert.equal(gaze.update(true,2999),false);
+assert.equal(gaze.update(true,3000),true,'mirror message appears after 3 seconds');
+assert.equal(gaze.update(false,3100),false,'looking away hides the message');
+assert.equal(gaze.update(true,3200),false);assert.equal(gaze.update(true,6199),false,'separate glances never accumulate');
+gaze.reset();assert.equal(gaze.update(true,10000),false,'blur or teleport resets the gaze');
+console.log('PASS: mirror dwell timing, look-away and reset.');
