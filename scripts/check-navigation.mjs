@@ -122,3 +122,24 @@ for(const {doorX,x} of frontClassrooms){
  assert(!valid(x,-102.3),'Classroom wall beside doorway stays solid');
 }
 console.log('PASS: all front classroom entries, exits and dividing walls.');
+
+const {inCampusHall,validCampusHall,subtractRect}=await import('../src/components/dewan-layout.ts');
+const fullCampus=(x,z)=>inCampusHall(x,z)?validCampusHall(x,z):valid(x,z);
+let approach=moveWithCollision({x:7,z:-111.5},0,9.5,fullCampus);
+assert(Math.abs(approach.z+102)<.01,'Front entrance reaches physical foyer');
+const straight=moveWithCollision(approach,0,10,fullCampus);
+assert(straight.z<-100,'Mirror blocks walking straight through');
+for(const side of [-1,1]){
+ let p=moveWithCollision(approach,side*3.7,0,fullCampus);
+ p=moveWithCollision(p,0,16,fullCampus);
+ assert(Math.abs(p.z+86)<.01,'Both mirror routes reach connected hall');
+ p=moveWithCollision(p,0,-16,fullCampus);
+ p=moveWithCollision(p,-side*3.7,0,fullCampus);
+ p=moveWithCollision(p,0,-9.5,fullCampus);
+ assert(Math.abs(p.z+111.5)<.01&&Math.abs(p.x-7)<.01,'Return to front field without a scene transition');
+}
+assert(!validCampusHall(7,-55),'Stage remains a collision boundary');
+const fragments=subtractRect([[-2,-2],[2,-2],[2,2],[-2,2]],{minX:-1,maxX:1,minZ:-1,maxZ:1});
+const area=p=>Math.abs(p.reduce((a,v,i)=>a+v[0]*p[(i+1)%p.length][1]-p[(i+1)%p.length][0]*v[1],0))/2;
+assert(Math.abs(fragments.reduce((a,p)=>a+area(p),0)-12)<.001,'Carving removes only hall void');
+console.log('PASS: connected dewan entry, both mirror routes, return, stage and architectural carving.');

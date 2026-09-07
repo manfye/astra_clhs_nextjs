@@ -12,7 +12,7 @@ export function makeDewan():InteriorModel{
  for(const x of [-5.3,5.3])box(.25,4.2,10,x,2.1,22,cream);
  box(10.6,.18,10,0,4.25,22,cream,shell);
  box(4.6,3.3,.35,0,1.65,22,'#816b4d');
- const mirror=new Reflector(new THREE.PlaneGeometry(4.2,2.65),{color:0xd3ddd8,textureWidth:512,textureHeight:512,clipBias:.003});mirror.position.set(0,1.75,22.19);root.add(mirror);
+ const mirror=new Reflector(new THREE.PlaneGeometry(4.2,2.65),{color:0xd3ddd8,textureWidth:512,textureHeight:512,clipBias:.003});mirror.camera.layers.enable(1);mirror.name='Dewan foyer mirror';mirror.position.set(0,1.75,22.19);root.add(mirror);
  for(const x of [-2.2,2.2])box(.09,2.85,.07,x,1.75,22.23,'#ae9564');for(const y of [.33,3.17])box(4.5,.09,.07,0,y,22.23,'#ae9564');
  text('DEWAN  ←     →  HALL',4.3,.45,0,3.67,22.22,'#3e5145',cream);
  for(const x of [-8.6,0,8.6])box(x===0?4.6:6.8,4.2,.25,x,2.1,17,cream);

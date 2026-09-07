@@ -39,3 +39,9 @@ The user indicated another entrance at the opposite front corner. A second openi
 
 ### Front-corridor classroom correction
 The user identified each front-corridor doorway as a classroom. Seventeen bays now contain connected ground-floor rooms with open doorways, partitions, desks, chairs, boards and lighting. The ground-floor front mass is recessed to local Z=-92.3 to make room for these interiors; the upper mapped mass is retained. Furnishing counts and room dimensions are inferred from the modeled bay spacing, not surveyed.
+
+### Full dewan integrated into campus
+The full hall is now physically placed behind the clock-tower entrance at local origin (7, -78), facing the front field. The mapped solid mass is cut away for the foyer and main hall, and campus collision follows the hall walls and furnishings. Entry and exit no longer switch scenes. The mirror reflects the actual front entrance. Interior dimensions, longitudinal placement and foyer remain interpretive; the separate hall overview is retained.
+
+### Discipline Room
+The user identified front-corridor Classroom 10 as the Discipline Room. Its doorway is relabelled and its six student desks are replaced by a simple office desk, staff chair, two visitor chairs, filing cabinet and noticeboard. The office furnishings are interpretive.

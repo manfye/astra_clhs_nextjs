@@ -1,0 +1,22 @@
+{
+  "file": "/Volumes/Mac_Extra/github/astra_clhs_nextjs/blender/chung-ling-campus-fine.blend",
+  "objects": 7927,
+  "meshes": 5314,
+  "fine_canopies": 900,
+  "bevel_objects": 2433,
+  "cameras": [
+    "campus",
+    "frontage",
+    "dewan",
+    "mirror",
+    "discipline",
+    "yew",
+    "bell",
+    "gates",
+    "court"
+  ],
+  "source_sha256": "20ae0d3bab40431b6dad2ed3da1e37c2ef84711fd90adc8437d760fce9dd46ce",
+  "blender": "5.2.1 LTS",
+  "animations": "Frames 1-70 bell; Yew Zs across timeline; 120-175 football demo; 180-235 three-point demo. Game controls remain in Three.js.",
+  "scope": "Current full-campus model with detailed known areas; unknown upper interiors remain exterior studies."
+}

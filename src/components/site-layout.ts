@@ -2,9 +2,9 @@ export const FRONT_BUILDING_ID=276946665;
 /** Recess only the field-facing edge, retaining the remainder of the mapped complex. */
 export function frontageMassing(points:number[][]){return points.map(([x,z])=>[x,Math.max(z,-102.3)]);}
 export const frontClassrooms=[...[-54,27].flatMap((left,wing)=>Array.from({length:wing===0?9:8},(_,i)=>({x:left+2.2+i*4.6,doorX:left+4+i*4.6-(wing===0&&i===8?.25:0)})))];
-export const frontClassroomObstacles=frontClassrooms.flatMap(({x})=>[
+export const frontClassroomObstacles=frontClassrooms.flatMap(({x},i)=>[
  {x:x-.475,z:-102.3,w:3.55,d:.15},{x:x+2.3,z:-97.5,w:.15,d:9.6},{x:x-2.3,z:-97.5,w:.15,d:9.6},{x,z:-92.7,w:4.6,d:.15},
- ...[-99.5,-97.5,-95.5].flatMap(z=>[-.9,.9].map(dx=>({x:x+dx,z:z-.3,w:1.05,d:1.45})))
+ ...(i===9?[{x,z:-96.5,w:2,d:.85},{x,z:-95.5,w:.6,d:.7},{x:x-.6,z:-98,w:.5,d:.6},{x:x+.6,z:-98,w:.5,d:.6},{x:x-1.55,z:-93.15,w:.85,d:.55}]:[-99.5,-97.5,-95.5].flatMap(z=>[-.9,.9].map(dx=>({x:x+dx,z:z-.3,w:1.05,d:1.45}))))
 ]);
 export const frontageColumns=[-53,-46.4,-39.8,-33.2,-26.6,-20,34,40.4,46.8,53.2,59.6,66];
 export const frontageObstacles=[{x:-4.25,z:-105.1,w:17.5,d:5.6},{x:18.25,z:-105.1,w:17.5,d:5.6},...frontageColumns.map(x=>({x,z:-107,w:.6,d:.6}))];

@@ -41,7 +41,28 @@ export function makeFrontage(){
   for(const side of [-1,1])box(.15,3.6,9.6,x+side*2.3,2.2,-97.5,plaster);
   box(4.6,3.6,.15,x,2.2,-92.7,plaster);
   box(.08,2.65,.9,x+2.12,1.83,-101.75,'#8b8067');
-  const sign=text('CLASSROOM '+String(i+1).padStart(2,'0'),1.45,.32,doorX,3.36,-102.43,'#eee9d7','#35503d');sign.rotation.y=Math.PI;
+  const sign=text(i===9?'DISCIPLINE ROOM':'CLASSROOM '+String(i+1).padStart(2,'0'),i===9?1.85:1.45,.32,doorX,3.36,-102.43,'#eee9d7','#35503d');sign.rotation.y=Math.PI;
+  if(i===9){
+   // Interpretive office furnishings; the room identity was supplied by the user.
+   box(2,.09,.85,x,1.2,-96.5,'#897759');
+   for(const dx of [-.85,.85])box(.14,.75,.75,x+dx,.8,-96.5,'#605e4c');
+   box(.6,.55,.7,x-.6,.8,-96.5,'#77745d');
+   box(.58,.06,.52,x,.9,-95.5,'#3c5147');box(.58,.65,.08,x,1.23,-95.22,'#3c5147');
+   for(const dx of [-.27,.27])box(.05,.45,.4,x+dx,.65,-95.5,'#424c43');
+   for(const dx of [-.6,.6]){
+    box(.48,.06,.48,x+dx,.88,-98,'#486154');
+    box(.48,.45,.07,x+dx,1.1,-98.22,'#486154');
+    for(const leg of [-.19,.19])box(.04,.44,.38,x+dx+leg,.65,-98,'#424c43');
+   }
+   box(.85,2.1,.55,x-1.55,1.5,-93.15,'#999f91');
+   for(const y of [.9,1.45,2]){box(.76,.025,.04,x-1.55,y,-93.45,'#6a7768');box(.17,.04,.05,x-1.55,y+.2,-93.48,'#d6d4c2');}
+   box(1.4,1,.07,x+.65,2.35,-92.85,'#9f8a62');
+   for(const dx of [.25,.85])box(.4,.6,.02,x+dx,2.35,-92.9,'#ede9dc');
+   const title=text('DISCIPLINE ROOM',2.3,.4,x,3.25,-92.9,'#304c39',plaster);title.rotation.y=Math.PI;
+   box(.6,.035,.4,x+.45,1.27,-96.5,'#dad9c9');
+   box(.5,.08,1.4,x,3.9,-97.5,'#fff2ce');
+   continue;
+  }
   box(3.45,1.5,.06,x,2.35,-92.81,'#69725f');box(3.3,1.35,.06,x,2.35,-92.86,'#e9ede2');box(3.4,.08,.1,x,1.65,-92.87,'#666e5f');
   for(const z of [-99.5,-97.5,-95.5])for(const dx of [-.9,.9]){
    box(.95,.06,.6,x+dx,1.17,z,'#596052');
