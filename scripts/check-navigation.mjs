@@ -4,7 +4,7 @@ import {groundValidator,roomWalls,wingSpecs,moveWithCollision,rectBlocks} from '
 import {COURT_ID,courtPoint,landmarkObstacles,FRONT_BUILDING_ID,frontageMassing} from '../src/components/site-layout.ts';
 const data=JSON.parse(fs.readFileSync(new URL('../src/components/campus-data.json',import.meta.url),'utf8'));
 const walls=wingSpecs.flatMap(w=>Array.from({length:5},(_,i)=>roomWalls(w.x,w.z+i*12,w.rotation)).flat());
-const solids=data.features.filter(f=>f.building&&f.id!==COURT_ID&&!wingSpecs.some(w=>w.id===f.id)).map(f=>f.id===FRONT_BUILDING_ID?frontageMassing(f.points):f.points);
+const solids=data.features.filter(f=>f.building&&f.id!==COURT_ID&&!wingSpecs.some(w=>w.id===f.id)).map(f=>f.id===FRONT_BUILDING_ID?f.points.map(([x,z])=>[x,Math.max(z,-92.3)]):f.points);
 const valid=groundValidator(data.boundary,solids,[...walls,...landmarkObstacles]);
 for(const w of wingSpecs)for(let n=0;n<5;n++){
  const sign=w.rotation?-1:1,z=w.z+n*12+sign*4.4,start={x:w.corridorX,z};
@@ -78,6 +78,47 @@ console.log('PASS: bell interaction proximity.');
 for(const [left,right] of [[-52,-14],[28,65]]){
  for(let x=left;x<=right;x+=.25)assert(valid(x,-104.6),'Front ground corridor is open continuously');
 }
-assert(!valid(7,-105),'Central entrance facade remains solid');
+assert(valid(7,-105),'Central entrance is open');assert(!valid(0,-105),'Entrance side facade remains solid');
 assert(!valid(-33.2,-107),'Corridor columns block the player');
 console.log('PASS: both recessed front corridors, central facade and columns.');
+
+const {dewanObstacles,entersDewan,exitsDewan}=await import('../src/components/dewan-layout.ts');
+const hallValid=(x,z)=>Math.abs(x)<(z<17?11.65:5.05)&&Math.abs(z)<27.65&&!dewanObstacles.some(o=>rectBlocks(x,z,o,.12));
+const foyer={x:0,z:25.5};
+const mirrorStop=moveWithCollision(foyer,0,-12,hallValid);
+assert(mirrorStop.z>22.2,'Mirror blocks direct entry even across a long frame');
+for(const side of [-1,1]){
+ const turn=moveWithCollision(foyer,side*3.7,0,hallValid);
+ const intoHall=moveWithCollision(turn,0,-14,hallValid);
+ assert(Math.abs(intoHall.z-11.5)<.01,'Both side passages enter the hall');
+ const back=moveWithCollision(intoHall,0,14,hallValid);
+ assert(Math.abs(back.z-25.5)<.01,'Both passages permit return to foyer');
+}
+assert(entersDewan(7,-109)&&!entersDewan(0,-109),'Only the front doorway triggers entry');
+assert(exitsDewan(0,26)&&!exitsDewan(3.7,26),'Exit is centred on the foyer entrance');
+assert(!hallValid(0,-23),'Raised stage blocks walking');
+console.log('PASS: dewan mirror collision, both side passages, return paths and doorway triggers.');
+
+const gateCross=moveWithCollision({x:-48,z:-218},0,10,valid);assert(Math.abs(gateCross.z+208)<.01,'Front gate central opening is walkable');assert(!valid(-53.5,-215),'Front gate pillar blocks movement');console.log('PASS: front gate passage and pillar collision.');
+
+// Follow the entry apron, then turn onto the road running beside the field.
+let road=moveWithCollision({x:-48,z:-218},0,8.5,valid);
+road=moveWithCollision(road,-14,0,valid);
+road=moveWithCollision(road,0,81.5,valid);
+road=moveWithCollision(road,12,0,valid);
+road=moveWithCollision(road,0,13,valid);
+assert(Math.abs(road.x+50)<.01&&Math.abs(road.z+115)<.01,'Gate connects to west drive and frontage');
+for(const [x,z] of [[0,-215],[-67,-170],[80,-170]])assert(!valid(x,z),'Front perimeter barrier blocks walking');
+console.log('PASS: gate-to-road route and front perimeter barriers.');
+
+const secondary=moveWithCollision({x:66,z:-219},0,7,valid);assert(Math.abs(secondary.z+212)<.01,'Secondary gate opens onto driveway');assert(!valid(61.5,-215)&&!valid(70.5,-215),'Secondary gate piers block walking');assert(!valid(57,-215)&&!valid(75,-215),'Barrier stays closed beside secondary gate');console.log('PASS: secondary gate opening, piers and adjacent barriers.');
+
+const {frontClassrooms}=await import('../src/components/site-layout.ts');
+for(const {doorX,x} of frontClassrooms){
+ const entry=moveWithCollision({x:doorX,z:-104.6},0,3,valid);
+ assert(entry.z>-102,'Each front classroom doorway is open '+doorX+' '+entry.z);
+ const back=moveWithCollision(entry,0,-3,valid);
+ assert(Math.abs(back.z+104.6)<.01,'Each front classroom permits exit');
+ assert(!valid(x,-102.3),'Classroom wall beside doorway stays solid');
+}
+console.log('PASS: all front classroom entries, exits and dividing walls.');

@@ -16,3 +16,74 @@ footer{position:absolute;bottom:0;left:0;right:0;display:flex;justify-content:sp
 .bell-status{display:block;font-size:12px;color:var(--muted);margin-top:8px}.bell-status:empty{display:none}
 .interaction-prompt{position:absolute;z-index:2;left:50%;bottom:150px;transform:translateX(-50%);display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 16px;background:var(--paper);color:var(--ink);border-radius:var(--radius);font-size:13px;white-space:nowrap}.interaction-prompt:hover{background:var(--hover)}.interaction-prompt kbd{display:grid;place-items:center;width:28px;height:28px;border:1px solid var(--line);border-radius:4px;font:600 14px 'DM Sans',sans-serif}
 .penalty-mode .header{background:#e6e9e1}
+
+/* Touch layouts keep the scene central, with safe-area aware controls. */
+.explorer{height:100dvh;min-height:0}
+.scene canvas{touch-action:none}
+@media(pointer:coarse){.scene-label{min-height:44px}.penalty-panel input{height:44px}}
+@media(max-width:767px){
+ :root{--edge:12px}
+ .header{padding:calc(10px + env(safe-area-inset-top)) 12px 0}
+ .identity strong{font-size:12px}.identity small{font-size:8px}.seal{font-size:14px}
+ .about{min-height:44px;font-size:11px;padding:0 8px}
+ .intro{top:calc(78px + env(safe-area-inset-top));left:12px;right:12px}
+ .intro h1{font-size:26px}.intro p{display:none}
+ .view-toggle,.interior .view-toggle{left:12px;right:12px;max-width:none;top:auto;bottom:calc(90px + env(safe-area-inset-bottom));display:flex;justify-content:space-between}
+ .view-toggle button{min-width:44px;padding:0 8px;font-size:11px}
+ .view-toggle select{flex:1;min-width:0;max-width:none;font-size:16px;width:0}
+ .destination-picker,.focused .destination-picker{top:auto;bottom:calc(150px + env(safe-area-inset-bottom));left:12px;width:calc(100% - 80px)}
+ .destination-picker select{font-size:16px}
+ .tools{right:12px;top:45%}.tools button{width:44px}
+ .bottom-panel,.interior .bottom-panel{left:12px;right:12px;bottom:calc(30px + env(safe-area-inset-bottom));gap:6px;justify-content:space-between}
+ .environment button{padding:0 8px;min-width:44px}.tour{padding:0 9px}.location{display:none}
+ footer{padding:6px 12px calc(6px + env(safe-area-inset-bottom));font-size:9px;display:block;text-align:right}
+ footer>span:first-child{display:none}
+ .place-detail{left:12px;bottom:calc(238px + env(safe-area-inset-bottom));width:calc(100% - 80px);max-height:calc(100dvh - 340px);padding:12px}
+ .place-detail h2{font-size:23px}.place-description summary{min-height:44px;padding:12px 0}.place-detail p{font-size:14px}
+ .interior .view-toggle{top:calc(70px + env(safe-area-inset-top));bottom:auto}
+ .interior .place-detail{top:calc(130px + env(safe-area-inset-top));bottom:auto;max-height:calc(100dvh - 350px);width:calc(100% - 80px)}
+ .interior .place-detail h2{font-size:20px;margin-bottom:0}
+ .interior .bottom-panel{align-items:flex-end}
+ .walk-controls{display:grid;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);gap:4px}
+ .walk-controls button{width:48px;height:48px}
+ .walk-controls button:nth-child(1){grid-area:2/1}.walk-controls button:nth-child(2){grid-area:1/2}
+ .walk-controls button:nth-child(3){grid-area:2/2}.walk-controls button:nth-child(4){grid-area:2/3}
+ .walk-controls:has(span){display:block}
+ .interaction-prompt{bottom:calc(148px + env(safe-area-inset-bottom));max-width:calc(100% - 24px);font-size:13px;white-space:normal;width:max-content}
+ .about-panel{top:calc(64px + env(safe-area-inset-top));left:12px;right:12px;width:auto;max-height:calc(100dvh - 88px - env(safe-area-inset-top) - env(safe-area-inset-bottom));padding:22px}
+ .about-panel p{font-size:14px}
+ .penalty-panel{left:12px;right:12px;width:auto;bottom:calc(28px + env(safe-area-inset-bottom));max-height:45dvh;overflow:auto;padding:12px}
+ .penalty-heading h2{font-size:22px}.penalty-heading button{min-width:44px}
+ .penalty-score{margin:4px 0}.penalty-result{min-height:20px;margin:4px 0}
+ .penalty-panel fieldset{display:flex;gap:12px}.penalty-panel label{flex:1;min-width:0}
+ .penalty-panel input{height:44px}.penalty-panel label span{font-size:10px}
+ .penalty-mode .scene{top:calc(65px + env(safe-area-inset-top));bottom:calc(290px + env(safe-area-inset-bottom))}
+ .penalty-mode .bottom-panel{display:none}
+}
+@media(max-height:500px) and (max-width:1024px) and (orientation:landscape){
+ .intro{display:none}.header{padding-top:6px}.identity small{display:none}.seal{font-size:12px}
+ .view-toggle,.interior .view-toggle{top:60px;bottom:auto;left:auto;right:12px;max-width:calc(100% - 275px)}
+ .destination-picker,.focused .destination-picker{top:60px;bottom:auto;left:12px;width:220px}
+ .destination-picker label{display:none}
+ .place-detail,.interior .place-detail{top:116px;bottom:auto;left:12px;width:220px;max-height:calc(100dvh - 190px);padding:10px}
+ .place-detail h2{font-size:20px}
+ .tools{top:50%;right:12px}
+ .bottom-panel,.interior .bottom-panel{bottom:calc(26px + env(safe-area-inset-bottom))}
+ .walk-controls{display:flex}.walk-controls button{width:44px;height:44px}
+ .interaction-prompt{bottom:86px}
+ .penalty-panel{top:60px;bottom:26px;right:12px;left:auto;width:290px;max-height:none;overflow:auto;padding:10px}
+ .penalty-mode .scene{top:55px;left:0;right:314px;bottom:24px}
+ .penalty-panel fieldset{display:flex;gap:10px}
+ .penalty-panel label{flex:1;min-width:0}.penalty-heading h2{font-size:20px}
+ .penalty-panel input{height:36px}.penalty-result{font-size:12px;min-height:0}
+ .penalty-mode .bottom-panel{display:none}
+}
+.penalty-mode.interior .view-toggle{display:none}
+@media(max-width:360px){.view-toggle button{padding:0 5px;font-size:10px;gap:3px}.view-toggle .walk-primary{white-space:normal;flex:1}.environment button{padding:0 6px;font-size:10px}.tour{padding:0 7px;font-size:10px}.identity{gap:6px}.identity strong{font-size:11px}.about{font-size:10px}.walk-controls{grid-template-columns:repeat(3,44px)}.walk-controls button{width:44px}}
+.header-right{display:flex;align-items:center;gap:8px}
+.exit-game{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 16px;background:var(--green);color:var(--paper);font-size:14px;font-weight:600;border-radius:6px;white-space:nowrap}
+.exit-game:hover{background:#41664b}
+.exit-game kbd{font:inherit;font-size:11px;opacity:.8;border:1px solid currentColor;border-radius:3px;padding:2px 4px}
+.penalty-mode .header{z-index:3;pointer-events:auto}
+.penalty-mode .header .about{display:none}
+@media(max-width:767px){.exit-game{padding:0 12px}.exit-game kbd{display:none}}

@@ -18,3 +18,24 @@ The user confirmed the playing field is at the front of the school. The default 
 
 ## Front corridors — user photographs, 7 September 2026
 The user supplied front-on and close-up photographs showing three levels, open side corridors with solid parapets, recessed classroom openings, and a projecting Art Deco central clock entrance. The front edge of OSM complex 276946665 is recessed in the render/collision model to local z=-102.3, while the raw OSM data is retained. The added slabs, columns, window frames, louvers, pilasters and cornices are separately constructed geometry. The broad front pitched roof is removed in favor of a parapet. Dimensions and bay counts remain approximate; upper corridors are visual only until stairs and elevated floor collision exist. Both ground side corridors are traversable; the central facade remains closed. The separate Blender file is not modified by this Three.js refinement.
+
+### Dewan and entrance foyer
+User supplied stage and rear-hall photographs on 7 September 2026 and identified the front central entrance as the way into the dewan. The updated interior includes green assembly flooring, timber stage and proscenium, curtains, upper acoustic panels, a high ceiling and rear gallery inscription. The mirror partition and left/right entry passages follow the user’s recollection; their dimensions and placement are interpretive. Walking across the front doorway transitions to this separate interior scene, and returning through the foyer exits to the campus. Upper floors and the raised stage remain inaccessible.
+
+## Front gate — user photo and location correction
+The user identified the gate as being on the right side of the football field. Its model is placed on the east edge of the pitch at approximate local coordinates (77, -150), facing east. Grey fluted piers, stepped lintels, traditional right-to-left lettering and red English lettering follow the supplied photo. Gate leaves are shown open to preserve walkability. Scale and exact position remain interpretive; the existing campus boundary still limits walking outside school grounds.
+
+## Bell silhouette refinement
+The latest user-supplied low-angle bell monument photo informed a slimmer three-leg frame, flared crown with ten tall oval loops, lower arches, smaller hanging bronze bell and two broad circular steps. Counts and dimensions are interpreted from the photograph. Existing ringing, swing pivot and proximity controls are preserved.
+
+### Gate position corrected from marked screenshot
+The user subsequently circled the front corner on the opposite end of the field. This supersedes the earlier east-side interpretation: gate centre is now approximately (-48, -215), facing the front road (negative Z). Camera destination, walking spawn, pillar collisions and planting clearance move with it.
+
+### Gate driveway and front perimeter
+Following the user correction, an asphalt entry apron now joins a drive across the front edge of the field and the existing west-side drive to the frontage. A low gold and pale-green railing surrounds the front edge and both field-side returns, with an opening at the gate. Road width, barrier detail and return endpoints are interpretive.
+
+### Second front gate
+The user indicated another entrance at the opposite front corner. A second opening at approximately (66, -215) connects to the front driveway, with concrete piers and open sliding metal leaves. Its simple design is interpretive pending a close-up reference.
+
+### Front-corridor classroom correction
+The user identified each front-corridor doorway as a classroom. Seventeen bays now contain connected ground-floor rooms with open doorways, partitions, desks, chairs, boards and lighting. The ground-floor front mass is recessed to local Z=-92.3 to make room for these interiors; the upper mapped mass is retained. Furnishing counts and room dimensions are inferred from the modeled bay spacing, not surveyed.

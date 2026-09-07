@@ -27,26 +27,48 @@ export function workshop(root: THREE.Group) {
 
 export function makeBell() {
   const root=new THREE.Group();root.name='Photo-inspired iconic bell';
-  const {mesh,tube}=workshop(root);const gold='#c6a144';
-  for(const [r,h,y] of [[3.7,.18,.09],[3.1,.2,.28],[2.5,.18,.47]]) mesh(new THREE.CylinderGeometry(r,r,h,64),'#bdb6a2',0,y,0);
-  const ring=(r:number,y:number,t=.07)=>{const m=mesh(new THREE.TorusGeometry(r,t,10,64),gold,0,y,0);m.rotation.x=Math.PI/2;};
-  for(let i=0;i<4;i++) {const a=i*Math.PI/2+Math.PI/4;const p=(r:number,y:number)=>new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r);
-    tube([p(1.85,.55),p(1.2,3),p(1.14,5),p(1.6,8.2)],.115,gold);
-    tube([p(1.75,.55),p(.65,2.5),p(.8,3.05),p(1.15,3.4)],.07,gold);
+  const {mesh,tube,box}=workshop(root);const gold='#d2bc70';
+  // Two broad circular masonry steps, with small concrete feet beneath the three legs.
+  for(const [r,h,y] of [[3.7,.16,.08],[3.15,.32,.32]])mesh(new THREE.CylinderGeometry(r,r,h,96),'#c5c2af',0,y,0);
+  for(let i=0;i<64;i++){const a=i*Math.PI/32;const seam=box(.012,.008,.48,Math.cos(a)*3.4,.163,Math.sin(a)*3.4,'#9e9d8e');seam.rotation.y=Math.PI/2-a;}
+  const ring=(r:number,y:number,t=.055)=>{const m=mesh(new THREE.TorusGeometry(r,t,12,96),gold,0,y,0);m.rotation.x=Math.PI/2;};
+  const radial=(a:number,r:number,y:number)=>new THREE.Vector3(Math.cos(a)*r,y,Math.sin(a)*r);
+  // The tall tripod narrows at the bell and opens slightly beneath the crown.
+  for(let i=0;i<3;i++){
+    const a=i*Math.PI*2/3+Math.PI/6;
+    const foot=radial(a,1.92,.65);box(.5,.34,.5,foot.x,.65,foot.z,'#acae9c');
+    tube([radial(a,1.92,.8),radial(a,1.4,3.2),radial(a,1.03,5.7),radial(a,1.2,8.8)],.105,gold);
+    // Lower inverted arch connecting adjacent legs, leaving a clear open centre.
+    const next=a+Math.PI*2/3;
+    tube([radial(a,1.75,1.1),radial(a,1.03,3.7),radial(a+Math.PI/3,.64,4.65),radial(next,1.03,3.7),radial(next,1.75,1.1)],.055,gold);
   }
-  ring(2.15,8.8);ring(1.7,8.1);ring(1.26,6.75);ring(1.16,4.6);ring(1.22,4.1);
-  for(let i=0;i<12;i++){const a=i*Math.PI/6;const ornament=mesh(new THREE.TorusGeometry(.3,.035,7,24),gold,1.9*Math.cos(a),8.47,1.9*Math.sin(a));ornament.rotation.y=Math.PI/2-a;}
-  tube([new THREE.Vector3(-1.1,6.75,0),new THREE.Vector3(0,6.75,0),new THREE.Vector3(1.1,6.75,0)],.08,gold);
-  tube([new THREE.Vector3(0,6.75,0),new THREE.Vector3(0,5.7,0)],.04,'#695239');
-  const profile=[[.09,1],[.18,.93],[.25,.85],[.27,.62],[.33,.4],[.48,.13],[.58,.07],[.58,0],[.48,.02],[.38,.17],[.23,.61],[.2,.83]].map(p=>new THREE.Vector2(p[0],p[1]));
-  const bell=mesh(new THREE.LatheGeometry(profile,48),'#786349',0,4.75,0);(bell.material as THREE.MeshStandardMaterial).metalness=.72;(bell.material as THREE.MeshStandardMaterial).roughness=.3;
-  const clapper=mesh(new THREE.SphereGeometry(.105,16,12),'#55402b',0,4.83,0);
-  const stem=tube([new THREE.Vector3(0,5.5,0),new THREE.Vector3(0,4.85,0)],.03,'#55402b');
-  const pivot=new THREE.Group();pivot.name='Bell swing pivot';pivot.position.y=5.75;root.add(pivot);root.updateMatrixWorld(true);for(const part of [bell,clapper,stem])pivot.attach(part);
+  ring(1.08,5.05);ring(1.03,5.65);ring(1.02,6.9);ring(1.18,7.55);
+  // Wide crown: oval loops sit radially around a gently flared circular band.
+  ring(1.48,8.83);ring(1.78,9.8);
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5;const points:THREE.Vector3[]=[];
+    for(let j=0;j<=48;j++){
+      const t=j*Math.PI/24,y=9.315+.46*Math.sin(t),r=1.48+(y-8.83)/.97*.3;
+      const tangent=.39*Math.cos(t);
+      points.push(new THREE.Vector3(Math.cos(a)*r-Math.sin(a)*tangent,y,Math.sin(a)*r+Math.cos(a)*tangent));
+    }
+    tube(points,.035,gold);
+  }
+  // Hanging support, small bronze bell and its flared lip.
+  tube([new THREE.Vector3(-1,6.9,0),new THREE.Vector3(0,6.9,0),new THREE.Vector3(1,6.9,0)],.045,gold);
+  tube([new THREE.Vector3(0,6.9,0),new THREE.Vector3(0,6.37,0)],.035,'#776d52');
+  const profile=[[.08,.78],[.15,.73],[.2,.62],[.23,.38],[.32,.14],[.43,.055],[.46,.04],[.46,0],[.38,.02],[.27,.13],[.18,.4],[.14,.65]].map(p=>new THREE.Vector2(p[0],p[1]));
+  const bell=mesh(new THREE.LatheGeometry(profile,64),'#80735a',0,5.59,0);
+  (bell.material as THREE.MeshStandardMaterial).metalness=.65;(bell.material as THREE.MeshStandardMaterial).roughness=.38;
+  const clapper=mesh(new THREE.SphereGeometry(.08,20,12),'#594e39',0,5.64,0);
+  const stem=tube([new THREE.Vector3(0,6.25,0),new THREE.Vector3(0,5.65,0)],.025,'#594e39');
+  const pivot=new THREE.Group();pivot.name='Bell swing pivot';pivot.position.y=6.37;root.add(pivot);root.updateMatrixWorld(true);
+  for(const part of [bell,clapper,stem])pivot.attach(part);
+  root.traverse(o=>{if(o instanceof THREE.Mesh&&o.material instanceof THREE.MeshStandardMaterial&&o.material.color.getHexString()===new THREE.Color(gold).getHexString()){o.material.metalness=.42;o.material.roughness=.36;}});
   return root;
 }
 
-export type InteriorModel={root:THREE.Group;shell:THREE.Group;width:number;depth:number;height:number;obstacles:{x:number;z:number;w:number;d:number}[]};
+export type InteriorModel={dispose?:()=>void;root:THREE.Group;shell:THREE.Group;width:number;depth:number;height:number;obstacles:{x:number;z:number;w:number;d:number}[]};
 export function makeInterior(kind:'classroom'|'hall', connected=false):InteriorModel {
   const hall=kind==='hall';const width=hall?24:10,depth=hall?36:12,height=hall?9:4.2;
   const root=new THREE.Group();root.name=kind;const shell=new THREE.Group();root.add(shell);

@@ -8,7 +8,7 @@ export function makeLandmarks(){
  const root=new THREE.Group();root.add(makeFrontage());
  const facade=new THREE.Group();facade.position.set(7,0,-105.2);facade.rotation.y=Math.PI;root.add(facade);
  const f=workshop(facade);
- f.box(8,18,5,0,9.4,0,'#eeeade');f.box(5.8,2.1,5.2,0,19.45,0,'#f1eee3');
+ f.box(8,14.5,5,0,11.15,0,'#eeeade');for(const x of [-3.3,3.3])f.box(1.4,3.5,5,x,2.15,0,'#eeeade');f.box(5.8,2.1,5.2,0,19.45,0,'#f1eee3');
  f.box(6.1,.18,5.5,0,20.55,0,'#cecbbc');
  for(const x of [-4,4]){f.box(.5,15.5,5.5,x,8.2,.1,'#faf5e7');f.box(.75,.3,5.7,x,16,.1,'#dedccf');}
  for(const x of [-2.85,2.85])for(const y of [7,10.8,14]){f.box(1.1,2,.12,x,y,2.58,'#32594c');f.box(.045,2,.18,x,y,2.62,'#c6d1bf');f.box(1.1,.05,.18,x,y,2.62,'#c6d1bf');}
@@ -19,7 +19,7 @@ export function makeLandmarks(){
  const clockTexture=new THREE.CanvasTexture(clockCanvas);clockTexture.colorSpace=THREE.SRGBColorSpace;const clock=new THREE.Mesh(new THREE.CircleGeometry(1.22,64),new THREE.MeshStandardMaterial({map:clockTexture,roughness:.65}));clock.position.set(0,18.5,2.72);facade.add(clock);
  for(const x of [-3.45,3.45]){f.mesh(new THREE.CylinderGeometry(.2,.43,.5,24),'#bb933c',x,18.1,2.94);f.box(.07,.3,.12,x,18.52,2.92,'#82704b');}
  f.box(9,.4,7,0,4.5,1,'#eeeadd');f.text('CHUNG LING HIGH SCHOOL',8,.8,0,4.65,4.6,'#675525','#ede8d7');
- f.box(5,3.5,.1,0,2.15,2.8,'#3c4640');for(let x=-2.4;x<=2.4;x+=.24)f.box(.035,3.4,.08,x,2.15,2.89,'#999b83');
+ f.box(5.1,.35,.3,0,3.95,2.8,'#777d70');f.box(5,.08,5,0,.4,.2,'#b9b4a3');
  const sports=new THREE.Group();sports.position.set(court.x,0,court.z);sports.rotation.y=court.angle;root.add(sports);const s=workshop(sports);
  s.box(court.width,.12,court.depth,0,.3,0,'#657d90');
  for(const cz of [-9,9]){

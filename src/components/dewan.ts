@@ -19,7 +19,7 @@ export function makeDewan():InteriorModel{
  for(const x of [-3.75,3.75]){box(2.9,.7,.3,x,3.85,17,cream);for(const side of [-1,1]){const door=box(.09,3.4,1.25,x+side*1.45,1.7,16.4,'#5a6758');door.rotation.y=side*.12;}}
  // Rear hall gallery faces the stage. Lettering and window band follow the supplied photograph.
  box(24,5.5,.3,0,6.8,17,wood);for(let y=4.3;y<9.5;y+=.47)box(23.7,.025,.05,0,y,16.82,'#806e50');
- box(24,.45,1.1,0,4.2,16.6,cream);box(18,1.15,.12,0,6.1,16.78,'#8eada0');
+ box(24,.45,1.1,0,4.2,16.6,cream);box(18,1.15,.12,0,6.1,16.65,'#8eada0');
  for(let x=-9;x<=9;x+=2.25)box(.07,1.25,.18,x,6.1,16.68,cream);
  const lettering=text('愛  吾  鍾  靈',10,1,0,4.95,16.57,'#34352c',wood);lettering.rotation.y=Math.PI;
  // Long side elevations, curtains, high acoustic panels, fans and light strips.
@@ -58,5 +58,5 @@ export function makeDewan():InteriorModel{
  // Stacked spare chairs at the back leave both entry routes open.
  for(const side of [-1,1])for(let col=0;col<3;col++)for(let level=0;level<9;level++){const x=side*(8.9+col*.6);box(.5,.045,.5,x,.25+level*.18,13.5,'#a9b0a5');box(.5,.35,.055,x,.45+level*.18,13.72,'#a9b0a5');}
  root.add(new THREE.HemisphereLight('#fff6df','#78897a',1.5));for(const z of [-17,-3,11,23]){const light=new THREE.PointLight('#fff1da',110,30,2);light.position.set(0,z===23?3.7:8,z);root.add(light);}
- root.visible=false;return {root,shell,width:24,depth:56,height:10.2,obstacles:dewanObstacles};
+ root.visible=false;return {dispose:()=>mirror.getRenderTarget().dispose(),root,shell,width:24,depth:56,height:10.2,obstacles:dewanObstacles};
 }

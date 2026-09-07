@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import {workshop} from './interiors';
-import {frontageColumns} from './site-layout';
+import {frontageColumns,frontClassrooms} from './site-layout';
 /** Interpreted from the user's front-on photographs, not surveyed dimensions. */
 export function makeFrontage(){
- const root=new THREE.Group();root.name='Photo-inspired three-level front corridors';const {box,mesh}=workshop(root);
+ const root=new THREE.Group();root.name='Photo-inspired three-level front corridors';const {box,mesh,text}=workshop(root);
  const plaster='#eeeadd',trim='#faf5e8',shade='#d2ccba';
  // Genuine open volumes between recessed teaching wall and outer colonnade.
  for(const [left,right] of [[-54,-13],[27,66]]){
@@ -19,7 +19,7 @@ export function makeFrontage(){
     box(2.4,1.7,.11,x,floor+2.15,-102.4,'#3f5147');
     for(const dx of [-1.2,0,1.2])box(.06,1.8,.17,x+dx,floor+2.15,-102.49,'#bbb9a2');
     for(let y=1.4;y<2.96;y+=.22)box(2.4,.055,.15,x,floor+y,-102.52,'#aaa88e');
-    if(level===0){box(1.05,2.65,.12,x+1.8,floor+1.33,-102.42,'#c8c3b0');box(.09,.09,.1,x+2.17,floor+1.35,-102.53,'#695f45');}
+
    }
    for(const x of frontageColumns.filter(x=>x>=left&&x<=right)){
     box(.48,3.6,.48,x,floor+1.8,-107,trim);box(.66,.15,.66,x,floor+.09,-107,plaster);
@@ -30,6 +30,28 @@ export function makeFrontage(){
   // Flat parapet and stepped cornice replace the unsupported pitched front roof.
   box(width,.8,.28,cx,12.22,-107.2,plaster);box(width+.3,.12,.55,cx,12.65,-107.2,trim);
   for(const x of [left+.35,right-.35]){box(.1,11.4,.12,x,6,-106.8,'#b8b6a5');}
+ }
+
+ // Each ground-floor bay is a separate furnished room, entered from the corridor.
+ for(const [i,{x,doorX}] of frontClassrooms.entries()){
+  box(4.6,.16,9.6,x,.42,-97.5,'#c8c5b3');
+  box(4.6,.18,9.6,x,4.12,-97.5,plaster);
+  box(3.55,3.6,.15,x-.475,2.2,-102.3,plaster);
+  box(1.05,.85,.18,doorX,3.6,-102.3,plaster);
+  for(const side of [-1,1])box(.15,3.6,9.6,x+side*2.3,2.2,-97.5,plaster);
+  box(4.6,3.6,.15,x,2.2,-92.7,plaster);
+  box(.08,2.65,.9,x+2.12,1.83,-101.75,'#8b8067');
+  const sign=text('CLASSROOM '+String(i+1).padStart(2,'0'),1.45,.32,doorX,3.36,-102.43,'#eee9d7','#35503d');sign.rotation.y=Math.PI;
+  box(3.45,1.5,.06,x,2.35,-92.81,'#69725f');box(3.3,1.35,.06,x,2.35,-92.86,'#e9ede2');box(3.4,.08,.1,x,1.65,-92.87,'#666e5f');
+  for(const z of [-99.5,-97.5,-95.5])for(const dx of [-.9,.9]){
+   box(.95,.06,.6,x+dx,1.17,z,'#596052');
+   for(const lx of [-.38,.38])for(const lz of [-.22,.22])box(.04,.72,.04,x+dx+lx,.78,z+lz,'#424c43');
+   box(.43,.06,.43,x+dx,.88,z-.65,'#2b8092');
+   box(.43,.42,.05,x+dx,1.1,z-.85,'#2b8092');
+   for(const lx of [-.17,.17])box(.035,.43,.35,x+dx+lx,.64,z-.65,'#424c43');
+  }
+  box(1.6,.06,.7,x,1.2,-93.8,'#797662');for(const dx of [-.65,.65])box(.07,.75,.55,x+dx,.8,-93.8,'#515949');
+  box(.5,.08,1.4,x,3.9,-97.5,'#fff2ce');
  }
  // Broad Art Deco central frontage; the existing clock tower rises through its centre.
  const center=new THREE.Group();center.position.set(7,0,-105.2);center.rotation.y=Math.PI;root.add(center);const c=workshop(center);
