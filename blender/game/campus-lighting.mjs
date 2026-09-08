@@ -3,10 +3,10 @@ import * as THREE from 'three';
 export function installCampusLighting({scene,camera,renderer,sun,controls,walker,canopyBatches}){
  const coarse=matchMedia('(pointer: coarse)').matches;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
- sun.color.set('#ffdfab');sun.intensity=2.4;sun.castShadow=true;
+ sun.color.set('#ffd09a');sun.intensity=2.4;sun.castShadow=true;
  sun.shadow.mapSize.setScalar(coarse?1024:2048);sun.shadow.bias=-.00004;sun.shadow.normalBias=.008;
  sun.shadow.autoUpdate=false;scene.add(sun.target);
- const offset=new THREE.Vector3(-150,210,-130),focus=new THREE.Vector3(),lastFocus=new THREE.Vector3(Infinity,Infinity,Infinity);
+ const offset=new THREE.Vector3(-150,85,-130),focus=new THREE.Vector3(),lastFocus=new THREE.Vector3(Infinity,Infinity,Infinity);
  let lastRadius=0,disposed=false;
  scene.traverse(o=>{
   if(!o.isMesh)return;
@@ -26,5 +26,5 @@ export function installCampusLighting({scene,camera,renderer,sun,controls,walker
   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.target.updateMatrixWorld(true);sun.shadow.needsUpdate=true;
  }
  update(true);
- return {update,invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
+ return {update,setGoldenHour(golden){offset.y=golden?85:210;sun.color.set(golden?'#ffd09a':'#fff2dc');update(true);},invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
 }

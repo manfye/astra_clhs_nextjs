@@ -9,7 +9,10 @@
     "typecheck": "tsc --noEmit",
     "test:navigation": "node --experimental-strip-types scripts/check-navigation.mjs",
     "test:penalty": "node --experimental-strip-types scripts/check-penalty.mjs",
-    "test:basketball": "node --experimental-strip-types scripts/check-basketball.mjs"
+    "test:basketball": "node --experimental-strip-types scripts/check-basketball.mjs",
+    "prepare:campus": "node scripts/prepare-blender-web.mjs",
+    "predev": "npm run prepare:campus",
+    "prebuild": "npm run prepare:campus"
   },
   "dependencies": {
     "next": "^16.0.0",

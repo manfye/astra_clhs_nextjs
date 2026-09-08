@@ -111,3 +111,11 @@ The latest `chung-ling-campus-kancil.blend` adds a blue, photo-inspired Kancil h
 ## High-resolution render and walking film
 
 The [cinematic package](renders/cinematic/README.md) contains a 3840×2160 campus still, a ten-second 1920×1080/24 fps walking video and editable Blender animation files. Open `renders/cinematic/index.html` through the local server to view and download them. The MP4 was fully decoded and played through in the local browser; resolution, duration and frame-count evidence is in `renders/cinematic/delivery-validation.json`. The original campus master remains unchanged.
+
+## Next.js integration
+
+The main `/` route now hosts the detailed Blender explorer through a same-origin, full-viewport frame. The isolated document owns its Three.js controls and WebGL lifecycle. `/classic` retains the original procedural explorer as a lightweight fallback.
+
+`npm run prepare:campus` copies runtime GLBs, navigation/interaction data, gameplay modules and the installed Three.js runtime into `public/campus/`. It runs automatically before development and production builds. Generated public copies are ignored; keep the source assets under `blender/game/` in version control. Runtime imports are checked during packaging. Rendering source `.blend` files and cinematic frames are not downloaded by the website.
+
+The packaged interface removes preview diagnostics, keeps labels off, provides walk/exit/aerial controls and retains OpenStreetMap attribution. This integration does not publish or deploy the site.

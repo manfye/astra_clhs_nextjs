@@ -4,3 +4,6 @@ node_modules/
 .env*
 .DS_Store
 __pycache__/
+
+# Generated from blender/game and installed Three.js by prepare:campus.
+/public/campus/
