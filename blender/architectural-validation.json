@@ -1,0 +1,9 @@
+{
+  "reopened": true,
+  "cameras": 10,
+  "transparent_window_openings": 20,
+  "fabric_curtains": 40,
+  "mirror_retained": true,
+  "viewport_overlays_off": true,
+  "textures_packed": true
+}

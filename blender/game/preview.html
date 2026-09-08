@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dewan · exported asset check</title>
+<style>body{margin:0;background:#b9c8c8;font:14px system-ui;color:#263a30}canvas{display:block}aside{position:fixed;top:16px;left:16px;padding:14px;background:#fffffff0;border-radius:8px;max-width:310px}p{margin:8px 0}button{padding:10px;margin:3px;border:1px solid #bdc7bc;border-radius:4px;background:#fff;cursor:pointer}small{display:block;line-height:1.5}</style>
+<aside><strong>Dewan · Blender export</strong><p id="status">Loading the game asset…</p><button id="front">Towards stage</button><button id="rear">From stage</button><button id="foyer">Mirror foyer</button><small>Drag to look around. Scroll to move closer.<br>Approximate photo-based architecture. Reflection and gameplay are not included in this asset preview.</small></aside>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {Pass} from 'three/addons/postprocessing/Pass.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color('#b9c8c8');
+const camera=new THREE.PerspectiveCamera(63,innerWidth/innerHeight,.1,180);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;document.body.append(renderer.domElement);
+const pmrem=new THREE.PMREMGenerator(renderer);const environment=new RoomEnvironment();scene.environment=pmrem.fromScene(environment).texture;scene.environmentIntensity=.25;environment.dispose();pmrem.dispose();
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.minDistance=.2;controls.maxDistance=100;
+scene.add(new THREE.HemisphereLight(0xd6e6fa,0x566348,.85));
+const sun=new THREE.DirectionalLight(0xffe0b0,2);sun.position.set(-30,60,-55);scene.add(sun);sun.target.position.set(7,0,-78);scene.add(sun.target);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-34,right:34,top:34,bottom:-34,near:.5,far:160});sun.shadow.normalBias=.025;sun.shadow.bias=-.00005;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+for(const z of [-92,-80,-68,-56]){const light=new THREE.PointLight(0xfff7de,55,24,2);light.position.set(7,8,z);scene.add(light);}
+const setView=(eye,target)=>{camera.position.set(...eye);controls.target.set(...target);controls.update();};
+const front=()=>setView([7,2,-91],[7,3.9,-56]);front();
+document.querySelector('#front').onclick=front;
+document.querySelector('#rear').onclick=()=>setView([7,2.4,-59],[7,3.9,-92]);
+document.querySelector('#foyer').onclick=()=>setView([7,2,-104],[7,2,-100]);
+const asset=await new GLTFLoader().loadAsync('./dewan-game.glb');scene.add(asset.scene);
+const meshes=[];asset.scene.traverse(o=>{if(o.isMesh){meshes.push(o);o.receiveShadow=true;o.castShadow=!o.material.transmission;if(o.material.name.includes('court paint')){o.layers.set(2);camera.layers.enable(2);o.material.polygonOffset=true;o.material.polygonOffsetFactor=-1;o.material.polygonOffsetUnits=-2;o.castShadow=false;}}});
+const composer=new EffectComposer(renderer);composer.renderTarget1.samples=4;composer.renderTarget2.samples=4;composer.addPass(new RenderPass(scene,camera));const ao=new GTAOPass(scene,camera,innerWidth,innerHeight,undefined,{radius:.7,thickness:.15,samples:8});ao.blendIntensity=.7;const omitPaint=new Pass();omitPaint.needsSwap=false;omitPaint.render=()=>camera.layers.disable(2);composer.addPass(omitPaint);composer.addPass(ao);const restorePaint=new Pass();restorePaint.needsSwap=false;restorePaint.render=()=>camera.layers.enable(2);composer.addPass(restorePaint);composer.addPass(new OutputPass());
+const status=document.querySelector('#status');
+renderer.setAnimationLoop(()=>{controls.update();composer.render();status.textContent=`Loaded · ${meshes.length} meshes · textured surfaces, soft shadows and contact shading`;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);composer.setSize(innerWidth,innerHeight);});
+addEventListener('beforeunload',()=>{controls.dispose();ao.dispose();composer.dispose();renderer.dispose();});
+</script></html>

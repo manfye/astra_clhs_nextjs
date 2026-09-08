@@ -1,0 +1,7 @@
+import {threePointShot,SHOOT_X,BASKET_X,BASKET_Y,BASKET_Z} from './campus/basketball-rules.mjs';
+export function createBasketballController({ball,marker,onChange=()=>{}}){
+ let state={active:false,phase:'ready',shots:0,points:0,message:''},aim=0,power=55,time=0,shot;
+ const emit=()=>onChange({...state});
+ const reset=()=>{ball.position.set(SHOOT_X,state.active?1.3:.59,BASKET_Z);ball.rotation.set(0,0,0);};
+ return {get state(){return {...state};},start(){state={active:true,phase:'ready',shots:0,points:0,message:'Centre your aim and find the right power.'};reset();marker.visible=true;emit();},stop(){state.active=false;marker.visible=false;reset();emit();},aim(x,p){if(state.phase==='flying')return;aim=Math.max(-1.5,Math.min(1.5,x));power=Math.max(30,Math.min(100,p));marker.position.set(BASKET_X,BASKET_Y+.1,BASKET_Z+aim);},shoot(){if(!state.active||!['ready','result'].includes(state.phase))return false;reset();shot=threePointShot(aim,power);time=0;state.phase='flying';state.message='';marker.visible=false;emit();return true;},update(dt){if(!state.active||state.phase!=='flying')return false;time+=Math.max(0,dt);const p=shot.position(time);if(shot.made&&time>shot.crossing){p.x=BASKET_X;p.z=BASKET_Z;}ball.position.set(p.x,Math.max(.59,p.y),p.z);ball.rotation.z+=Math.max(0,dt)*7;if(time>=shot.crossing+.55){state.shots++;if(shot.made)state.points+=3;state.phase=state.shots===5?'finished':'result';state.message=shot.message;marker.visible=state.phase==='result';emit();}return true;}};
+}

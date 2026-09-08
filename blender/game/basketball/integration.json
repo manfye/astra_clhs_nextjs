@@ -1,0 +1,15 @@
+{
+  "master": "chung-ling-campus-sports.blend",
+  "parent": "Basketball / animated original",
+  "new_parts": [
+    "Basketball / recessed rubber panels",
+    "Basketball / inflation valve"
+  ],
+  "hidden_legacy_parts": [
+    "Campus part 00862",
+    "Campus part 00863",
+    "Campus part 00864",
+    "Campus part 00865"
+  ],
+  "inherits_original_shot_animation": true
+}

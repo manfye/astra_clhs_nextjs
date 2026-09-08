@@ -1,0 +1,23 @@
+{
+  "glbs_valid": true,
+  "canopy_placements": 900,
+  "lods": [
+    {
+      "lod": "near",
+      "triangles": 14400,
+      "bytes": 1642880
+    },
+    {
+      "lod": "medium",
+      "triangles": 1920,
+      "bytes": 220144
+    },
+    {
+      "lod": "far",
+      "triangles": 4,
+      "bytes": 448560
+    }
+  ],
+  "full_detail_triangles": 12960000,
+  "distant_triangles": 3600
+}

@@ -1,0 +1,8 @@
+{
+  "deduplicated_materials": 328,
+  "world_uv_meshes": 775,
+  "render_meshes": 617,
+  "used_materials": 310,
+  "glb_bytes": 25319048,
+  "compression": "Draco, 16-bit position quantization"
+}

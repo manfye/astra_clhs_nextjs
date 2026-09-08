@@ -1,0 +1,11 @@
+{
+  "source": "/Volumes/Mac_Extra/github/astra_clhs_nextjs/blender/chung-ling-campus-cars.blend",
+  "source_objects": 5741,
+  "render_meshes": 839,
+  "interactive_meshes": 101,
+  "triangles": 1758724,
+  "materials": 644,
+  "baked_images": 296,
+  "bytes": 146600500,
+  "source_sha256": "3557945f94715b79b7b05644a9e208e76838a5724c1eff23fb9f37316bdf90a2"
+}

@@ -1,0 +1,30 @@
+import * as THREE from 'three';
+/** Cached, focus-following sun shadows. Geometry is static except for the bell. */
+export function installCampusLighting({scene,camera,renderer,sun,controls,walker,canopyBatches}){
+ const coarse=matchMedia('(pointer: coarse)').matches;
+ renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+ sun.color.set('#ffdfab');sun.intensity=2.4;sun.castShadow=true;
+ sun.shadow.mapSize.setScalar(coarse?1024:2048);sun.shadow.bias=-.00004;sun.shadow.normalBias=.008;
+ sun.shadow.autoUpdate=false;scene.add(sun.target);
+ const offset=new THREE.Vector3(-150,210,-130),focus=new THREE.Vector3(),lastFocus=new THREE.Vector3(Infinity,Infinity,Infinity);
+ let lastRadius=0,disposed=false;
+ scene.traverse(o=>{
+  if(!o.isMesh)return;
+  const mats=Array.isArray(o.material)?o.material:[o.material];
+  o.receiveShadow=true;o.castShadow=mats.every(m=>!m.transmission&&(!m.transparent||m.alphaTest>0));
+  if(mats.some(m=>m.name.includes('court paint')))o.castShadow=false;
+ });
+ // Alpha-tested distant leaf cards cast their cutout silhouette.
+ for(const list of canopyBatches)for(const batch of list){batch.castShadow=true;batch.receiveShadow=true;}
+ function update(force=false){
+  if(disposed)return;
+  focus.copy(walker.active?camera.position:controls.target);focus.y=0;
+  focus.x=Math.round(focus.x);focus.z=Math.round(focus.z);
+  const radius=walker.active?28:Math.max(18,Math.min(180,Math.ceil(camera.position.distanceTo(controls.target)*.7/4)*4));
+  if(!force&&focus.distanceToSquared(lastFocus)<1&&radius===lastRadius)return;
+  lastFocus.copy(focus);lastRadius=radius;sun.target.position.copy(focus);sun.position.copy(focus).add(offset);
+  Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.target.updateMatrixWorld(true);sun.shadow.needsUpdate=true;
+ }
+ update(true);
+ return {update,invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
+}

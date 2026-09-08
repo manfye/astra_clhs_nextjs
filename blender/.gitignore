@@ -1,3 +1,23 @@
-*.blend1
-*.blend2
+# Local generated Blender scenes and automatic backups.
+# Keep these on disk; source generators live in scripts/.
+# Existing tracked .blend files are unaffected by ignore rules.
+*.blend
+*.blend[0-9]*
 *.log
+
+# Render frames, stills, videos, review galleries and delivery archives.
+/renders/
+
+# Intermediate baked images (the runtime GLBs embed these textures).
+/game/campus/textures/
+/game/textures/
+/game/student/uniform-weave-normal.png
+/game/basketball/base.png
+/game/basketball/normal.png
+/game/vegetation/canopy-impostor.png
+
+# Generated asset-review screenshots, not runtime textures.
+/game/**/*-preview.png
+
+# Do not ignore game/**/*.glb, game/**/*.mjs, runtime JSON or scripts/.
+# They are needed to reproduce and run the web preview.

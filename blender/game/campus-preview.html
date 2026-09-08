@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Detailed campus · game export</title>
+<style>body{margin:0;font:14px system-ui;background:#bbcbd5;color:#253c32}canvas{display:block}aside{position:fixed;left:16px;top:16px;background:#fffef4ec;padding:16px;border-radius:8px;max-width:340px}p{line-height:1.5;margin:8px 0}button{padding:10px;border:1px solid #abb9ae;background:white;border-radius:4px;margin:3px;cursor:pointer}.game-joystick-zone{display:none;position:fixed;bottom:0;left:0;width:45vw;height:min(32vh,240px);touch-action:none;z-index:5}.game-joystick-base{display:none;position:absolute;width:108px;height:108px;transform:translate(-50%,-50%);border-radius:50%;border:2px solid #fff9;background:#263d3240}.game-joystick-knob{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:#fff9}@media(pointer:coarse),(max-width:767px){.game-joystick-zone.active{display:block}aside{max-width:calc(100vw - 64px);font-size:12px}} .campus-interact{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);background:#253c32;color:white;padding:16px 22px;z-index:6}.mirror-memory{position:fixed;bottom:20%;width:100%;text-align:center;color:#fffdf3;text-shadow:0 2px 8px #243229;font:clamp(22px,4vw,38px) serif;pointer-events:none}.mirror-memory span{display:inline-block;opacity:0;transform:translateY(5px);transition:opacity 650ms ease,transform 650ms ease}.mirror-memory.revealed span{opacity:1;transform:translateY(0)}@media(prefers-reduced-motion:reduce){.mirror-memory span{transition:none}} .penalty-panel{position:fixed;right:16px;top:16px;width:280px;padding:16px;background:#fffef4f5;border-radius:8px;z-index:8}.penalty-panel header{display:flex;align-items:center;justify-content:space-between;gap:8px}.penalty-panel strong{font:23px Georgia,serif}.penalty-exit{font-weight:600;min-height:44px}.penalty-ranges label{display:block;margin:12px 0}.penalty-ranges output{float:right}.penalty-ranges input{display:block;width:100%;margin-top:8px;accent-color:#304d3d;min-height:24px}.penalty-shoot{width:100%;min-height:44px;background:#304d3d;color:white}.penalty-score{min-height:42px;line-height:1.5}.penalty-panel[hidden]{display:none}@media(max-width:699px){.penalty-panel{left:12px;right:12px;top:auto;bottom:max(12px,env(safe-area-inset-bottom));width:auto;padding:12px}.penalty-ranges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.penalty-ranges label{font-size:12px;margin:4px 0}.penalty-ranges output{float:none;display:block}.penalty-score{font-size:12px;min-height:20px;margin:6px 0}} .basketball-panel .penalty-ranges{grid-template-columns:repeat(2,minmax(0,1fr))} </style>
+<aside><strong>Detailed campus · game export</strong><p id="status">Loading…</p><button disabled id="wide">Whole campus</button><button disabled id="near">Front building</button><button disabled id="middle">Inside dewan</button><button disabled id="mirror-view">Mirror foyer</button><button disabled id="bell-view">Bell courtyard</button><button disabled id="cars-view">Car park</button><button disabled id="field-view">Football field</button><button disabled id="court-view">Basketball court</button><button disabled id="walk">Walk around</button><p id="walk-help">Drag to orbit. Scroll to approach.<br>Static asset preview. Gameplay integration is in progress.</p></aside>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createCampusNavigation} from './campus-navigation.mjs';
+import {installCampusBasketball} from './campus-basketball.mjs';
+import {installCampusPenalty} from './campus-penalty.mjs';
+import {installCampusLighting} from './campus-lighting.mjs';
+import {installCampusInteractions} from './campus-interactions.mjs';
+import {installCampusWalk} from './campus-walk.mjs';
+import {chooseCanopyLod} from './vegetation-lod.mjs';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+try {
+const scene=new THREE.Scene();scene.background=new THREE.Color('#bbcbd5');
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,1500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const pmrem=new THREE.PMREMGenerator(renderer);const env=new RoomEnvironment();scene.environment=pmrem.fromScene(env).texture;scene.environmentIntensity=.3;env.dispose();pmrem.dispose();
+scene.add(new THREE.HemisphereLight(0xdbe7ff,0x4b5840,1.05));const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);
+
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=750;controls.minDistance=1;
+const draco=new DRACOLoader();draco.setDecoderPath('/node_modules/three/examples/jsm/libs/draco/gltf/');const loader=new GLTFLoader().setDRACOLoader(draco);
+const campus=await loader.loadAsync('./campus/campus-game.glb');scene.add(campus.scene);campus.scene.traverse(o=>{if(o.isMesh&&o.material.name.includes('court paint')){o.material.polygonOffset=true;o.material.polygonOffsetFactor=-1;o.material.polygonOffsetUnits=-2;}});
+const [kancilAsset,kancilPlacement]=await Promise.all([loader.loadAsync('./kancil/blue-kancil.glb'),fetch('./kancil/placement.json').then(r=>r.json())]);
+const kancil=kancilAsset.scene;kancil.position.fromArray(kancilPlacement.position);kancil.rotation.y=kancilPlacement.rotation_y;campus.scene.add(kancil);
+const glass=new Map();campus.scene.updateMatrixWorld(true);campus.scene.traverse(o=>{if(!o.isMesh||!o.material.transmission)return;if(!glass.has(o.material))glass.set(o.material,{strength:o.material.transmission,objects:[]});o.geometry.computeBoundingSphere();glass.get(o.material).objects.push(o);});
+function updateGlazing(){for(const [material,data] of glass){const near=data.objects.some(o=>{const sphere=o.geometry.boundingSphere;const center=o.localToWorld(sphere.center.clone());return camera.position.distanceTo(center)-sphere.radius<55;});const value=near?data.strength:0;if(material.transmission!==value){material.transmission=value;material.needsUpdate=true;}}}
+
+for(const z of [-92,-80,-68,-56]){const light=new THREE.PointLight(0xfff3da,60,22,2);light.position.set(7,8,z);scene.add(light);}
+const [data,...assets]=await Promise.all([fetch('./vegetation/placements.json').then(r=>r.json()),...['near','medium','far'].map(name=>loader.loadAsync(`./vegetation/canopy-${name}.glb`))]);
+const basis=new THREE.Matrix4().makeRotationX(-Math.PI/2),inverse=basis.clone().invert();
+const matrices=data.canopies.map(p=>new THREE.Matrix4().multiplyMatrices(basis,new THREE.Matrix4().set(...p.matrix)).multiply(inverse));
+const positions=matrices.map(m=>new THREE.Vector3().setFromMatrixPosition(m));
+const batches=assets.map((asset,lod)=>{const list=[];asset.scene.updateMatrixWorld(true);asset.scene.traverse(o=>{if(!o.isMesh)return;const geometry=o.geometry.clone().applyMatrix4(o.matrixWorld);const material=lod===2?new THREE.MeshBasicMaterial({map:o.material.map,alphaTest:.45,side:THREE.DoubleSide}):o.material.clone();material.transparent=false;const batch=new THREE.InstancedMesh(geometry,material,900);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.frustumCulled=false;batch.count=0;scene.add(batch);list.push(batch);});return list;});
+const [navigationData,hallCollision]=await Promise.all([fetch('./campus/navigation.json').then(r=>r.json()),fetch('./dewan-collision.json').then(r=>r.json())]);
+navigationData.obstacles.push(kancilPlacement.collision);
+const walkButton=document.querySelector('#walk'),walkHelp=document.querySelector('#walk-help');
+const walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation:createCampusNavigation(navigationData,hallCollision),onState:active=>{walkButton.textContent=active?'Exit walk · Esc':'Walk around';for(const id of ['wide','near','middle','mirror-view','bell-view','cars-view','field-view','court-view'])document.querySelector('#'+id).hidden=active;walkHelp.textContent=active?'WASD / arrows to move. Drag to look. On mobile, drag the lower-left area to move.':'Drag to orbit. Scroll to approach. Static asset preview; gameplay integration is in progress.';}});
+walkButton.onclick=()=>{if(walker.active)walker.stop();else if(camera.position.y<12&&createCampusNavigation(navigationData,hallCollision).valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else walker.start();};
+const interactionManifest=await fetch('./campus/interactions.json').then(r=>r.json());
+const interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest:interactionManifest,studentAsset:await loader.loadAsync('./student/student-game.glb')});
+const lighting=installCampusLighting({scene,camera,renderer,sun,controls,walker,canopyBatches:batches});
+const penalty=installCampusPenalty({scene,campus:campus.scene,camera,controls,walker,manifest:interactionManifest,invalidateShadow:()=>lighting.invalidate()});
+const basketball=installCampusBasketball({ballAsset:await loader.loadAsync('./basketball/basketball-game.glb'),scene,campus:campus.scene,camera,controls,walker,manifest:interactionManifest,invalidateShadow:()=>lighting.invalidate()});
+addEventListener('beforeunload',()=>{basketball.dispose();penalty.dispose();lighting.dispose();interactions.dispose();walker.dispose();});let lastFrame=0;
+const levels=new Uint8Array(900).fill(2),counts=[0,0,0];let last=0;
+const eye=positions.reduce((a,b)=>b.z<a.z?b:a).clone();
+const view=(position,target)=>{camera.position.copy(position);controls.target.copy(target);controls.update();};
+const wide=()=>view(new THREE.Vector3(230,230,-330),new THREE.Vector3(0,6,-20));wide();
+document.querySelector('#wide').onclick=wide;
+document.querySelector('#near').onclick=()=>view(new THREE.Vector3(7,7,-140),new THREE.Vector3(7,8,-105));
+document.querySelector('#middle').onclick=()=>view(new THREE.Vector3(7,2,-91),new THREE.Vector3(7,4,-55));
+document.querySelector('#mirror-view').onclick=()=>view(new THREE.Vector3(7,2.08,-104),new THREE.Vector3(7,2.15,-100.19));
+document.querySelector('#bell-view').onclick=()=>view(new THREE.Vector3(-30,2.08,-77),new THREE.Vector3(-30,5,-70));
+document.querySelector('#cars-view').onclick=()=>view(new THREE.Vector3(-2,5.5,70),new THREE.Vector3(-16,1.3,77));
+document.querySelector('#field-view').onclick=()=>view(new THREE.Vector3(44,2.16,-164),new THREE.Vector3(59,1.6,-164));
+document.querySelector('#court-view').onclick=()=>view(new THREE.Vector3(-28.78,1.9,124.9),new THREE.Vector3(-38.55,3.05,128.55));
+function updateLod(){let changed=false;counts.fill(0);for(let i=0;i<900;i++){const distance=camera.position.distanceTo(positions[i]);const level=chooseCanopyLod(distance,levels[i]);if(levels[i]!==level)changed=true;levels[i]=level;for(const batch of batches[level])batch.setMatrixAt(counts[level],matrices[i]);counts[level]++;}for(let i=0;i<3;i++)for(const batch of batches[i]){batch.count=counts[i];batch.instanceMatrix.needsUpdate=true;}if(changed)lighting.invalidate();}
+for(const button of document.querySelectorAll('button'))button.disabled=false;
+const status=document.querySelector('#status');renderer.setAnimationLoop(time=>{const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;if(walker.active)walker.update(dt);else if(controls.enabled)controls.update();penalty.update(dt);basketball.update(dt);if(interactions.update(dt,time))lighting.invalidate();lighting.update();if(time-last>150){updateLod();updateGlazing();last=time;}renderer.render(scene,camera);status.textContent=`Near ${counts[0]} · medium ${counts[1]} · far ${counts[2]} | ${renderer.info.render.calls} draw calls | ${renderer.info.render.triangles.toLocaleString()} triangles${walker.active?` | Position ${camera.position.x.toFixed(2)}, ${camera.position.z.toFixed(2)}`:''}`;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+} catch(error) {document.querySelector('#status').textContent='Could not load the campus. Refresh to retry.';console.error(error);}
+</script></html>

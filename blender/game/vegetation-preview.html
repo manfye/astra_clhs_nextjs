@@ -1,0 +1,32 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Campus vegetation · LOD check</title>
+<style>body{margin:0;font:14px system-ui;background:#bbcbd5;color:#253c32}canvas{display:block}aside{position:fixed;left:16px;top:16px;background:#fffef4ec;padding:16px;border-radius:8px;max-width:340px}p{line-height:1.5;margin:8px 0}button{padding:10px;border:1px solid #abb9ae;background:white;border-radius:4px;margin:3px;cursor:pointer}</style>
+<aside><strong>Campus vegetation · game asset check</strong><p id="status">Loading…</p><button id="wide">Whole campus</button><button id="near">Close to a tree</button><button id="middle">Medium distance</button><p>Drag to orbit. Scroll to approach.<br>Vegetation-only test; architecture is not loaded.</p></aside>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {chooseCanopyLod} from './vegetation-lod.mjs';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color('#bbcbd5');
+const camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,1500);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdbe7ff,0x4b5840,2));const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(175,450),new THREE.MeshStandardMaterial({color:'#637953',roughness:1}));ground.rotation.x=-Math.PI/2;ground.position.z=-20;scene.add(ground);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=750;controls.minDistance=1;
+const loader=new GLTFLoader();
+const [data,...assets]=await Promise.all([fetch('./vegetation/placements.json').then(r=>r.json()),...['near','medium','far'].map(name=>loader.loadAsync(`./vegetation/canopy-${name}.glb`))]);
+const basis=new THREE.Matrix4().makeRotationX(-Math.PI/2),inverse=basis.clone().invert();
+const matrices=data.canopies.map(p=>new THREE.Matrix4().multiplyMatrices(basis,new THREE.Matrix4().set(...p.matrix)).multiply(inverse));
+const positions=matrices.map(m=>new THREE.Vector3().setFromMatrixPosition(m));
+const batches=assets.map((asset,lod)=>{const list=[];asset.scene.updateMatrixWorld(true);asset.scene.traverse(o=>{if(!o.isMesh)return;const geometry=o.geometry.clone().applyMatrix4(o.matrixWorld);const material=lod===2?new THREE.MeshBasicMaterial({map:o.material.map,alphaTest:.45,side:THREE.DoubleSide}):o.material.clone();material.transparent=false;const batch=new THREE.InstancedMesh(geometry,material,900);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.frustumCulled=false;batch.count=0;scene.add(batch);list.push(batch);});return list;});
+const levels=new Uint8Array(900).fill(2),counts=[0,0,0];let last=0;
+const eye=positions.reduce((a,b)=>b.z<a.z?b:a).clone();
+const view=(position,target)=>{camera.position.copy(position);controls.target.copy(target);controls.update();};
+const wide=()=>view(new THREE.Vector3(230,230,-330),new THREE.Vector3(0,6,-20));wide();
+document.querySelector('#wide').onclick=wide;
+document.querySelector('#near').onclick=()=>view(eye.clone().add(new THREE.Vector3(0,-1,-8)),eye);
+document.querySelector('#middle').onclick=()=>view(eye.clone().add(new THREE.Vector3(0,0,-32)),eye);
+function updateLod(){counts.fill(0);for(let i=0;i<900;i++){const distance=camera.position.distanceTo(positions[i]);const level=chooseCanopyLod(distance,levels[i]);levels[i]=level;for(const batch of batches[level])batch.setMatrixAt(counts[level],matrices[i]);counts[level]++;}for(let i=0;i<3;i++)for(const batch of batches[i]){batch.count=counts[i];batch.instanceMatrix.needsUpdate=true;}}
+const status=document.querySelector('#status');renderer.setAnimationLoop(time=>{controls.update();if(time-last>150){updateLod();last=time;}renderer.render(scene,camera);status.textContent=`Near ${counts[0]} · medium ${counts[1]} · far ${counts[2]} | ${renderer.info.render.calls} draw calls | ${renderer.info.render.triangles.toLocaleString()} triangles`;});
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+</script></html>

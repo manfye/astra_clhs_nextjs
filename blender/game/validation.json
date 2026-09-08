@@ -1,0 +1,11 @@
+{
+  "glb_valid": true,
+  "mesh_batches": 26,
+  "normal_mapped_materials": 11,
+  "embedded_images": 19,
+  "glass_transmission_exported": true,
+  "left_and_right_mirror_routes_clear": true,
+  "mirror_blocks_direct_route": true,
+  "character_radius": 0.28,
+  "glb_bytes": 16254848
+}

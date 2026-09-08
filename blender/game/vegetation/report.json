@@ -1,0 +1,12 @@
+{
+  "canopies": 900,
+  "triangles_per_canopy": [
+    14400,
+    1920,
+    4
+  ],
+  "full_detail_triangles": 12960000,
+  "far_only_triangles": 3600,
+  "near_distance_m": 18,
+  "medium_distance_m": 55
+}

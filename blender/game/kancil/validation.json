@@ -1,0 +1,9 @@
+{
+  "seven_existing_cars_preserved": true,
+  "new_kancils": 1,
+  "tyres": 4,
+  "mesh_parts": 159,
+  "ground_min": 0.37400001287460327,
+  "collision_contains_geometry": true,
+  "glb_bytes": 1409700
+}

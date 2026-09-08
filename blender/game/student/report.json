@@ -1,0 +1,8 @@
+{
+  "height_m": 1.71,
+  "bones": 16,
+  "mesh_batches": 14,
+  "triangles": 32779,
+  "glb_bytes": 1157180,
+  "limitations": "Generic original anatomy; segment weights need deformation cleanup for vigorous animations."
+}

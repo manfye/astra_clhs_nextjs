@@ -1,0 +1,10 @@
+{
+  "source": "/Volumes/Mac_Extra/github/astra_clhs_nextjs/blender/chung-ling-campus-hall-finishes.blend",
+  "source_objects": 1631,
+  "render_batches": 26,
+  "triangles": 255526,
+  "collision_boxes": 56,
+  "glb_bytes": 16254848,
+  "source_sha256": "36a405d52a9ad1c02adc33ec82e8e465e30138620870455b7b204090b4d00705",
+  "scope": "refined dewan static asset; combined campus package requires regeneration to include this finish pass"
+}

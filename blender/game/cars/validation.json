@@ -1,0 +1,72 @@
+{
+  "legacy_roof_overlap_absent": true,
+  "vehicles": 7,
+  "wheel_count": 28,
+  "old_cars_hidden": true,
+  "original_collision_envelopes_preserved": true,
+  "checks": [
+    {
+      "name": "Detailed parked sedan 1",
+      "parts": 150,
+      "ground_contact": 0.3700000047683716,
+      "collision_half_extents": [
+        2.295675277709961,
+        1.5713272094726562
+      ]
+    },
+    {
+      "name": "Detailed parked sedan 2",
+      "parts": 150,
+      "ground_contact": 0.3700000047683716,
+      "collision_half_extents": [
+        2.295675277709961,
+        1.5713272094726562
+      ]
+    },
+    {
+      "name": "Detailed parked sedan 3",
+      "parts": 150,
+      "ground_contact": 0.3700000047683716,
+      "collision_half_extents": [
+        2.295675277709961,
+        1.5713272094726562
+      ]
+    },
+    {
+      "name": "Detailed parked sedan 4",
+      "parts": 150,
+      "ground_contact": 0.3700000047683716,
+      "collision_half_extents": [
+        2.295675277709961,
+        1.5713272094726562
+      ]
+    },
+    {
+      "name": "Detailed parked sedan 5",
+      "parts": 150,
+      "ground_contact": 0.3700000047683716,
+      "collision_half_extents": [
+        2.295675277709961,
+        1.5713310241699219
+      ]
+    },
+    {
+      "name": "Detailed parked sedan 6",
+      "parts": 150,
+      "ground_contact": 0.3700000047683716,
+      "collision_half_extents": [
+        2.295675277709961,
+        1.5713272094726562
+      ]
+    },
+    {
+      "name": "Detailed parked sedan 7",
+      "parts": 150,
+      "ground_contact": 0.3700000047683716,
+      "collision_half_extents": [
+        2.295675277709961,
+        1.5713272094726562
+      ]
+    }
+  ]
+}

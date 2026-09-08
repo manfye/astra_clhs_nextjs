@@ -1,0 +1,11 @@
+{
+  "radius_metres": 0.12,
+  "vertices": 1986,
+  "triangles": 3968,
+  "embedded_maps": [
+    "base",
+    "normal"
+  ],
+  "glb_bytes": 2236936,
+  "original_unbranded_prop": true
+}

@@ -1,0 +1,324 @@
+{
+  "coordinate_system": "Three.js Y-up metres",
+  "groups": {
+    "Bell swing pivot": {
+      "objects": [
+        "Campus part 00591",
+        "Campus part 00592",
+        "Campus part 00593"
+      ],
+      "position": [
+        -30.0,
+        6.670000076293945,
+        -70.0
+      ],
+      "blender_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        -30.0,
+        0.0,
+        1.0,
+        0.0,
+        70.0,
+        0.0,
+        0.0,
+        1.0,
+        6.670000076293945,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Dewan foyer mirror": {
+      "objects": [
+        "Dewan foyer mirror"
+      ],
+      "position": [
+        7.0,
+        2.1500000953674316,
+        -100.19000244140625
+      ],
+      "blender_matrix": [
+        -1.0,
+        -1.2246468525851679e-16,
+        0.0,
+        7.0,
+        1.2246468525851679e-16,
+        -1.0,
+        0.0,
+        100.19000244140625,
+        0.0,
+        0.0,
+        1.0,
+        2.1500000953674316,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Student in white uniform and green shorts": {
+      "objects": [],
+      "position": [
+        7.0,
+        0.4000000059604645,
+        -103.0
+      ],
+      "blender_matrix": [
+        1.0,
+        0.0,
+        0.0,
+        7.0,
+        0.0,
+        1.0,
+        0.0,
+        103.0,
+        0.0,
+        0.0,
+        1.0,
+        0.4000000059604645,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Penalty football and goalkeeper": {
+      "objects": [
+        "Campus part 00796",
+        "Campus part 00797",
+        "Campus part 00798",
+        "Campus part 00799",
+        "Campus part 00800",
+        "Campus part 00801",
+        "Campus part 00802",
+        "Campus part 00803",
+        "Campus part 00804",
+        "Campus part 00805",
+        "Campus part 00806",
+        "Campus part 00807",
+        "Campus part 00808",
+        "Campus part 00809",
+        "Campus part 00810",
+        "Campus part 00811",
+        "Campus part 00812",
+        "Campus part 00813",
+        "Campus part 00814",
+        "Campus part 00815",
+        "Campus part 00816",
+        "Campus part 00817",
+        "Campus part 00818",
+        "Campus part 00819",
+        "Campus part 00820",
+        "Campus part 00821",
+        "Campus part 00822",
+        "Campus part 00823",
+        "Campus part 00824",
+        "Campus part 00825",
+        "Campus part 00826",
+        "Campus part 00827",
+        "Campus part 00828",
+        "Campus part 00829",
+        "Campus part 00830",
+        "Campus part 00831",
+        "Campus part 00832",
+        "Campus part 00833",
+        "Campus part 00834",
+        "Campus part 00835",
+        "Campus part 00836",
+        "Campus part 00837",
+        "Campus part 00838",
+        "Campus part 00839",
+        "Campus part 00840",
+        "Campus part 00841",
+        "Campus part 00842",
+        "Campus part 00843",
+        "Campus part 00844",
+        "Campus part 00845",
+        "Campus part 00846",
+        "Campus part 00847",
+        "Campus part 00848",
+        "Campus part 00849",
+        "Campus part 00850",
+        "Campus part 00851",
+        "Campus part 00852",
+        "Campus part 00853",
+        "Campus part 00854",
+        "Campus part 00855",
+        "Campus part 00856",
+        "Campus part 00857",
+        "Campus part 00858",
+        "Campus part 00859",
+        "Campus part 00860"
+      ],
+      "position": [
+        59.0,
+        0.5400000214576721,
+        -164.0
+      ],
+      "blender_matrix": [
+        -1.3435885648505064e-07,
+        1.0000001192092896,
+        0.0,
+        59.0,
+        -1.0000001192092896,
+        -1.3435885648505064e-07,
+        0.0,
+        164.0,
+        0.0,
+        0.0,
+        1.0,
+        0.5400000214576721,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Goalkeeper / animated original": {
+      "objects": [
+        "Campus part 00849",
+        "Campus part 00850",
+        "Campus part 00851",
+        "Campus part 00852",
+        "Campus part 00853",
+        "Campus part 00854",
+        "Campus part 00855",
+        "Campus part 00856",
+        "Campus part 00857",
+        "Campus part 00858",
+        "Campus part 00859",
+        "Campus part 00860"
+      ],
+      "position": [
+        58.849998474121094,
+        0.5400000214576721,
+        -164.0
+      ],
+      "blender_matrix": [
+        -1.3435885648505064e-07,
+        1.0000001192092896,
+        0.0,
+        58.849998474121094,
+        -1.0000001192092896,
+        -1.3435885648505064e-07,
+        0.0,
+        164.0,
+        0.0,
+        0.0,
+        1.0,
+        0.5400000214576721,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Penalty football / animated original": {
+      "objects": [
+        "Campus part 00836",
+        "Campus part 00837",
+        "Campus part 00838",
+        "Campus part 00839",
+        "Campus part 00840",
+        "Campus part 00841",
+        "Campus part 00842",
+        "Campus part 00843",
+        "Campus part 00844",
+        "Campus part 00845",
+        "Campus part 00846",
+        "Campus part 00847",
+        "Campus part 00848"
+      ],
+      "position": [
+        48.0,
+        0.6500000357627869,
+        -164.0
+      ],
+      "blender_matrix": [
+        -1.3435885648505064e-07,
+        1.0000001192092896,
+        0.0,
+        48.0,
+        -1.0000001192092896,
+        -1.3435885648505064e-07,
+        0.0,
+        164.0,
+        0.0,
+        0.0,
+        1.0,
+        0.6500000357627869,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Basketball activity": {
+      "objects": [
+        "Campus part 00862",
+        "Campus part 00863",
+        "Campus part 00864",
+        "Campus part 00865",
+        "Campus part 00866",
+        "Campus part 00867"
+      ],
+      "position": [
+        -22.90999984741211,
+        0.0,
+        132.30999755859375
+      ],
+      "blender_matrix": [
+        0.9366857409477234,
+        -0.3501710891723633,
+        0.0,
+        -22.90999984741211,
+        0.3501710891723633,
+        0.9366857409477234,
+        0.0,
+        -132.30999755859375,
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    "Basketball / animated original": {
+      "objects": [
+        "Campus part 00862",
+        "Campus part 00863",
+        "Campus part 00864",
+        "Campus part 00865"
+      ],
+      "position": [
+        -31.96265983581543,
+        0.5899999737739563,
+        126.08590698242188
+      ],
+      "blender_matrix": [
+        0.9366857409477234,
+        -0.3501710891723633,
+        0.0,
+        -31.96265983581543,
+        0.3501710891723633,
+        0.9366857409477234,
+        0.0,
+        -126.08590698242188,
+        0.0,
+        0.0,
+        1.0,
+        0.5899999737739563,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    }
+  }
+}

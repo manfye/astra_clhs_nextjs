@@ -1,0 +1,12 @@
+{
+  "glb_valid": true,
+  "scene_count": 1,
+  "meshes": 608,
+  "materials": 301,
+  "embedded_images": 160,
+  "draco_compressed": true,
+  "source_features_preserved": true,
+  "canopies_external_lod": true,
+  "bytes": 25573592,
+  "sha256": "df2fcd43bfb9adf02a80b9b7405341c8b0499107969803a7bb4ecb271f130bbd"
+}

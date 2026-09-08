@@ -1,0 +1,12 @@
+{
+  "file": "/Volumes/Mac_Extra/github/astra_clhs_nextjs/blender/chung-ling-campus-surfaces.blend",
+  "physical_tiles": 20694,
+  "roof_meshes": 5,
+  "grass_triangles": 41019,
+  "matched_ground_materials": [
+    "Material_456",
+    "Material_457",
+    "Material_587",
+    "Material_588"
+  ]
+}
