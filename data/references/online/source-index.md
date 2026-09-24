@@ -20,3 +20,7 @@ Existing user-supplied classroom, bell and hall photographs remain the interior/
 - The clock tower sits at the northern academic frontage, facing the mapped field. The core wall has a collision footprint; its entrance grille is closed. The promenade outside remains walkable.
 - New posts and hoop supports collide with the player. Walking directly through the court is tested.
 - Subtle grain/bump, canopy lobes and branch geometry are procedural approximations. This remains a developing reconstruction, not photogrammetry or a photorealistic as-built digital twin.
+
+## 23 September 2026 web viewer refinement
+
+See [three photo comparison passes](2026-09-23-photo-passes.md) for inspected official/2019/2022 photographs, capture-date limitations, clock/window/pole changes and local validation.

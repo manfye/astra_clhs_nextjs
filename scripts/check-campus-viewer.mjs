@@ -1,0 +1,42 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import {destinations,tourStops} from '../blender/game/campus-destinations.mjs';
+import {createCampusNavigation} from '../blender/game/campus-navigation.mjs';
+import {installCampusWalk} from '../blender/game/campus-walk.mjs';
+import {createVegetation} from '../blender/game/campus-vegetation.mjs';
+import {createReflectionBudget} from '../blender/game/reflection-budget.mjs';
+import {optionalTask} from '../blender/game/campus-resources.mjs';
+const data=JSON.parse(fs.readFileSync(new URL('../blender/game/campus/navigation.json',import.meta.url)));
+data.obstacles.push(JSON.parse(fs.readFileSync(new URL('../blender/game/kancil/placement.json',import.meta.url))).collision);
+const nav=createCampusNavigation(data,JSON.parse(fs.readFileSync(new URL('../blender/game/dewan-collision.json',import.meta.url))));
+for(const d of destinations)assert(nav.valid(...d.spawn),`${d.id} must be a safe walking spawn`);
+for(const id of tourStops)assert(destinations.some(d=>d.id===id));
+// A small DOM harness exercises the real walk controller, not a duplicate movement implementation.
+class Element extends EventTarget{
+ constructor(){super();this.style={};this.classList={add(){},remove(){}};this.tagName='CANVAS';}
+ setAttribute(){} remove(){} setPointerCapture(){} getBoundingClientRect(){return {left:0,top:0};}
+ set innerHTML(_){this.firstElementChild=new Element();this.firstElementChild.firstElementChild=new Element();}
+ focus(){document.activeElement=this;}
+}
+globalThis.window=new EventTarget();globalThis.document=new EventTarget();let joystick;document.body={append(element){joystick=element;}};document.createElement=()=>new Element();document.hidden=false;
+const canvas=new Element(),camera=new THREE.PerspectiveCamera(),orbit={target:new THREE.Vector3(),enabled:true,update(){}};
+const walker=installCampusWalk({camera,canvas,orbit,navigation:nav});
+assert(walker.start(7,-119,7,-100));assert(!walker.moving,'stationary walking does not request animation');
+function pointer(type,x,y){const event=new Event(type,{cancelable:true});for(const [key,value] of Object.entries({pointerId:1,clientX:x,clientY:y}))Object.defineProperty(event,key,{value});joystick.dispatchEvent(event);}
+pointer('pointerdown',54,54);pointer('pointermove',54,20);assert(walker.moving,'touch movement requests frames');pointer('pointerup',54,20);assert(!walker.moving,'released touch returns to idle');
+
+function key(type,code){const e=new Event(type,{cancelable:true});Object.defineProperty(e,'code',{value:code});window.dispatchEvent(e);return e;}
+const yaw=camera.rotation.y;key('keydown','KeyQ');assert(walker.moving,'held look input keeps the loop running');walker.update(.05);key('keyup','KeyQ');assert(!walker.moving,'released look input can sleep');assert(camera.rotation.y>yaw,'Q turns the camera');
+key('keydown','KeyR');walker.update(.05);key('keyup','KeyR');assert(camera.rotation.x>0,'R looks up');
+const before=camera.position.clone();key('keydown','KeyW');walker.update(.05);assert(camera.position.distanceTo(before)>.1,'focused canvas moves');
+canvas.dispatchEvent(new Event('blur'));const released=camera.position.clone();walker.update(.05);assert(camera.position.distanceTo(released)<.001,'blur clears held movement');assert(!walker.moving,'blur releases frame demand');
+document.activeElement={tagName:'SELECT'};const ignored=key('keydown','KeyW');walker.update(.05);assert(!ignored.defaultPrevented);assert(camera.position.distanceTo(released)<.001,'form focus does not move visitor');
+assert(!walker.start(10000,10000,0,0),'invalid teleport rejected');key('keydown','Escape');assert(!walker.active);walker.dispose();
+// Trees retain spatial culling; idle updates must not upload instance buffers.
+const scene=new THREE.Scene(),assets=Array.from({length:3},()=>({scene:new THREE.Group()}));for(const a of assets)a.scene.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+const matrix=new THREE.Matrix4().toArray();const trees=createVegetation({scene,data:{canopies:[{matrix},{matrix}]},assets});camera.position.set(0,2,3);assert(trees.update(camera));const uploads=trees.uploads;assert(!trees.update(camera));assert.equal(trees.uploads,uploads);assert(trees.batches.flat().every(b=>b.frustumCulled));camera.position.set(0,2,100);assert(trees.update(camera));trees.dispose();assert.equal(scene.children.length,0);
+let attempts=0,errors=0;const t=optionalTask(async()=>{attempts++;if(attempts===1)throw Error('offline');},()=>errors++);await Promise.all([t.load(),t.load()]);assert.equal(attempts,1);assert.equal(errors,1);assert(t.attempted,'proximity callers can avoid automatic retry loops');assert(!t.done);await t.load();assert(t.done);await t.load();assert.equal(attempts,2,'retry recovers and success is cached');
+console.log('PASS: safe destinations, tour IDs, keyboard look/move, focus isolation, blur release, invalid starts, Escape, tree culling and idle uploads, optional-load retry/deduplication.');
+
+const budget=createReflectionBudget(),reflectionMatrix=new THREE.Matrix4().elements;budget.setQuality('low');let passes=0;for(let i=0;i<60;i++)passes+=Number(budget.shouldRender(i*1000/60,reflectionMatrix));assert.equal(passes,30);reflectionMatrix[12]=.01;assert(budget.shouldRender(984,reflectionMatrix),'camera motion refreshes immediately, even within the budget');budget.setQuality('high');assert(budget.shouldRender(985,reflectionMatrix));assert(budget.shouldRender(986,reflectionMatrix),'high quality retains every reflection frame');console.log('PASS: stationary walking sleeps; held/released look and focus restore demand; Low mirror 60 callbacks -> 30 passes; camera changes and High refresh immediately.');

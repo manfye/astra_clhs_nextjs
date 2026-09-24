@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "method": "Lossless WebP (-exact), identical-buffer deduplication",
+  "assets": [
+    {
+      "source": "campus/campus-game.glb",
+      "source_sha256": "df2fcd43bfb9adf02a80b9b7405341c8b0499107969803a7bb4ecb271f130bbd",
+      "optimized_sha256": "e28d5ed4b0af860a5e7dfef740ac192b1c1ad74228bde0d9f743fbc6cbbe898d",
+      "original_bytes": 25573592,
+      "optimized_bytes": 18594288,
+      "converted_images": 160,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "basketball/basketball-game.glb",
+      "source_sha256": "c03cbc574c7a88e77c9416cab55e47c91723077a6034a0f8e6c39662b6c78051",
+      "optimized_sha256": "e79f67fab2078e1df36cb490f4d915881c9554eccb62ec971f47834de5320a9a",
+      "original_bytes": 2236936,
+      "optimized_bytes": 1609004,
+      "converted_images": 2,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "student/student-game.glb",
+      "source_sha256": "0eb124a1a22441769266badec26cfa06b989bbe88ccf569a4cec65fc413309c3",
+      "optimized_sha256": "dfcc946255b082a30a8377bf1ec7912dc500aef0e07f77159e87b4ac8dbde114",
+      "original_bytes": 1157180,
+      "optimized_bytes": 1155964,
+      "converted_images": 1,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "kancil/blue-kancil.glb",
+      "source_sha256": "70a0c10aa90b028715ee1b1c8ba2f154b09d25c56a8353c01045fa975b580da7",
+      "optimized_sha256": "70a0c10aa90b028715ee1b1c8ba2f154b09d25c56a8353c01045fa975b580da7",
+      "original_bytes": 1409700,
+      "optimized_bytes": 1409700,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "vegetation/canopy-near.glb",
+      "source_sha256": "3157d27cc0d7439c2fac78084fed2474110dc894923189f28021d8aa4002e12b",
+      "optimized_sha256": "3157d27cc0d7439c2fac78084fed2474110dc894923189f28021d8aa4002e12b",
+      "original_bytes": 1642880,
+      "optimized_bytes": 1642880,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "vegetation/canopy-medium.glb",
+      "source_sha256": "9e4a6155a7fe5295176cdf8c3ed3687f6765a73ab4b5f7e3c560123fc4692d15",
+      "optimized_sha256": "9e4a6155a7fe5295176cdf8c3ed3687f6765a73ab4b5f7e3c560123fc4692d15",
+      "original_bytes": 220144,
+      "optimized_bytes": 220144,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "vegetation/canopy-far.glb",
+      "source_sha256": "88e2d3eb73e90663d16e37e577470459812ce9e90ec848a76019b4e38b16cb6f",
+      "optimized_sha256": "0e7345c1ce61ba7eab2d9a312135a47c0f2b30d32a6df29e7499b334a6a9b89b",
+      "original_bytes": 448560,
+      "optimized_bytes": 293832,
+      "converted_images": 1,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    }
+  ]
+}

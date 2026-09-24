@@ -1,0 +1,35 @@
+import assert from 'node:assert/strict';
+import {readFile,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
+import {createHash} from 'node:crypto';
+import {tmpdir} from 'node:os';
+import path from 'node:path';
+import {selectWebAsset} from './select-web-asset.mjs';
+import {createRenderSampler} from '../blender/game/render-sampling.mjs';
+const root=process.cwd(),source=path.join(root,'blender/game'),optimized=path.join(root,'blender/web-assets');
+const manifest=JSON.parse(await readFile(path.join(optimized,'manifest.json')));
+const hash=b=>createHash('sha256').update(b).digest('hex');
+let before=0,after=0;
+for(const entry of manifest.assets){
+ const choice=await selectWebAsset(source,optimized,entry.source,manifest);
+ assert.equal(choice.optimized,entry.optimized_bytes<entry.original_bytes,entry.source);
+ const original=await readFile(path.join(source,entry.source)),output=await readFile(choice.path);
+ assert.equal(hash(original),entry.source_sha256);assert.equal(hash(output),entry.optimized_sha256);
+ before+=original.length;after+=output.length;
+ const parse=b=>{const n=b.readUInt32LE(12);return {doc:JSON.parse(b.subarray(20,20+n)),bin:b.subarray(28+n)};};
+ const a=parse(original),b=parse(output),images=new Set(a.doc.images?.map(i=>i.bufferView));
+ for(const key of ['nodes','meshes','accessors','materials','animations','skins','scenes'])assert.deepEqual(a.doc[key],b.doc[key],`${entry.source}: ${key}`);
+ for(let i=0;i<a.doc.bufferViews.length;i++){if(images.has(i))continue;const x=a.doc.bufferViews[i],y=b.doc.bufferViews[i];assert.deepEqual(a.bin.subarray(x.byteOffset??0,(x.byteOffset??0)+x.byteLength),b.bin.subarray(y.byteOffset??0,(y.byteOffset??0)+y.byteLength));}
+}
+const temp=await mkdtemp(path.join(tmpdir(),'campus-cache-check-'));
+try{
+ const src=path.join(temp,'source'),opt=path.join(temp,'optimized');await mkdir(src);await mkdir(opt);
+ await writeFile(path.join(src,'test.glb'),'original');await writeFile(path.join(opt,'test.glb'),'short');
+ const record={assets:[{source:'test.glb',original_bytes:8,optimized_bytes:5,source_sha256:hash('original'),optimized_sha256:hash('short')}]};
+ assert((await selectWebAsset(src,opt,'test.glb',record)).optimized);
+ assert(!(await selectWebAsset(src,opt,'test.glb',null)).optimized);
+ await writeFile(path.join(src,'test.glb'),'new source');assert(!(await selectWebAsset(src,opt,'test.glb',record)).optimized);
+ await writeFile(path.join(src,'test.glb'),'original');await writeFile(path.join(opt,'test.glb'),'corrupt');assert(!(await selectWebAsset(src,opt,'test.glb',record)).optimized);
+ await rm(path.join(opt,'test.glb'));assert(!(await selectWebAsset(src,opt,'test.glb',record)).optimized);
+}finally{await rm(temp,{recursive:true,force:true});}
+const sampler=createRenderSampler();let updates=0;for(let i=0;i<60;i++)updates+=Number(sampler.due(i*1000/60,true));assert.equal(updates,4);assert(sampler.due(999,false),'final idle snapshot always publishes');
+console.log(JSON.stringify({originalBytes:before,optimizedBytes:after,savedBytes:before-after,reductionPercent:Number(((1-after/before)*100).toFixed(2)),diagnosticUpdatesPerSecond:{before:60,after:updates},checks:'geometry/animation bytes, source IDs, hash verification, stale/corrupt/missing fallback, bounded diagnostic updates'},null,2));

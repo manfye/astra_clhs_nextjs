@@ -45,3 +45,6 @@ The full hall is now physically placed behind the clock-tower entrance at local 
 
 ### Discipline Room
 The user identified front-corridor Classroom 10 as the Discipline Room. Its doorway is relabelled and its six student desks are replaced by a simple office desk, staff chair, two visitor chairs, filing cabinet and noticeboard. The office furnishings are interpretive.
+
+## Web viewer appearance and navigation refinement — 23 September 2026
+The detailed web viewer now uses a rougher, less reflective hall-floor response, subdued plaster/roof environment reflections, small canopy colour variation and a muted ground/horizon treatment. These are presentation choices, not newly verified site details. They do not alter the source Blender file, mapped footprints, tree placement coordinates, collision model or existing ground-floor access limits. The north-up map and destination labels describe this approximate reconstruction; its paths are not a surveyed navigation plan.

@@ -1,8 +1,10 @@
-import {groundValidator,moveWithCollision} from './campus/navigation.mjs';
+import {moveWithCollision} from './campus/navigation.mjs';
+import {indexedGroundValidator} from './navigation-index.mjs';
+import {frontagePoles} from './campus-photo-layout.mjs';
 import {inCampusHall,campusHallPosition} from './campus/dewan-layout.mjs';
 export {moveWithCollision};
 export function createCampusNavigation(data,hall){
- const outside=groundValidator(data.boundary,data.solids,data.obstacles);
+ const outside=indexedGroundValidator(data.boundary,data.solids,[...data.obstacles,...frontagePoles]);
  const hallBoxes=hall.boxes.filter(b=>b.max[1]>.45&&b.min[1]<2.05);
  const valid=(x,z)=>{
   if(!inCampusHall(x,z))return outside(x,z);

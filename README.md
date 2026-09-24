@@ -13,11 +13,26 @@ Open http://localhost:3000. Production: `npm run build && npm start`.
 
 ## Explore
 
-- Drag to orbit; right-drag or two-finger drag to pan; scroll/pinch to zoom.
-- Focus the canvas and use arrow keys or WASD to pan.
-- Select a destination or a school building to focus the camera.
-- Switch perspective/plan views, daylight/golden hour, labels and automatic orbit.
-- Reset restores the whole-campus view. Fullscreen requires browser support.
+The main `/` route serves the detailed Blender campus in an isolated iframe. `/classic` keeps the earlier procedural explorer as a lightweight fallback; its controls and features differ.
+
+- Choose a destination in aerial **or walking** mode. **Reset view** returns to the whole campus.
+- Drag to orbit, scroll/pinch to zoom. Select **Walk around** for ground-floor exploration.
+- While the canvas is focused: WASD/arrows move, Q/E turn, R/F look up/down, Enter interacts, Escape exits walking. Touch users move with the visible left pad and drag the scene to look.
+- **Campus map** shows approximate footprints, your location and heading. **Take a short tour** visits the gate, frontage, dewan and bell at your pace.
+- **Settings & help** contains lighting, Auto/Low/High quality, instructions, model limitations and rendering counters. Auto starts lower on small/coarse-pointer screens and lowers quality after sustained slow active frames.
+- Core architecture becomes usable before background trees/car details. The mirror character and basketball asset load near their locations. Failed optional assets have a retry action; the campus remains usable.
+- Static aerial views stop rendering after orbit damping settles. Walking and activities retain continuous updates. Tree buffers only update when their detail membership changes, and spatial tree batches support frustum culling.
+
+## Main viewer source
+
+- `blender/game/campus-preview.html` and `campus-viewer.css`: shared production/preview interface and style tokens.
+- `blender/game/campus-viewer.mjs`: loading, camera destinations, map, tour, quality and render scheduling.
+- `campus-walk.mjs`, `campus-destinations.mjs`: keyboard/touch walking and validated starts.
+- `campus-appearance.mjs`, `campus-vegetation.mjs`, `campus-lighting.mjs`: appearance and rendering optimizations, separate from controls.
+- `scripts/prepare-blender-web.mjs`: copies the shared template, modules, styles and source assets to ignored `public/campus`; only import-map URLs change.
+- The `src/components` files documented below belong to `/classic` and the original procedural/export pipeline.
+
+Run `npm run test:viewer` for destination, keyboard, focus, tree-buffer and optional-loading regression checks, alongside navigation checks, typecheck and build. Appearance refinements apply to the web viewer; the source `.blend` and mapped footprints remain unchanged. Interiors and planting remain approximate, and upper storeys remain inaccessible.
 
 ## Model and evidence
 
@@ -78,3 +93,11 @@ Choose **Front playing field → Play penalty kicks**, or start the game from th
 
 ### Three-point shootout
 At the covered courts, choose **Play three-point shootout** or walk near the marked shooting spot and press **E**. The walking-location menu includes **Three-point spot**. Adjust aim and power, then shoot: five attempts, three points per basket, replay and return to court. This single-player arcade game evaluates the descending ball at the existing rim; misses report short, strong or off-target. Run `npm run test:basketball` for scoring and trajectory checks.
+
+## Lossless asset and navigation optimization
+
+The build selects hash-verified lossless web derivatives from `blender/web-assets`; original GLBs remain under `blender/game`. The campus derivative is 18.59 MB versus 25.57 MB, and all viewer models total 24.93 MB versus 32.69 MB. Texture pixels, dimensions, geometry, animation and source IDs are preserved. Missing, stale or corrupt derivatives fall back to the current source assets.
+
+Use `npm run optimize:assets` to regenerate (optional authoring dependencies: Pillow and `cwebp`), and `npm run test:performance` to validate assets and benchmark navigation. Production builds do not invoke the encoder. The ground-navigation grid narrows candidate obstacles before applying the same exact collision tests; collision data is unchanged. Diagnostics publish at most four times per second during continuous rendering, with a final snapshot when rendering becomes idle.
+
+Walking mode now sleeps when the visitor is stationary, waking on keyboard/touch/look input and asynchronous loads. Bell animation finishes even after leaving walking; the visible mirror and active games retain their animation loop. Low detail uses a 256 × 256, non-multisampled reflection target and refreshes stationary reflections at up to 30 Hz; camera movement forces an immediate update. High detail retains the 512 × 512, four-sample target and updates on every rendered frame. `test:viewer` covers these wake/sleep and reflection-budget regressions.

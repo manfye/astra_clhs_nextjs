@@ -1,0 +1,129 @@
+import * as THREE from 'three';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {createCampusNavigation} from './campus-navigation.mjs';
+import {installCampusWalk} from './campus-walk.mjs';
+import {installCampusLighting} from './campus-lighting.mjs';
+import {installCampusInteractions} from './campus-interactions.mjs';
+import {destinations,tourStops,nearestDestination} from './campus-destinations.mjs';
+import {refineCampusMaterials,addCampusAtmosphere} from './campus-appearance.mjs';
+import {refinePhotoClock,addPhotoWindowDivisions,addPhotoFlagpoles,addPhotoClockDial} from './campus-photo-details.mjs';
+import {createVegetation} from './campus-vegetation.mjs';
+import {disposeObject,optionalTask} from './campus-resources.mjs';
+import {createRenderSampler} from './render-sampling.mjs';
+
+const $=id=>document.getElementById(id),coarse=matchMedia('(pointer: coarse)'),small=matchMedia('(max-width: 767px)');
+const select=$('destination'),walkButton=$('walk'),status=$('status');
+for(const d of destinations){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;select.append(o);}
+let disposed=false,renderer,scene,camera,controls,draco,environment,lighting,vegetation,walker,interactions,penalty,basketball;
+let raf=0,lastFrame=0,lastSample=0,dirty=true,settleUntil=0,frameCount=0,drawCount=0,lastLocation='',tourIndex=-1;
+let autoLow=false,slowFrames=0,quality='high',coreReady=false,navReady=false,lastVegetationPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
+const stats=$('render-stats'),statsSampler=createRenderSampler();
+const mirrorLocation=new THREE.Vector3(7,2,-100),courtLocation=new THREE.Vector3(-30,2,125);
+const cleanup=[],failed=new Map(),tasks=[],glazing=[],direction=new THREE.Vector3();
+const listen=(target,event,fn,options)=>{target.addEventListener(event,fn,options);cleanup.push(()=>target.removeEventListener(event,fn,options));};
+const notice=(message)=>{$('notice').hidden=!message;$('notice').querySelector('span').textContent=message;};
+function updateFailureNotice(){const names=[...failed.keys()];notice(names.length?`${names.join(', ')} could not load. You can keep exploring.`:'');$('retry-extras').hidden=!names.length;}
+function task(name,run){const t=optionalTask(async()=>{await run();failed.delete(name);updateFailureNotice();invalidate();},error=>{if(disposed)return;console.warn(`${name} unavailable`,error);failed.set(name,t);updateFailureNotice();});tasks.push(t);return t;}
+$('retry-extras').onclick=()=>{const retry=[...failed.values()];notice('Retrying optional details…');for(const t of retry)void t.load();};
+$('retry').onclick=()=>location.reload();
+async function json(path){const r=await fetch(path);if(!r.ok)throw new Error(`${path}: ${r.status}`);return r.json();}
+function invalidate(){dirty=true;if(!disposed&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
+function view(d){camera.position.fromArray(d.position);controls.target.fromArray(d.target);controls.update();settleUntil=performance.now()+700;invalidate();}
+function endTour(){tourIndex=-1;$('tour-start').hidden=false;$('tour-step').hidden=true;$('tour-next').hidden=true;$('tour-end').hidden=true;}
+function choose(id){if(!coreReady)return;const d=destinations.find(d=>d.id===id)??destinations[0];select.value=d.id;
+ if(walker?.active){if(!walker.start(...d.spawn,d.target[0],d.target[2])){notice('This walking start is unavailable. Choose another destination.');return;}}
+ else view(d);
+ $('location').textContent=d.name;invalidate();
+}
+select.onchange=()=>{endTour();choose(select.value);};
+$('reset').onclick=()=>{endTour();walker?.stop();choose('wide');};
+$('tour-start').onclick=()=>{walker?.stop();tourIndex=0;advanceTour();};
+function advanceTour(){choose(tourStops[tourIndex]);$('tour-start').hidden=true;$('tour-step').hidden=false;$('tour-next').hidden=false;$('tour-end').hidden=false;$('tour-step').textContent=`Stop ${tourIndex+1} of ${tourStops.length}`;$('tour-next').textContent=tourIndex===tourStops.length-1?'Finish tour':'Next stop';}
+$('tour-next').onclick=()=>{if(++tourIndex>=tourStops.length){endTour();return;}advanceTour();};$('tour-end').onclick=endTour;
+// One disclosure at a time keeps narrow screens usable.
+for(const id of ['settings','map-panel'])listen($(id),'toggle',()=>{if($(id).open)$(id==='settings'?'map-panel':'settings').open=false;if(coreReady)updateMap();invalidate();});
+function walkState(active){document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active)endTour();invalidate();}
+function updateMap(){
+ const point=walker?.active?camera.position:controls.target;camera.getWorldDirection(direction);
+ if($('map-panel').open)$('map-heading').setAttribute('transform',`translate(${point.x} ${point.z}) rotate(${Math.atan2(direction.x,-direction.z)*180/Math.PI})`);
+ const name=walker?.active?`Near ${nearestDestination(point.x,point.z).name}`:destinations.find(d=>d.id===select.value)?.name??'Campus';
+ if($('map-panel').open&&$('map-location').textContent!==name)$('map-location').textContent=name;if(walker?.active&&name!==lastLocation){$('location').textContent=name;lastLocation=name;}
+}
+function drawMap(data){const ns='http://www.w3.org/2000/svg';for(const [i,p] of [data.boundary,...data.solids].entries()){const shape=document.createElementNS(ns,'polygon');shape.setAttribute('points',p.map(v=>v.join(',')).join(' '));if(i===0)shape.classList.add('boundary');$('map-shapes').append(shape);}}
+function applyQuality(){
+ quality=$('quality').value==='auto'?(coarse.matches||innerWidth<700||autoLow?'low':'high'):$('quality').value;
+ if(!renderer)return;renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='low'?1:1.5));renderer.setSize(innerWidth,innerHeight);
+ lighting?.setQuality(quality);interactions?.setQuality(quality);lastVegetationPosition.setScalar(Infinity);invalidate();
+}
+$('quality').onchange=()=>{autoLow=false;slowFrames=0;applyQuality();};
+$('light-mode').onchange=()=>{if(!scene)return;const golden=$('light-mode').value==='golden';lighting?.setGoldenHour(golden);scene.background.set(golden?'#ded8c5':'#ccd9df');scene.fog.color.copy(scene.background);invalidate();};
+function updateGlazing(){for(const entry of glazing){const near=quality!=='low'&&entry.spheres.some(s=>camera.position.distanceTo(s.center)-s.radius<55);const v=near?entry.strength:0;if(entry.material.transmission!==v){entry.material.transmission=v;entry.material.needsUpdate=true;}}}
+function frame(time){
+ raf=0;if(disposed||document.hidden||!coreReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
+ if(walker?.active)walker.update(dt);else if(controls.enabled&&controls.update())dirty=true;
+ penalty?.update(dt);basketball?.update(dt);if(interactions?.update(dt,time)){lighting?.invalidate();dirty=true;}
+ const active=walker?.moving||interactions?.animating||penalty?.active||basketball?.active;
+ if(active&&$('quality').value==='auto'&&quality==='high'){slowFrames=dt>.028?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>90){autoLow=true;applyQuality();}}
+ if(time-lastSample>180||!active){
+  if(camera.position.distanceToSquared(lastVegetationPosition)>.04){if(vegetation?.update(camera,quality))lighting?.invalidate();lastVegetationPosition.copy(camera.position);updateGlazing();}
+  updateMap();maybeLoadNearby();lastSample=time;
+ }
+ lighting?.update();
+ if(dirty||active||time<settleUntil){renderer.info.reset();renderer.render(scene,camera);drawCount++;dirty=false;}
+ frameCount++;
+ const continuing=active||dirty||time<settleUntil;
+ if(statsSampler.due(time,continuing)){
+ stats.textContent=`${quality} detail · ${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles · ${renderer.info.memory.geometries} geometries · ${drawCount} frames drawn · ${vegetation?.uploads??0} tree buffer uploads · ${interactions?.reflectionRenders??0} mirror passes`;
+ // Read-only counters for repeatable local QA, kept on the visible diagnostic output.
+ stats.dataset.mirrorPasses=String(interactions?.reflectionRenders??0);stats.dataset.frames=String(drawCount);stats.dataset.ticks=String(frameCount);stats.dataset.camera=[camera.position.x,camera.position.y,camera.position.z,camera.rotation.y].map(n=>n.toFixed(3)).join(',');
+ }
+ if(continuing)invalidate();
+}
+let studentTask,basketballTask;
+function maybeLoadNearby(){if(!navReady)return;if(studentTask&&!studentTask.attempted&&camera.position.distanceTo(mirrorLocation)<22)void studentTask?.load();if(basketballTask&&!basketballTask.attempted&&camera.position.distanceTo(courtLocation)<35)void basketballTask?.load();}
+function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);for(const f of cleanup)f();basketball?.dispose();penalty?.dispose();interactions?.dispose();walker?.dispose();lighting?.dispose();vegetation?.dispose();controls?.dispose();controls?.stopListenToKeyEvents();if(scene)disposeObject(scene);environment?.dispose();draco?.dispose();renderer?.dispose();renderer?.forceContextLoss();}
+listen(window,'pagehide',event=>{if(!event.persisted)dispose();else{cancelAnimationFrame(raf);raf=0;}});
+listen(window,'pageshow',()=>{raf=0;lastFrame=0;invalidate();});
+listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;lastFrame=0;}else invalidate();});
+listen(window,'focus',invalidate);
+try{
+ scene=new THREE.Scene();scene.background=new THREE.Color('#ded8c5');camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,1500);
+ renderer=new THREE.WebGLRenderer({antialias:true});renderer.info.autoReset=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);applyQuality();
+ renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive campus overview. Drag to orbit or use arrow keys to pan.');renderer.domElement.setAttribute('aria-describedby','full-help');
+ const pmrem=new THREE.PMREMGenerator(renderer),env=new RoomEnvironment();environment=pmrem.fromScene(env);scene.environment=environment.texture;scene.environmentIntensity=.26;env.dispose();pmrem.dispose();
+ scene.add(new THREE.HemisphereLight(0xdbe7ef,0x6b7255,1.15));const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);addCampusAtmosphere(scene);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=750;controls.minDistance=1;controls.listenToKeyEvents(renderer.domElement);listen(controls,'change',invalidate);listen(controls,'start',()=>{settleUntil=performance.now()+1200;invalidate();});listen(controls,'end',()=>{settleUntil=performance.now()+700;invalidate();});
+ draco=new DRACOLoader();draco.setDecoderPath(new URL('../libs/draco/gltf/',import.meta.resolve('three/addons/loaders/DRACOLoader.js')).href);
+ const loader=new GLTFLoader().setDRACOLoader(draco);
+ const load=async(path,progress)=>{const asset=await loader.loadAsync(path,progress);if(disposed){disposeObject(asset.scene);throw new Error('Viewer disposed');}return asset;};
+ // Collision metadata starts alongside the only required visual asset.
+ const navigationPromise=Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]);
+ void navigationPromise.catch(()=>{});
+ status.textContent='Loading campus architecture…';
+ const campus=await load('./campus/campus-game.glb',event=>{if(event.total){$('load-progress').value=event.loaded/event.total;status.textContent=`Loading campus architecture · ${Math.round(event.loaded/event.total*100)}%`;}else status.textContent=`Loading campus architecture · ${(event.loaded/1e6).toFixed(1)} MB`;});
+ scene.add(campus.scene);refineCampusMaterials(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);campus.scene.updateMatrixWorld(true);
+ const materials=new Map();campus.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m.transmission)return;if(!materials.has(m)){const entry={material:m,strength:m.transmission,spheres:[]};materials.set(m,entry);glazing.push(entry);}o.geometry.computeBoundingSphere();materials.get(m).spheres.push(o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld));});
+ for(const z of [-92,-80,-68,-56]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(7,8,z);scene.add(light);}
+ const walkerProxy={get active(){return walker?.active??false;}};
+ lighting=installCampusLighting({scene,camera,renderer,sun,controls,walker:walkerProxy,canopyBatches:[]});applyQuality();view(destinations[0]);coreReady=true;select.disabled=false;$('reset').disabled=false;$('tour-start').disabled=false;$('loading').hidden=true;invalidate();
+ // Enrich the already usable overview. Failures never tear down core architecture.
+ const treesTask=task('Trees',async()=>{const results=await Promise.allSettled([json('./vegetation/placements.json'),...['near','medium','far'].map(l=>load(`./vegetation/canopy-${l}.glb`))]);const failure=results.find(r=>r.status==='rejected');if(failure){for(const r of results.slice(1))if(r.status==='fulfilled')disposeObject(r.value.scene);throw failure.reason;}const [data,...assets]=results.map(r=>r.value);if(disposed){assets.forEach(a=>disposeObject(a.scene));return;}vegetation=createVegetation({scene,data,assets});lastVegetationPosition.setScalar(Infinity);vegetation.update(camera,quality);lighting.invalidate();});
+ void treesTask.load();
+ const navigationTask=task('Walking controls',async()=>{
+  const [data,hall,placement,manifest]=await navigationPromise.catch(()=>Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]));if(disposed)return;
+  data.obstacles.push(placement.collision);const navigation=createCampusNavigation(data,hall);drawMap(data);
+  walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate});
+  walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else walker.start(...d.spawn,d.target[0],d.target[2]);};
+  interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
+  studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb');if(disposed)return;interactions.setStudent(asset);});
+  basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await Promise.all([import('./campus-basketball.mjs'),load('./basketball/basketball-game.glb')]);if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
+  const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});void penaltyTask.load();
+  const carTask=task('Car detail',async()=>{const asset=await load('./kancil/blue-kancil.glb');if(disposed)return;const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;car.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transmission;o.receiveShadow=true;}});campus.scene.add(car);lighting.invalidate();});void carTask.load();
+  navReady=true;maybeLoadNearby();
+ });void navigationTask.load();
+ listen(window,'resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();applyQuality();if(walker)walkState(walker.active);});
+ listen(renderer.domElement,'webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(raf);raf=0;notice('Graphics paused. Reload the page to restore the campus.');$('retry').hidden=false;$('loading').hidden=false;status.textContent='Graphics connection lost. Your browser may be low on memory.';});
+}catch(error){if(!disposed){console.error(error);$('loading').hidden=false;status.textContent='The campus could not load. Try again or use the lightweight explorer.';$('retry').hidden=false;$('load-progress').hidden=true;}}

@@ -15,6 +15,7 @@ walker.active=true;camera.position.set(13.1,2,-77.1);lighting.update();assert.eq
 sun.shadow.needsUpdate=false;camera.position.y+=.1;camera.position.x+=.1;lighting.update();assert.equal(sun.shadow.needsUpdate,false,'Sub-metre motion and head bob do not redraw');
 lighting.invalidate();assert.equal(sun.shadow.needsUpdate,true,'Animation and LOD changes can invalidate cache');
 walker.active=false;camera.position.set(700,500,700);lighting.update();assert.equal(sun.shadow.camera.right,180,'Aerial shadow coverage stays bounded');
+lighting.setQuality('low');assert.equal(sun.shadow.mapSize.x,1024);lighting.setQuality('high');assert.equal(sun.shadow.mapSize.x,2048);
 lighting.dispose();assert.equal(scene.children.includes(sun.target),false);
 globalThis.matchMedia=()=>({matches:true});
 const mobile=installCampusLighting({scene,camera,renderer,sun,controls,walker,canopyBatches:[]});assert.equal(sun.shadow.mapSize.x,1024);mobile.dispose();

@@ -12,7 +12,10 @@
     "test:basketball": "node --experimental-strip-types scripts/check-basketball.mjs",
     "prepare:campus": "node scripts/prepare-blender-web.mjs",
     "predev": "npm run prepare:campus",
-    "prebuild": "npm run prepare:campus"
+    "prebuild": "npm run prepare:campus",
+    "test:viewer": "node scripts/check-campus-viewer.mjs && node scripts/check-idle-interactions.mjs && node scripts/check-photo-details.mjs",
+    "optimize:assets": "python3 scripts/optimize-web-assets.py",
+    "test:performance": "node scripts/check-navigation-index.mjs && node scripts/check-web-assets.mjs"
   },
   "dependencies": {
     "next": "^16.0.0",

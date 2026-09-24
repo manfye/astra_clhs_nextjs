@@ -26,5 +26,5 @@ export function installCampusLighting({scene,camera,renderer,sun,controls,walker
   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.target.updateMatrixWorld(true);sun.shadow.needsUpdate=true;
  }
  update(true);
- return {update,setGoldenHour(golden){offset.y=golden?85:210;sun.color.set(golden?'#ffd09a':'#fff2dc');update(true);},invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
+ return {update,setQuality(quality){const size=quality==='low'?1024:2048;if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;}},setGoldenHour(golden){offset.y=golden?85:210;sun.color.set(golden?'#ffd09a':'#fff2dc');update(true);},invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
 }

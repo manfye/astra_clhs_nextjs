@@ -1,10 +1,12 @@
 import * as THREE from 'three';
+import {createReflectionBudget} from './reflection-budget.mjs';
+import {disposeObject} from './campus-resources.mjs';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {bellInteraction} from './campus/bell-interaction.mjs';
 import {nearBell} from './campus/bell-proximity.mjs';
 import {MirrorDwell} from './campus/mirror-dwell.mjs';
 
-export function installCampusInteractions({scene,campus,camera,walker,manifest,studentAsset}){
+export function installCampusInteractions({scene,campus,camera,walker,manifest,studentAsset={scene:new THREE.Group(),animations:[]},invalidate=()=>{}}){
  const groups=manifest.groups,meshes=new Map();
  campus.traverse(o=>{if(o.isMesh&&o.userData.source_object)meshes.set(o.userData.source_object,o);});
  function members(label){return groups[label].objects.map(name=>{const mesh=meshes.get(name);if(!mesh)throw new Error(`Missing interactive mesh: ${name}`);return mesh;});}
@@ -12,26 +14,28 @@ export function installCampusInteractions({scene,campus,camera,walker,manifest,s
  const bellPivot=regroup('Bell swing pivot');
  const originalStudent=regroup('Student in white uniform and green shorts');originalStudent.visible=false;
  const student=new THREE.Group();student.add(studentAsset.scene);scene.add(student);
- const mixer=new THREE.AnimationMixer(studentAsset.scene);for(const clip of studentAsset.animations)mixer.clipAction(clip).play();
+ let mixer=new THREE.AnimationMixer(studentAsset.scene);for(const clip of studentAsset.animations)mixer.clipAction(clip).play();
  student.traverse(o=>o.layers.set(1));student.visible=false;
  const staticMirror=members('Dewan foyer mirror');
  const mirror=new Reflector(new THREE.PlaneGeometry(4.2,2.65),{textureWidth:512,textureHeight:512,color:0xe2e5e1,clipBias:.003});
  mirror.position.fromArray(groups['Dewan foyer mirror'].position);mirror.rotation.y=Math.PI;mirror.camera.layers.enable(1);mirror.visible=false;scene.add(mirror);
- const button=document.createElement('button');button.className='campus-interact';button.hidden=true;button.textContent='E · Ring bell';document.body.append(button);
+ const reflectionBudget=createReflectionBudget();let reflectionRenders=0;const reflect=mirror.onBeforeRender;
+ mirror.onBeforeRender=function(renderer,scene,camera){if(reflectionBudget.shouldRender(performance.now(),camera.matrixWorld.elements)){reflect.call(this,renderer,scene,camera);reflectionRenders++;}};
+ const button=document.createElement('button');button.className='campus-interact';button.hidden=true;button.textContent='Enter · Ring bell';document.body.append(button);
  const caption=document.createElement('p');caption.className='mirror-memory';caption.setAttribute('aria-live','polite');caption.hidden=true;
  let delay=0;for(const char of '当年的你，现在还好吗？'){const span=document.createElement('span');span.textContent=char;span.style.transitionDelay=`${delay}ms`;caption.append(span);delay+=char==='，'?480:190;}document.body.append(caption);
- const bell=bellInteraction(bellPivot,message=>{button.textContent=message||'E · Ring bell';});
- const dwell=new MirrorDwell(),forward=new THREE.Vector3(),toMirror=new THREE.Vector3();let near=false,shown=false;
- const ring=()=>{if(near)bell.ring();};button.addEventListener('click',ring);
- function key(e){if(e.code==='KeyE'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&near){e.preventDefault();ring();}}
+ const bell=bellInteraction(bellPivot,message=>{button.textContent=message||'Enter · Ring bell';});
+ const dwell=new MirrorDwell(),forward=new THREE.Vector3(),toMirror=new THREE.Vector3();let near=false,shown=false,bellRemaining=0,mirrorActive=false;
+ const ring=()=>{if(near){bell.ring();bellRemaining=6;invalidate();}};button.addEventListener('click',ring);
+ function key(e){if(e.target?.tagName==='CANVAS'&&e.code==='Enter'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&near){e.preventDefault();ring();}}
  function reset(){dwell.reset();shown=false;caption.classList.remove('revealed');caption.hidden=true;}
  function blur(){near=false;button.hidden=true;reset();}
  addEventListener('keydown',key);addEventListener('blur',blur);document.addEventListener('visibilitychange',blur);
- return {update(dt,time){
+ return {get animating(){return bellRemaining>0||mirrorActive;},get reflectionRenders(){return reflectionRenders;},setQuality(quality){reflectionBudget.setQuality(quality);const target=mirror.getRenderTarget(),size=quality==='low'?256:512,samples=quality==='low'?0:4;if(target.width!==size||target.samples!==samples){target.samples=samples;target.setSize(size,size);target.dispose();}invalidate();},setStudent(asset){mixer.stopAllAction();mixer.uncacheRoot(studentAsset.scene);student.remove(studentAsset.scene);disposeObject(studentAsset.scene);studentAsset=asset;student.add(asset.scene);asset.scene.traverse(o=>o.layers.set(1));mixer=new THREE.AnimationMixer(asset.scene);for(const clip of asset.animations)mixer.clipAction(clip).play();},update(dt,time){
   const previousBellAngle=bellPivot.rotation.z;
-  const active=walker.active&&!document.hidden&&document.hasFocus();near=active&&nearBell(camera.position.x,camera.position.z);button.hidden=!near;bell.update(dt);
+  const active=walker.active&&!document.hidden&&document.hasFocus();near=active&&nearBell(camera.position.x,camera.position.z);button.hidden=!near;bellRemaining=Math.max(0,bellRemaining-dt);bell.update(dt);
   const distance=camera.position.distanceTo(mirror.position),visible=active&&distance<7&&camera.position.z<mirror.position.z-.15;
-  mirror.visible=visible;for(const mesh of staticMirror)mesh.visible=!visible;student.visible=visible;if(visible)mixer.update(dt);
+  mirrorActive=visible;mirror.visible=visible;for(const mesh of staticMirror)mesh.visible=!visible;student.visible=visible;if(visible)mixer.update(dt);
   if(visible){student.position.copy(camera.position);student.position.y-=1.68;camera.getWorldDirection(forward);student.rotation.y=Math.atan2(forward.x,forward.z);}
   camera.getWorldDirection(forward);toMirror.copy(mirror.position).sub(camera.position).normalize();
   const looking=visible&&forward.dot(toMirror)>.93;

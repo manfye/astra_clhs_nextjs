@@ -1,0 +1,24 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import {refinePhotoClock,addPhotoWindowDivisions,addPhotoFlagpoles} from '../blender/game/campus-photo-details.mjs';
+import {frontagePoles} from '../blender/game/campus-photo-layout.mjs';
+import {createCampusNavigation} from '../blender/game/campus-navigation.mjs';
+import {disposeObject} from '../blender/game/campus-resources.mjs';
+const root=new THREE.Group(),material=new THREE.MeshStandardMaterial({color:'#253025'});
+material.name='Game / Clock / dark bronze hands and numerals';
+const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute([7,18.5,-108,7,13.7,-108],3));
+const mesh=new THREE.Mesh(geometry,material);root.add(mesh);const original=material.color.clone();
+refinePhotoClock(root);const colour=geometry.getAttribute('color');
+assert(colour.getX(0)>.7,'clock markings become light');
+assert(Math.abs(colour.getX(1)-original.r)<1e-6,'school lettering remains original dark colour');
+const rails=addPhotoWindowDivisions(root),poles=addPhotoFlagpoles(root);
+assert.equal(rails.count,24);assert.equal(poles.children.length,2);
+const data=JSON.parse(fs.readFileSync('blender/game/campus/navigation.json'));
+const hall=JSON.parse(fs.readFileSync('blender/game/dewan-collision.json'));
+const nav=createCampusNavigation(data,hall);
+for(const p of frontagePoles){assert(!nav.valid(p.x,p.z),'pole must block walking');assert(nav.valid(p.x+.7,p.z),'visitor can walk around each pole');}
+assert(nav.valid(7,-113.5),'central approach stays accessible');
+const resources=new Set();root.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material)resources.add(o.material);});
+let disposed=0;for(const r of resources)r.addEventListener('dispose',()=>disposed++);disposeObject(root);assert.equal(disposed,resources.size);
+console.log('PASS: clock lettering isolation, instanced detail budget, pole collision and clear approach, GPU cleanup.');
