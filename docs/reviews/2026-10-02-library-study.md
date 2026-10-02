@@ -15,3 +15,8 @@ Final local checks after the spotlight and viewport changes: `npm run typecheck`
 ## Downlight batching optimization
 
 The 28 identical recessed downlights now use one InstancedMesh and one shared cylinder geometry. Static scene inspection measured 68 → 41 mesh objects and 68 → 41 unique geometries; rendered-instance triangle count stays 73,836. Lamp transforms, material, cylinder dimensions and shadow flags are retained. The regression verifies every lamp position and cleanup. This reduces potential draw submissions by 27 when all lamps are visible, not a measured browser draw-call or FPS result. Browser visual comparison remains unavailable under the previously reported URL-policy restriction.
+
+
+## Verification after browser approval
+
+After explicit user approval, the Codex browser successfully opened the local viewer. Inspected final spotlight lighting at desktop size and 390×844: no previous concentrated ceiling hotspot; furniture, shelving and lights render. Keyboard plus zoom visibly changes the view; Reset restores it. Mobile header and scene occupy separate regions, expanded reference text remains readable, and the return link loads the campus. Temporary viewport override reset. Evidence: 2026-10-02-library-desktop.png and 2026-10-02-library-mobile.png. This supersedes the earlier browser-review blocker, not the approximate-layout qualification.

@@ -1,3 +1,4 @@
+import {createDoodleRenderer,bindDoodleControl} from './campus-doodle.mjs';
 import {addHeritageWalkway} from './campus-heritage-walkway.mjs';
 import {inReplacementArea} from '../../data/comprehensive-building-study.mjs';
 import {removeOldComprehensiveCluster,addComprehensiveBuilding} from './campus-comprehensive-building.mjs';
@@ -29,7 +30,7 @@ import {createRenderSampler} from './render-sampling.mjs';
 const $=id=>document.getElementById(id),coarse=matchMedia('(pointer: coarse)'),small=matchMedia('(max-width: 767px)');
 const select=$('destination'),walkButton=$('walk'),status=$('status');
 for(const d of destinations){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;select.append(o);}
-let disposed=false,renderer,scene,camera,controls,draco,atmosphere,lighting,vegetation,walker,interactions,penalty,basketball;
+let disposed=false,doodle,renderer,scene,camera,controls,draco,atmosphere,lighting,vegetation,walker,interactions,penalty,basketball;
 let raf=0,lastFrame=0,lastSample=0,dirty=true,settleUntil=0,frameCount=0,drawCount=0,lastLocation='',tourIndex=-1;
 let autoLow=false,slowFrames=0,quality='high',coreReady=false,navReady=false,lastVegetationPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
 const stats=$('render-stats'),statsSampler=createRenderSampler();
@@ -85,7 +86,7 @@ function frame(time){
   updateMap();maybeLoadNearby();lastSample=time;
  }
  lighting?.update();
- if(dirty||active||time<settleUntil){renderer.info.reset();renderer.render(scene,camera);drawCount++;dirty=false;}
+ if(dirty||active||time<settleUntil){renderer.info.reset();doodle.render(scene,camera);drawCount++;dirty=false;}
  frameCount++;
  const continuing=active||dirty||time<settleUntil;
  if(statsSampler.due(time,continuing)){
@@ -104,7 +105,8 @@ listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame
 listen(window,'focus',invalidate);
 try{
  scene=new THREE.Scene();scene.background=new THREE.Color('#ded8c5');camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,1500);
- renderer=new THREE.WebGLRenderer({antialias:true});renderer.info.autoReset=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);applyQuality();
+ renderer=new THREE.WebGLRenderer({antialias:true});doodle=createDoodleRenderer(renderer);cleanup.push(bindDoodleControl(doodle,$('render-style'),invalidate));
+ renderer.info.autoReset=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);applyQuality();
  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive campus overview. Drag to orbit or use arrow keys to pan.');renderer.domElement.setAttribute('aria-describedby','full-help');
  scene.add(new THREE.HemisphereLight(0xdbe7ef,0x6b7255,1.15));const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);atmosphere=addCampusAtmosphere(scene);scene.environment=atmosphere.environment(renderer);scene.environmentIntensity=.26;
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=750;controls.minDistance=1;controls.listenToKeyEvents(renderer.domElement);listen(controls,'change',invalidate);listen(controls,'start',()=>{settleUntil=performance.now()+1200;invalidate();});listen(controls,'end',()=>{settleUntil=performance.now()+700;invalidate();});

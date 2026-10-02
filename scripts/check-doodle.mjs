@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createDoodleRenderer} from '../blender/game/campus-doodle.mjs';
+let current=null,draws=[],width=800,height=600;
+const renderer={capabilities:{maxSamples:4},getDrawingBufferSize(v){return v.set(width,height);},getPixelRatio(){return 2;},getRenderTarget(){return current;},setRenderTarget(t){current=t;},render(scene,camera){draws.push({scene,camera,target:current});}};
+const effect=createDoodleRenderer(renderer),scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
+effect.render(scene,camera);assert.equal(draws.length,1);assert.equal(draws[0].target,null);
+effect.setEnabled(true);draws=[];effect.render(scene,camera);assert.equal(draws.length,2);assert.equal(draws[0].scene,scene);assert.equal(draws[1].target,null);
+const target=draws[0].target;assert.equal(target.width,800);let released=0;target.addEventListener('dispose',()=>released++);
+width=400;height=300;effect.render(scene,camera);assert.equal(target.width,400);assert.equal(target.height,300);assert.equal(current,null);
+const before=released;effect.setEnabled(false);assert.equal(released,before+1);draws=[];effect.render(scene,camera);assert.equal(draws.length,1);
+effect.setEnabled(true);draws=[];effect.render(scene,camera);assert.notEqual(draws[0].target,target);
+const material=draws[1].scene.children[0].material;let disposed=0;material.addEventListener('dispose',()=>disposed++);effect.dispose();effect.dispose();assert.equal(disposed,1);
+console.log('Doodle: realistic bypass, two-pass rendering, resize, switching and disposal passed.');

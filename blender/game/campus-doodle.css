@@ -1,0 +1,10 @@
+.study-style{display:flex;align-items:center;gap:12px;margin:10px 0}.study-style select{font:inherit;min-height:44px;padding:6px 10px;border:1px solid #526657;border-radius:4px;background:#faf8ec;color:#203b30}
+body.doodle{background:#fff3dd;color:#49372e}
+body.doodle header,body.doodle .tool-content{background:#fff8e9;color:#49372e}
+body.doodle button,body.doodle select{border:1px solid #80644d;border-radius:10px 12px 11px 9px;box-shadow:0 2px 5px #60402c18}
+body.doodle button{background:#47674f;color:#fff9ed}
+body.doodle select{background:#f9edce;color:#49372e}
+body.doodle h1{font-family:Georgia,serif;font-style:normal;color:#604735}
+body.doodle a{color:#385d48;text-underline-offset:3px}
+body.doodle :focus-visible{outline:3px solid #8d5235;outline-offset:3px}
+body.doodle ::selection{background:#f0d2a6;color:#49372e}

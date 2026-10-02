@@ -7,3 +7,8 @@ The runtime now creates that material locally and fetches only the far GLB, whos
 The viewer regression compares material properties against both actual source GLB headers and exercises the new far-only input, detail switching, unchanged idle-upload behavior and cleanup. Generated leaf positions and counts remain unchanged. Failure cleanup still disposes any successfully loaded far asset when the paired placement request fails, or when the viewer is disposed before completion.
 
 Typecheck, viewer and navigation regressions and production build passed. Browser visual/FPS verification remains pending because of the previously reported browser URL-policy rejection. No new browser access route was attempted.
+
+
+## Verification after browser approval
+
+Following explicit browser approval, the current campus and bell courtyard render with foliage. Walk mode enters and Escape exits. Captured console warnings/errors were empty. Evidence: 2026-10-02-tree-browser.png. Visual smoke check now passed; no measured FPS or network-transfer claim is made.
