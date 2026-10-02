@@ -3,6 +3,10 @@ import {cp,mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import path from 'node:path';
 import {selectWebAsset} from './select-web-asset.mjs';
 const root=process.cwd(),source=path.join(root,'blender/game'),dest=path.join(root,'public/campus');await mkdir(dest,{recursive:true});
+await mkdir(path.join(dest,'data'),{recursive:true});
+for(const name of ['clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await cp(path.join(root,'data',name),path.join(dest,'data',name));
+await mkdir(path.join(dest,'references'),{recursive:true});
+await cp(path.join(root,'data/references/online/memorial-2025-cc0.jpg'),path.join(dest,'references/memorial-2025-cc0.jpg'));
 const optimizedRoot=path.join(root,'blender/web-assets');
 const manifest=await readFile(path.join(optimizedRoot,'manifest.json'),'utf8').then(JSON.parse).catch(()=>null);
 let optimizedCount=0;
@@ -17,11 +21,13 @@ const html=(await readFile(path.join(source,'campus-preview.html'),'utf8'))
  .replaceAll('/node_modules/three/examples/jsm/','/campus/vendor/addons/');
 for(const file of (await readdir(source)).filter(f=>f.endsWith('.css')))await cp(path.join(source,file),path.join(dest,file));
 await writeFile(path.join(dest,'index.html'),html);
+await cp(path.join(source,'locker-study.html'),path.join(dest,'locker-study.html'));
 for(const id of ['destination','walk','reset','quality','light-mode','loading','status','retry','campus-map','tour-start']){
  if(!html.includes(`id="${id}"`))throw new Error(`Missing viewer control: ${id}`);
 }
 for(const file of (await readdir(source,{recursive:true})).filter(f=>f.endsWith('.mjs'))){
- const content=await readFile(path.join(dest,file),'utf8');
+ const content=(await readFile(path.join(dest,file),'utf8')).replaceAll('../../data/','./data/');
+ await writeFile(path.join(dest,file),content);
  for(const match of content.matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+)['"]/g))await readFile(path.resolve(dest,path.dirname(file),match[1]));
 }
 console.log(`Packaged shared campus viewer, styles, runtime assets and Three.js (${optimizedCount} verified optimized models).`);

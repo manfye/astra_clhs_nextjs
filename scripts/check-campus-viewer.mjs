@@ -5,6 +5,7 @@ import {destinations,tourStops} from '../blender/game/campus-destinations.mjs';
 import {createCampusNavigation} from '../blender/game/campus-navigation.mjs';
 import {installCampusWalk} from '../blender/game/campus-walk.mjs';
 import {createVegetation} from '../blender/game/campus-vegetation.mjs';
+import {createCanopyLeaves} from '../blender/game/campus-leaves.mjs';
 import {createReflectionBudget} from '../blender/game/reflection-budget.mjs';
 import {optionalTask} from '../blender/game/campus-resources.mjs';
 const data=JSON.parse(fs.readFileSync(new URL('../blender/game/campus/navigation.json',import.meta.url)));
@@ -35,6 +36,16 @@ document.activeElement={tagName:'SELECT'};const ignored=key('keydown','KeyW');wa
 assert(!walker.start(10000,10000,0,0),'invalid teleport rejected');key('keydown','Escape');assert(!walker.active);walker.dispose();
 // Trees retain spatial culling; idle updates must not upload instance buffers.
 const scene=new THREE.Scene(),assets=Array.from({length:3},()=>({scene:new THREE.Group()}));for(const a of assets)a.scene.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+for(const lod of [0,1]){
+ const leaves=createCanopyLeaves(lod),repeat=createCanopyLeaves(lod);
+ assert.equal(leaves.index.count/3,lod===0?14400:5760,'bounded leaf geometry');
+ const positions=leaves.getAttribute('position'),normals=leaves.getAttribute('normal');
+ assert.deepEqual(positions.array,repeat.getAttribute('position').array,'stable foliage on reload');
+ assert([...positions.array,...normals.array].every(Number.isFinite));
+ for(let i=0;i<positions.count;i++)assert(Math.hypot(positions.getX(i),positions.getY(i),positions.getZ(i))<1.15,'leaves remain inside existing canopy envelope');
+ assert.equal(leaves.getAttribute('color').count,positions.count);
+ leaves.dispose();repeat.dispose();
+}
 const matrix=new THREE.Matrix4().toArray();const trees=createVegetation({scene,data:{canopies:[{matrix},{matrix}]},assets});camera.position.set(0,2,3);assert(trees.update(camera));const uploads=trees.uploads;assert(!trees.update(camera));assert.equal(trees.uploads,uploads);assert(trees.batches.flat().every(b=>b.frustumCulled));camera.position.set(0,2,100);assert(trees.update(camera));trees.dispose();assert.equal(scene.children.length,0);
 let attempts=0,errors=0;const t=optionalTask(async()=>{attempts++;if(attempts===1)throw Error('offline');},()=>errors++);await Promise.all([t.load(),t.load()]);assert.equal(attempts,1);assert.equal(errors,1);assert(t.attempted,'proximity callers can avoid automatic retry loops');assert(!t.done);await t.load();assert(t.done);await t.load();assert.equal(attempts,2,'retry recovers and success is cached');
 console.log('PASS: safe destinations, tour IDs, keyboard look/move, focus isolation, blur release, invalid starts, Escape, tree culling and idle uploads, optional-load retry/deduplication.');

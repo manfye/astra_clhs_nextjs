@@ -48,3 +48,41 @@ The user identified front-corridor Classroom 10 as the Discipline Room. Its door
 
 ## Web viewer appearance and navigation refinement — 23 September 2026
 The detailed web viewer now uses a rougher, less reflective hall-floor response, subdued plaster/roof environment reflections, small canopy colour variation and a muted ground/horizon treatment. These are presentation choices, not newly verified site details. They do not alter the source Blender file, mapped footprints, tree placement coordinates, collision model or existing ground-floor access limits. The north-up map and destination labels describe this approximate reconstruction; its paths are not a surveyed navigation plan.
+
+## Historical amphitheatre and bell garden — 2 October 2026
+See [online courtyard reference review](online/2026-10-02-courtyards.md). An inspected 2006 amphitheatre photo informs a historical study at an explicitly approximate courtyard location. Bell-garden paving and benches are interpretive landscaping. Shared layout inputs are in `data/courtyard-studies.mjs`; the detailed web viewer retains existing mapped footprints and bell interaction.
+
+## Memorial relief — 2 October 2026
+A [2025 CC0 photograph](online/2026-10-02-memorial.md) now informs a shallow relief on the hall-facing side of the existing foyer partition. The source image supplies the real inscription; depth, scale and placement remain interpretive. The user-identified mirror on the opposite face, both passages and ground-floor limits are preserved. Only this public CC0 reference is packaged; user photos stay private.
+
+## Bell landscaping correction — 2 October 2026, later photo pass
+The [June 2025 bell photograph](online/2026-10-02-bell-landscape.md) supersedes the earlier invented terrace/bench treatment. Added front benches and rectangular paving are removed in favour of approximate curved paving, bare soil and sparse hedges with an open bell approach. Existing bell placement and interaction remain intact. The source caption misleadingly says clock tower; direct image inspection identified the bell.
+
+## Hall courtyard exterior — 2 October 2026
+The [hall exterior review](online/2026-10-02-hall-exterior.md) records an inspected 2006 photograph and the removal of generic massing geometry that hid the detailed hall windows. Pale exterior piers, deep reveals and finer frames are fitted to existing openings. The new courtyard-side view is approximate; historical facade details are not asserted to be unchanged today.
+
+## Gate metalwork and plaques — 2 October 2026
+A [July 2022 public photograph](online/2026-10-02-gate.md) informs black barred leaves with gold diagonals and the exit-side plaques. The existing open position and user-confirmed approximate placement remain. Signs reflect the photograph, not a claim about current access arrangements.
+
+## Front street context — 2 October 2026
+The [street study](online/2026-10-02-front-street.md) adds photo-informed asphalt, pavement edges and drainage outside the gates. Its dimensions and markings are interpretive, stored separately from OSM data. The school walking boundary is unchanged.
+
+## Mature entrance canopy study — 2 October 2026
+Two [photo-informed entrance trees](online/2026-10-02-entrance-trees.md) add broad crowns and curved branching around the gate. Species, dimensions and locations are inferred. Trunk collisions share the geometry inputs; the gate, field edge and west drive remain traversable.
+
+## Form 6 covered walkway study — 2 October 2026
+A [June 2025 corridor photograph](online/2026-10-02-form6-walkway.md) informs slim dark posts, concrete feet and grey jointed paving. These are fitted to the existing approximate Form 6 corridor; the image does not verify this precise placement. The selectable destination and tour stop are labelled as a study, with shared walking-floor and post-collision inputs.
+
+## Hall roof aerial correction — 2 October 2026
+A [supplier aerial photograph](online/2026-10-02-hall-roof.md) shows pale sheet roofing over the hall. The runtime replaces bounded hall clay batches with a pale roof study; dimensions and seams remain inferred. The photograph's capture date and current roof condition are unknown.
+
+## Locker corridor — 2 October 2026
+The [June 2025 locker photo](online/2026-10-02-locker-corridor.md) informs a separate unplaced architectural study. Blue lockers, a red heart motif, high louvres and curved canopy brackets are modeled approximately. It is linked from Settings & help; no campus location is asserted.
+
+## Photo date correction — 2 October 2026
+
+June 2025 upload metadata does not verify photo capture dates or current campus condition. See the [G Block evidence and photo date audit](online/2026-10-02-photo-date-audit.md). This qualification applies to earlier June 2025 reference headings.
+
+## Comprehensive building — completed 2022
+
+The replacement is confirmed by opening coverage and photographed in the alumni bulletin. See [evidence and current model gap](online/2026-10-02-comprehensive-building.md). Its footprint association is still unresolved; older transferred facilities also need a campus-use audit.

@@ -24,3 +24,15 @@ Existing user-supplied classroom, bell and hall photographs remain the interior/
 ## 23 September 2026 web viewer refinement
 
 See [three photo comparison passes](2026-09-23-photo-passes.md) for inspected official/2019/2022 photographs, capture-date limitations, clock/window/pole changes and local validation.
+
+## 2 October 2026 turf comparison
+
+The official frontage photograph was inspected again to compare the lawn. Its short, subtly varied grass informed reduced surface relief and removal of turf self-shadow striping in the viewer. Original turf colours remain; no photo texture, geometry or site-condition claim was added. See the [rendered review](../../../docs/reviews/2026-10-02-turf-shadows.md).
+
+## Photo date correction — 2 October 2026
+
+June 2025 upload metadata does not verify photo capture dates or current campus condition. See the [G Block evidence and photo date audit](2026-10-02-photo-date-audit.md). This qualification applies to earlier June 2025 reference headings.
+
+## Comprehensive building — completed 2022
+
+The replacement is confirmed by opening coverage and photographed in the alumni bulletin. See [evidence and current model gap](2026-10-02-comprehensive-building.md). Its footprint association is still unresolved; older transferred facilities also need a campus-use audit.

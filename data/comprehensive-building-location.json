@@ -1,0 +1,47 @@
+{
+  "status": "interpretive-location-match",
+  "observedAt": "2026-10-02",
+  "sourceUrl": "https://www.google.com/maps/@5.4032,100.2952,214m/data=!3m1!1e3",
+  "sourceAttribution": "Imagery \u00a92026 Airbus, Maxar Technologies; Map data \u00a92026 Google",
+  "captureDate": "not established; copyright year is not capture date",
+  "origin": {
+    "lat": 5.4032,
+    "lon": 100.2952
+  },
+  "observations": {
+    "northwest": {
+      "lat": 5.403358,
+      "lon": 100.29469,
+      "x": -56.52,
+      "z": -17.59
+    },
+    "northeast": {
+      "lat": 5.403358,
+      "lon": 100.295696,
+      "x": 54.97,
+      "z": -17.59
+    },
+    "southwest_extent": {
+      "lat": 5.402981,
+      "lon": 100.294741,
+      "x": -50.87,
+      "z": 24.38
+    },
+    "interior": {
+      "lat": 5.403187,
+      "lon": 100.295189,
+      "x": -1.22,
+      "z": 1.45
+    }
+  },
+  "candidateOsmWays": [
+    991613590,
+    991613591
+  ],
+  "limitations": [
+    "Map-click roof positions are approximate, not surveyed ground footprint corners.",
+    "Building height and perspective can displace roof edges from ground walls.",
+    "No image tiles are packaged. Original OSM data is unchanged.",
+    "The location match uses hall adjacency, long east-west massing, modern roof and south-side parking; precise boundary remains inferred."
+  ]
+}

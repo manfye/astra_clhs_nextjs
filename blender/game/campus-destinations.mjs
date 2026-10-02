@@ -1,14 +1,27 @@
+import {heritagePoint} from '../../data/comprehensive-building-study.mjs';
+const heritageStart=heritagePoint(10,1.6),heritageLook=heritagePoint(45,1.6);
+import {walkwayPoint} from '../../data/form6-walkway-study.mjs';
+const walkwayStart=walkwayPoint(7.65,-19.5),walkwayLook=walkwayPoint(7.65,5);
 /** Camera poses and safe ground-floor starts; all positions are approximate. */
 export const destinations = [
  {id:'wide',name:'Whole campus',position:[230,230,-330],target:[0,6,-20],spawn:[7,-119]},
- {id:'gate',name:'Front gate',position:[-48,5,-226],target:[-48,2,-205],spawn:[-48,-210]},
+ {id:'gate',portraitFov:110,name:'Front gate',position:[-46,5.2,-240],target:[-48,3.8,-215],spawn:[-48,-210]},
  {id:'near',name:'Clock-tower frontage',position:[7,7,-140],target:[7,8,-105],spawn:[7,-119]},
  {id:'middle',name:'Inside dewan',position:[7,2,-91],target:[7,4,-55],spawn:[7,-91]},
  {id:'mirror-view',name:'Mirror foyer',position:[7,2.08,-104],target:[7,2.15,-100.19],spawn:[7,-104]},
- {id:'bell-view',name:'Bell courtyard',position:[-30,2.08,-77],target:[-30,5,-70],spawn:[-30,-77]},
+ {id:'memorial-view',portraitFov:72,name:'Memorial · foyer study',position:[7,2.15,-96],target:[7,2.05,-99.7],spawn:[7,-96]},
+ {id:'hall-roof',name:'Huai Ze Hall · roof study',position:[55,45,-120],target:[7,9,-73],spawn:[-18,-84]},
+ {id:'hall-side',name:'Huai Ze Hall · courtyard side',position:[-32,5,-91],target:[-4,5.8,-74],spawn:[-18,-84]},
+ {id:'bell-view',name:'Bell courtyard',position:[-30,6,-90],target:[-30,5.5,-70],spawn:[-30,-77]},
+ {id:'amphitheatre-view',name:'Amphitheatre · historical study',position:[40,3.5,-73],target:[40,1,-59],spawn:[40,-73]},
+ {id:'form6-walkway',name:'Form 6 covered walkway · study',position:[walkwayStart.x,2.1,walkwayStart.z],target:[walkwayLook.x,2.05,walkwayLook.z],spawn:[walkwayStart.x,walkwayStart.z]},
+ {id:'comprehensive-facade',name:'Comprehensive building · façade',position:[-10,28,110],target:[0,10,2],spawn:[heritageStart.x,heritageStart.z]},
+ {id:'comprehensive-court',name:'Comprehensive courtyard · study',position:[-34,14,0],target:[-18,11,-8],spawn:[heritageStart.x,heritageStart.z]},
+ {id:'heritage-walkway',name:'Heritage walkway · study',position:[heritageStart.x,2.1,heritageStart.z],target:[heritageLook.x,2.1,heritageLook.z],spawn:[heritageStart.x,heritageStart.z]},
+ {id:'comprehensive-view',name:'Comprehensive building · exterior study',position:[-95,40,58],target:[-7,10,0],spawn:[-64,28]},
  {id:'cars-view',name:'Form 6 car park',position:[-2,5.5,70],target:[-16,1.3,77],spawn:[-2,70]},
  {id:'field-view',name:'Football field',position:[44,2.16,-164],target:[59,1.6,-164],spawn:[44,-164]},
  {id:'court-view',name:'Basketball court',position:[-28.78,1.9,124.9],target:[-38.55,3.05,128.55],spawn:[-28.78,124.9]},
 ];
-export const tourStops=['gate','near','middle','bell-view'];
+export const tourStops=['gate','near','middle','bell-view','amphitheatre-view','form6-walkway'];
 export function nearestDestination(x,z){return destinations.slice(1).reduce((best,d)=>Math.hypot(x-d.spawn[0],z-d.spawn[1])<Math.hypot(x-best.spawn[0],z-best.spawn[1])?d:best);}

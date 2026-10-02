@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import {chooseCanopyLod} from './vegetation-lod.mjs';
 import {disposeObject} from './campus-resources.mjs';
+import {createCanopyLeaves} from './campus-leaves.mjs';
 /** Spatial batches retain frustum culling; unchanged membership never uploads matrices. */
-export function createVegetation({scene,data,assets}){
+export function createVegetation({scene,data,assets,exclude=()=>false}){
  const basis=new THREE.Matrix4().makeRotationX(-Math.PI/2),inverse=basis.clone().invert();
- const matrices=data.canopies.map(p=>basis.clone().multiply(new THREE.Matrix4().set(...p.matrix)).multiply(inverse));
+ const matrices=data.canopies.map(p=>basis.clone().multiply(new THREE.Matrix4().set(...p.matrix)).multiply(inverse)).filter(m=>!exclude(m.elements[12],m.elements[14]));
  const positions=matrices.map(m=>new THREE.Vector3().setFromMatrixPosition(m));
  const cells=new Map(),templates=[],batches=[[],[],[]],levels=new Int8Array(matrices.length).fill(-1);
  positions.forEach((p,i)=>{const key=`${Math.floor(p.x/65)},${Math.floor(p.z/65)}`;if(!cells.has(key))cells.set(key,{indices:[],batches:[[],[],[]]});cells.get(key).indices.push(i);});
  assets.forEach((asset,lod)=>{asset.scene.updateMatrixWorld(true);asset.scene.traverse(o=>{if(!o.isMesh)return;
-  const geometry=o.geometry.clone().applyMatrix4(o.matrixWorld),material=lod===2?new THREE.MeshBasicMaterial({map:o.material.map,alphaTest:.45,side:THREE.DoubleSide}):o.material.clone();material.transparent=false;templates.push({geometry,material});
+  const geometry=lod===2?o.geometry.clone().applyMatrix4(o.matrixWorld):createCanopyLeaves(lod),material=lod===2?new THREE.MeshBasicMaterial({map:o.material.map,alphaTest:.45,side:THREE.DoubleSide}):o.material.clone();material.transparent=false;templates.push({geometry,material});
   for(const cell of cells.values()){const batch=new THREE.InstancedMesh(geometry,material,cell.indices.length);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.count=0;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);cell.batches[lod].push(batch);batches[lod].push(batch);}
  });});
  let uploads=0;
