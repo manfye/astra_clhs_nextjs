@@ -35,7 +35,7 @@ canvas.dispatchEvent(new Event('blur'));const released=camera.position.clone();w
 document.activeElement={tagName:'SELECT'};const ignored=key('keydown','KeyW');walker.update(.05);assert(!ignored.defaultPrevented);assert(camera.position.distanceTo(released)<.001,'form focus does not move visitor');
 assert(!walker.start(10000,10000,0,0),'invalid teleport rejected');key('keydown','Escape');assert(!walker.active);walker.dispose();
 // Trees retain spatial culling; idle updates must not upload instance buffers.
-const scene=new THREE.Scene(),assets=Array.from({length:3},()=>({scene:new THREE.Group()}));for(const a of assets)a.scene.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
+const scene=new THREE.Scene(),farAsset={scene:new THREE.Group()};farAsset.scene.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
 for(const lod of [0,1]){
  const leaves=createCanopyLeaves(lod),repeat=createCanopyLeaves(lod);
  assert.equal(leaves.index.count/3,lod===0?14400:5760,'bounded leaf geometry');
@@ -46,7 +46,14 @@ for(const lod of [0,1]){
  assert.equal(leaves.getAttribute('color').count,positions.count);
  leaves.dispose();repeat.dispose();
 }
-const matrix=new THREE.Matrix4().toArray();const trees=createVegetation({scene,data:{canopies:[{matrix},{matrix}]},assets});camera.position.set(0,2,3);assert(trees.update(camera));const uploads=trees.uploads;assert(!trees.update(camera));assert.equal(trees.uploads,uploads);assert(trees.batches.flat().every(b=>b.frustumCulled));camera.position.set(0,2,100);assert(trees.update(camera));trees.dispose();assert.equal(scene.children.length,0);
+const matrix=new THREE.Matrix4().toArray();const trees=createVegetation({scene,data:{canopies:[{matrix},{matrix}]},farAsset});for(const lod of [0,1]){
+ const source=fs.readFileSync(new URL('../blender/game/vegetation/canopy-'+(lod===0?'near':'medium')+'.glb',import.meta.url));
+ const gltf=JSON.parse(source.subarray(20,20+source.readUInt32LE(12))),m=gltf.materials[0],actual=trees.batches[lod][0].material;
+ assert.equal(gltf.materials.length,1);assert(!gltf.images?.length,'source material has no textures');
+ assert.equal(actual.roughness,m.pbrMetallicRoughness.roughnessFactor);assert.equal(actual.metalness,m.pbrMetallicRoughness.metallicFactor);
+ assert.equal(actual.side,m.doubleSided?THREE.DoubleSide:THREE.FrontSide);assert(actual.vertexColors);assert.equal(actual.color.getHex(),0xffffff);
+}
+camera.position.set(0,2,3);assert(trees.update(camera));const uploads=trees.uploads;assert(!trees.update(camera));assert.equal(trees.uploads,uploads);assert(trees.batches.flat().every(b=>b.frustumCulled));camera.position.set(0,2,100);assert(trees.update(camera));trees.dispose();assert.equal(scene.children.length,0);
 let attempts=0,errors=0;const t=optionalTask(async()=>{attempts++;if(attempts===1)throw Error('offline');},()=>errors++);await Promise.all([t.load(),t.load()]);assert.equal(attempts,1);assert.equal(errors,1);assert(t.attempted,'proximity callers can avoid automatic retry loops');assert(!t.done);await t.load();assert(t.done);await t.load();assert.equal(attempts,2,'retry recovers and success is cached');
 console.log('PASS: safe destinations, tour IDs, keyboard look/move, focus isolation, blur release, invalid starts, Escape, tree culling and idle uploads, optional-load retry/deduplication.');
 

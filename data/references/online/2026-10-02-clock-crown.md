@@ -13,3 +13,9 @@ Local validation: typecheck, viewer suite, build and diff check passed; ray test
 The same photograph shows narrow, finely divided tower glazing, with a darker upper pair. Replaced the six flat four-pane windows with shallow wall reveals, green steel frames, four-row lower divisions and six-row upper divisions. Opening centres follow the existing approximate model; pane counts, recess depth and material values are interpretive. These shallow recesses do not imply reconstructed rooms behind the tower.
 
 Ray checks confirm all six glazing surfaces sit behind the former wall plane while central masonry remains. Full viewer tests, typecheck and build passed. Browser review at the frontage confirms the darker upper pair and recessed edges; screenshot `docs/reviews/2026-10-02-tower-windows.jpg`. Upper-floor access and walking collision are unchanged.
+
+## Bell ornament geometry refinement
+
+The paired gold ornaments beside the clock retain their existing approximate placement. Their simple cone meshes are replaced with curved, hollow bell shells, rolled lips, clappers and suspension loops. The photograph supports the paired bell silhouettes; shell thickness and concealed hardware are modeling interpretations, not verified construction details.
+
+Focused ray checks verify an open mouth and removal of the old cone without cutting the neighbouring tower wall or altering shared geometry elsewhere. Typecheck, full viewer suite and production build passed. The browser initially returned a zero-width viewport; a temporary 1280-by-720 override restored visual inspection, then was reset. The complete frontage was reviewed and saved as `docs/reviews/2026-10-02-tower-bells.jpg`. Navigation geometry is unchanged.
