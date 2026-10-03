@@ -85,10 +85,22 @@ June 2025 upload metadata does not verify photo capture dates or current campus 
 
 ## Comprehensive building — completed 2022
 
-The replacement is confirmed by opening coverage and photographed in the alumni bulletin. See [evidence and current model gap](online/2026-10-02-comprehensive-building.md). Its footprint association is still unresolved; older transferred facilities also need a campus-use audit.
+The replacement is confirmed by opening coverage and photographed in the alumni bulletin. See [evidence and current model gap](online/2026-10-02-comprehensive-building.md). A later aerial comparison supports an interpretive location match; exact replacement footprint and transferred-facility boundaries remain unverified.
 
 ## Library reading-room study — 2 October 2026
 The [library source assessment](online/2026-10-02-library.md) records the issue 37 page 35 photograph used for a separate reading-room model. Its furniture arrangement and dimensions are approximate; no floor or precise position within the comprehensive building is asserted. Open it through Settings & help. Desktop and 390×844 mobile visual review, zoom/reset and return navigation were subsequently checked after explicit browser approval; see `docs/reviews/2026-10-02-library-study.md`.
 
 ## Staircases and toilets — evidence required, 2 October 2026
 The user explicitly requested online verification and instructed that these features should not be added if suitable evidence cannot be found. The [research assessment](online/2026-10-02-stairs-toilets.md) found historical toilet references but no adequate current placement/layout evidence or supported staircase configuration. Neither feature was added; do not substitute invented placements under the earlier general approximation policy.
+
+## Historical classroom references — 3 October 2026
+The [2010 classroom assessment](online/2026-10-03-historical-classrooms.md) records two directly inspected Nick Chan photographs: classroom furnishings/louvres and the 2TA4 door/transom. They support historical detail vocabulary but not current room locations. Existing fans and desks were checked in the generation scripts; no duplicate furnishings or arbitrary room labels were added.
+
+## Gym equipment study — 3 October 2026
+The [gym source assessment](online/2026-10-03-gym.md) records the issue 37 page 35 photograph and a new standalone study of its exercise equipment and room finishes. Exact layout and current location remain unconfirmed. Open it from campus Settings & help; both Realistic and Cute doodle styles are available.
+
+## Comprehensive solar roof — 3 October 2026
+The [solar installation assessment](online/2026-10-03-solar-roof.md) combines an April 2023 handover report with directly inspected aerial roof arrays. The model now includes an approximate western roof cover and two panel banks; module layout and construction remain inferred.
+
+## Front passage to bell courtyard — user correction, 3 October 2026
+The user identified the opening beside the clock tower in the front classroom block as a route to the bell area. The runtime now cuts a continuous ground-floor opening through the previously inferred rear wall and furnishings, with a matching floor and collision passage. Exact width/alignment remain approximate. Neighbouring walls, existing classroom door routes and upper floors remain intact; this does not implement the separately requested staircase. The new “Passage to bell courtyard” destination exposes the route for review. The supplied screenshot remains outside `public/`.

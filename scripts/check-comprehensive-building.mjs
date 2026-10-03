@@ -22,12 +22,15 @@ assert.equal(kept.geometry,g);assert.equal(old.geometry.attributes.position.coun
 const building=addComprehensiveBuilding(root);building.updateMatrixWorld(true);
 const bounds=new THREE.Box3().setFromObject(building);assert(bounds.max.y>20&&bounds.max.y<22);
 const ray=new THREE.Raycaster(new THREE.Vector3(-35,40,-3),new THREE.Vector3(0,-1,0));
-const courtHits=ray.intersectObject(building,true);assert(courtHits.length&&courtHits.every(h=>h.point.y<.61),'courtyard stays open above its paving');
+const courtHits=ray.intersectObject(building,true);assert(courtHits.some(h=>h.object.name==='western courtyard roof cover'),'aerial-informed west court cover supports the roof arrays');
+ray.ray.origin.y=18;const belowRoof=ray.intersectObject(building,true);assert(belowRoof.length&&belowRoof.every(h=>h.point.y<.61),'court remains clear beneath its roof');
+const solar=building.getObjectByName('solar module frames'),matrix=new THREE.Matrix4();
+for(let i=0;i<solar.count;i++){solar.getMatrixAt(i,matrix);const p=new THREE.Vector3().setFromMatrixPosition(matrix);const down=new THREE.Raycaster(p.clone().add(new THREE.Vector3(0,-.12,0)),new THREE.Vector3(0,-1,0));assert(down.intersectObject(building,true).some(h=>h.point.y>20.4),'each panel has a supporting roof below');}
 const wallRay=new THREE.Raycaster(new THREE.Vector3(-50,40,-15),new THREE.Vector3(0,-1,0));assert(wallRay.intersectObject(building,true).length>0);
 const geometries=new Set(),materials=new Set();building.traverse(o=>{if(o.isMesh){geometries.add(o.geometry);materials.add(o.material);assert([...o.geometry.attributes.position.array].every(Number.isFinite));}});
 let dg=0,dm=0;for(const g of geometries)g.addEventListener('dispose',()=>dg++);for(const m of materials)m.addEventListener('dispose',()=>dm++);
 disposeObject(building);assert.equal(dg,geometries.size);assert.equal(dm,materials.size);
-console.log('PASS: two legacy polygons, solid new facade, valid exterior start, shared geometry retained, open courtyard and resource cleanup.');
+console.log('PASS: two legacy polygons, solid new facade, valid exterior start, shared geometry retained, roof-supported arrays, clear court and resource cleanup.');
 
 const {heritagePoint,heritageWalkway,heritagePosts}=await import('../data/comprehensive-building-study.mjs');
 for(let t=6;t<=heritageWalkway.end;t+=.2){const p=heritagePoint(t,1.6);assert(nav.valid(p.x,p.z),'entire walkway centreline clear');assert.equal(nav.floorAt(p.x,p.z),.5);}
@@ -60,7 +63,7 @@ const coverRay=new THREE.Raycaster(new THREE.Vector3(-10,40,-3),new THREE.Vector
 assert(coverRay.intersectObject(canopyBuilding,true).some(h=>h.object.name==='light-transmitting canopy sheet'&&h.point.y>courtyardCanopy.roofY),'roof cover spans the eastern courtyard');
 const underRoof=new THREE.Raycaster(new THREE.Vector3(-10,15,-3),new THREE.Vector3(0,1,0));
 assert(underRoof.intersectObject(canopyBuilding,true).some(h=>h.object.name==='light-transmitting canopy sheet'),'canopy visible from below');
-const roofAt=x=>new THREE.Raycaster(new THREE.Vector3(x,40,-15),new THREE.Vector3(0,-1,0)).intersectObject(canopyBuilding,true)[0].point.y;
+const roofAt=x=>new THREE.Raycaster(new THREE.Vector3(x,40,-15),new THREE.Vector3(0,-1,0)).intersectObject(canopyBuilding,true).find(h=>!h.object.isInstancedMesh).point.y;
 assert(Math.abs(roofAt(-30)-20.73)<.001,'western wing retains the upper storey');
 assert(Math.abs(roofAt(30)-16.73)<.001,'yellow-framed eastern wing has a lower roof');
 const stepHits=new THREE.Raycaster(new THREE.Vector3(10,19,-15),new THREE.Vector3(-1,0,0)).intersectObject(canopyBuilding,true);

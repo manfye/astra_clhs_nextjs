@@ -12,6 +12,7 @@ export const destinations = [
  {id:'memorial-view',portraitFov:72,name:'Memorial · foyer study',position:[7,2.15,-96],target:[7,2.05,-99.7],spawn:[7,-96]},
  {id:'hall-roof',name:'Huai Ze Hall · roof study',position:[55,45,-120],target:[7,9,-73],spawn:[-18,-84]},
  {id:'hall-side',name:'Huai Ze Hall · courtyard side',position:[-32,5,-91],target:[-4,5.8,-74],spawn:[-18,-84]},
+ {id:'bell-passage',name:'Passage to bell courtyard',position:[-13.55,2.18,-107],target:[-13.55,2.18,-89],spawn:[-13.55,-104.6]},
  {id:'bell-view',name:'Bell courtyard',position:[-30,6,-90],target:[-30,5.5,-70],spawn:[-30,-77]},
  {id:'amphitheatre-view',name:'Amphitheatre · historical study',position:[40,3.5,-73],target:[40,1,-59],spawn:[40,-73]},
  {id:'form6-walkway',name:'Form 6 covered walkway · study',position:[walkwayStart.x,2.1,walkwayStart.z],target:[walkwayLook.x,2.05,walkwayLook.z],spawn:[walkwayStart.x,walkwayStart.z]},

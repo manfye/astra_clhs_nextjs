@@ -19,3 +19,10 @@ route([[-50.5,-77.6],[-54,-77.6]]);
 for(const room of data.front_classrooms){const path=[[room.doorX,-104.6],[room.doorX,-101.2],[room.x,-101.2],[room.x,-99.5]];route(path);route(path.toReversed());}
 for(const wing of data.academic_wings)for(let i=0;i<5;i++){const z=wing.z+i*12+(wing.rotation?-4.4:4.4);route([[wing.corridorX,z],[wing.x,z]]);route([[wing.x,z],[wing.corridorX,z]]);}
 console.log('PASS: both hall routes in/out, mirror, stage, both gates, perimeter, floor height, anti-tunneling and all 27 ground-floor classroom/office entrances and exits.');
+
+const bellRoute=[[-13.55,-104.6],[-13.55,-89],[-30,-89],[-30,-76]];
+route(bellRoute);route(bellRoute.toReversed());
+assert(!valid(-15,-92.7),'rear wall beside passage remains solid');
+assert(!valid(-12.7,-97.5),'classroom dividing wall remains solid');
+assert.equal(floorAt(-13.55,-96),.5,'passage has a supported floor');
+console.log('PASS: front corridor to bell courtyard and back, adjacent walls and passage floor.');

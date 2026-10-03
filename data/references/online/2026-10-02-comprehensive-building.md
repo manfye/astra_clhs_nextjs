@@ -53,3 +53,9 @@ Re-inspected issue 37 page 33 at full resolution after the window-surround pass.
 ## Western balcony refinement
 
 Added the three yellow balcony fronts visible at the left side of the page 33 exterior photograph. These are actual recessed wall notches with retained slabs and inset glazing, not yellow overlays on flat windows. Their position, width and depth remain an approximate fit. Review and geometry evidence: `docs/reviews/2026-10-02-western-balconies.md`.
+
+## Later-source distinction — 3 October 2026
+The [issue 43 development-plan audit](2026-10-03-development-plan-audit.md) separates the existing comprehensive building from the proposed ten-storey hostel. The latter's floor schedule cannot establish the placement of our library or gym studies. Its projected 2026 start is not completion evidence.
+
+## Solar roof follow-up — 3 October 2026
+The [solar roof assessment](2026-10-03-solar-roof.md) documents the completed April 2023 installation and an aerial-informed western roof correction. The courtyard remains clear below its new upper cover; exact structure and array dimensions are inferred.

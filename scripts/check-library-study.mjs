@@ -4,8 +4,29 @@ import {makeLibraryStudy} from '../blender/game/library-study-geometry.mjs';
 import {disposeObject} from '../blender/game/campus-resources.mjs';
 const root=makeLibraryStudy();root.updateMatrixWorld(true);
 const resources=new Set();let meshes=0;
-root.traverse(o=>{if(!o.isMesh)return;meshes++;resources.add(o.geometry);resources.add(o.material);if(o.material.map)resources.add(o.material.map);assert([...o.geometry.attributes.position.array].every(Number.isFinite));if(o.isInstancedMesh)assert([...o.instanceMatrix.array].every(Number.isFinite));});
+root.traverse(o=>{if(!o.isMesh)return;meshes++;resources.add(o.geometry);resources.add(o.material);for(const value of Object.values(o.material))if(value?.isTexture)resources.add(value);assert([...o.geometry.attributes.position.array].every(Number.isFinite));if(o.isInstancedMesh)assert([...o.instanceMatrix.array].every(Number.isFinite));});
 assert(meshes<100,'repeated furniture is batched');
+assert.equal(root.getObjectByName('left glazed partition').count,3,'near glazing retained; far glazing replaced by shelving');
+const bookMatrix=new THREE.Matrix4(),bookScale=new THREE.Vector3(),bookPosition=new THREE.Vector3();
+const heights=new Set();let leftBooks=0;
+for(let colour=0;colour<5;colour++){
+ const books=root.getObjectByName('book '+colour);
+ for(let i=0;i<books.count;i++){
+  books.getMatrixAt(i,bookMatrix);bookScale.setFromMatrixScale(bookMatrix);bookPosition.setFromMatrixPosition(bookMatrix);
+  heights.add(bookScale.y.toFixed(3));
+  if(bookPosition.x < -5.6){leftBooks++;assert(bookPosition.z < -3,'shelving stays at far-left end');}
+  assert(bookScale.y*.31<.45,'books fit between shelf boards');
+ }
+}
+assert.equal(heights.size,5,'varied book heights preserved in shared batches');assert(leftBooks>150,'left shelves contain book batches');
+const floorMap=root.getObjectByName('plank floor').material.map;
+assert.equal(floorMap.wrapS,THREE.RepeatWrapping);assert.equal(floorMap.wrapT,THREE.RepeatWrapping);
+assert.deepEqual(floorMap.repeat.toArray(),[5,5],'floor texture represents narrow planks rather than room-wide boards');
+const backs=root.getObjectByName('reading mesh back');
+assert(backs?.isInstancedMesh&&backs.count===48,'48 reading chairs have batched mesh backs');
+assert(backs.material.transparent&&backs.material.alphaMap?.generateMipmaps,'woven back openings remain filtered and transparent');
+assert(root.getObjectByName('reading back side frame').count===96,'each reading chair has two side rails');
+assert(root.getObjectByName('reading back cross frame').count===96,'each reading chair has two cross rails');
 const lamps=root.getObjectByName('Library / recessed downlights');
 assert(lamps?.isInstancedMesh&&lamps.count===28,'28 downlights share one draw batch');
 const lampMatrix=new THREE.Matrix4();let lampIndex=0;

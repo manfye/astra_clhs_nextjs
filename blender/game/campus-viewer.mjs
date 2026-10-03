@@ -1,3 +1,4 @@
+import {openBellPassage} from './campus-bell-passage.mjs';
 import {createDoodleRenderer,bindDoodleControl} from './campus-doodle.mjs';
 import {addHeritageWalkway} from './campus-heritage-walkway.mjs';
 import {inReplacementArea} from '../../data/comprehensive-building-study.mjs';
@@ -118,7 +119,7 @@ try{
  void navigationPromise.catch(()=>{});
  status.textContent='Loading campus architecture…';
  const campus=await load('./campus/campus-game.glb',event=>{if(event.total){$('load-progress').value=event.loaded/event.total;status.textContent=`Loading campus architecture · ${Math.round(event.loaded/event.total*100)}%`;}else status.textContent=`Loading campus architecture · ${(event.loaded/1e6).toFixed(1)} MB`;});
- removeOldComprehensiveCluster(campus.scene);addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineCampusMaterials(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);addEntranceTrees(campus.scene);refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);addCourtyardStudies(campus.scene);campus.scene.updateMatrixWorld(true);
+ openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineCampusMaterials(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);addEntranceTrees(campus.scene);refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);addCourtyardStudies(campus.scene);campus.scene.updateMatrixWorld(true);
  const materials=new Map();campus.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m.transmission)return;if(!materials.has(m)){const entry={material:m,strength:m.transmission,spheres:[]};materials.set(m,entry);glazing.push(entry);}o.geometry.computeBoundingSphere();materials.get(m).spheres.push(o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld));});
  for(const z of [-92,-80,-68,-56]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(7,8,z);scene.add(light);}
  const walkerProxy={get active(){return walker?.active??false;}};

@@ -18,17 +18,14 @@ export function createDoodleRenderer(renderer){
    float e=lightAt(p-vec2(d.x,0.)),f=lightAt(p+vec2(d.x,0.));
    float g=lightAt(p-d),h=lightAt(p-vec2(0.,d.y)),i=lightAt(p+vec2(d.x,-d.y));
    float edge=length(vec2(c+2.*f+i-a-2.*e-g,a+2.*b+c-g-2.*h-i));
-   // Lift dark furniture into dusty lavender, preserving the scene's original hues.
-   vec3 source=texture2D(picture,vUv).rgb;
-   vec3 colour=pow(source/(source+vec3(.55)),vec3(.65));
-   float lightness=dot(colour,vec3(.299,.587,.114));
-   vec3 pastel=mix(vec3(.98,.89,.74),colour,.62);
-   pastel=mix(pastel,vec3(.52,.48,.59),(1.-smoothstep(.03,.30,lightness))*.55);
-   float tooth=fract(sin(dot(floor(q),vec2(12.9898,78.233)))*43758.5453);
-   float pencil=smoothstep(.12,.72,edge)*(.53+tooth*.09);
-   vec3 ink=vec3(.19,.105,.09);
-   vec3 painted=pastel+(tooth-.5)*.018;
-   gl_FragColor=vec4(mix(painted,ink,pencil),1.);
+   // White interiors and sparse neutral shadow: no tinted fill or hatch overlay.
+   float lightness=lightAt(vUv);
+   float paper=1.-(1.-smoothstep(.015,.18,lightness))*.035;
+   // Suppress fine texture noise; retain the strong architectural contours.
+   float stroke=smoothstep(.22,.62,edge);
+   float pressure=.97+.025*sin(q.x*.021+q.y*.037);
+   float ink=mix(paper,.004,stroke*pressure);
+   gl_FragColor=vec4(vec3(ink),1.);
    #include <colorspace_fragment>
   }`});
  const geometry=new THREE.PlaneGeometry(2,2);paperScene.add(new THREE.Mesh(geometry,material));

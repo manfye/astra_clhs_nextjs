@@ -4,7 +4,7 @@ import path from 'node:path';
 import {selectWebAsset} from './select-web-asset.mjs';
 const root=process.cwd(),source=path.join(root,'blender/game'),dest=path.join(root,'public/campus');await mkdir(dest,{recursive:true});
 await mkdir(path.join(dest,'data'),{recursive:true});
-for(const name of ['library-study.mjs','clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await cp(path.join(root,'data',name),path.join(dest,'data',name));
+for(const name of ['gym-study.mjs','library-study.mjs','clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await cp(path.join(root,'data',name),path.join(dest,'data',name));
 await mkdir(path.join(dest,'references'),{recursive:true});
 await cp(path.join(root,'data/references/online/memorial-2025-cc0.jpg'),path.join(dest,'references/memorial-2025-cc0.jpg'));
 const optimizedRoot=path.join(root,'blender/web-assets');
@@ -21,7 +21,7 @@ const html=(await readFile(path.join(source,'campus-preview.html'),'utf8'))
  .replaceAll('/node_modules/three/examples/jsm/','/campus/vendor/addons/');
 for(const file of (await readdir(source)).filter(f=>f.endsWith('.css')))await cp(path.join(source,file),path.join(dest,file));
 await writeFile(path.join(dest,'index.html'),html);
-for(const file of ['locker-study.html','library-study.html'])await cp(path.join(source,file),path.join(dest,file));
+for(const file of ['locker-study.html','library-study.html','gym-study.html'])await cp(path.join(source,file),path.join(dest,file));
 for(const id of ['destination','walk','reset','quality','light-mode','loading','status','retry','campus-map','tour-start']){
  if(!html.includes(`id="${id}"`))throw new Error(`Missing viewer control: ${id}`);
 }

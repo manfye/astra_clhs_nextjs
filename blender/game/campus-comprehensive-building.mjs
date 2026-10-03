@@ -1,3 +1,4 @@
+import {addComprehensiveSolar} from './campus-solar-roof.mjs';
 import {addCourtyardCanopy} from './campus-courtyard-canopy.mjs';
 import * as THREE from 'three';
 import {comprehensiveStudy as study,comprehensiveFacade as facade,comprehensiveBalconies as balconies} from '../../data/comprehensive-building-study.mjs';
@@ -159,5 +160,5 @@ export function addComprehensiveBuilding(root){
   }
  }
  for(const [name,b] of batches){const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(...b.size),b.material,b.transforms.length);b.transforms.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);}
- addCourtyardCanopy(group);root.add(group);return group;
+ addCourtyardCanopy(group);addComprehensiveSolar(group);root.add(group);return group;
 }

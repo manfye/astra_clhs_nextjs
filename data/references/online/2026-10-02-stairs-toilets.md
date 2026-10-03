@@ -14,3 +14,15 @@ The user requested staircases and toilets, then clarified: check online; if evid
 ## Decision
 
 Do not add either feature from these sources. Revisit only if online photographs or plans establish the relevant location and sufficient architectural detail for SMJK Chung Ling Penang. Mere historical existence, nearby-property advertisements, and Butterworth/private-school images do not satisfy this requirement. Upper-floor walking remains disabled.
+
+## User correction — 3 October 2026
+The user supplied `codex-clipboard-98e36e04-2154-43aa-b2ea-3102e743c4c6.png` and stated “here should have the stairs to go up.” This provides direct user evidence of a staircase at the pictured roof junction. It supersedes the absence-of-location-evidence conclusion for that location only; it does not establish toilets or other staircases. The screenshot remains outside `public/`.
+
+Exact world position and flight orientation are pending landmark clarification: by inspection time the live camera had moved to the front classroom façade, different from the supplied roof view. Do not assign the staircase to that later camera position. Current navigation has only a single floor height per horizontal coordinate; climbable stairs require connected upper-floor surfaces and height-aware collision checks, not decorative steps alone. No geometry or navigation was changed while the location is unresolved.
+
+### Landmark clarified and Google Maps checked
+The user subsequently identified the **front classroom block beside the clock tower** and clarified that the empty second floor should connect to the staircase. This excludes the comprehensive building. Exact flight orientation and the specific bay within the frontage remain unconfirmed.
+
+At the user's request, inspected Google Maps satellite imagery with Globe view enabled and the tilt control switched to 3D. The view around 5.4037359,100.2952 showed the front block, central hall connection and roof outlines, but did not resolve stair flights, landings or interior corridor openings. The tilted imagery is not evidence of a detailed reconstructed stairwell. Saved local comparison: `docs/reviews/2026-10-03-front-block-map-check.png`. Source: https://www.google.com/maps/@5.4037359,100.2952,213m/data=!3m1!1e3 . Attribution: Imagery ©2026 Airbus, Maxar Technologies; Map data ©2026 Google. Capture date unknown. No imagery is included in application assets.
+
+Use the user's account as evidence of the missing front-block upper-floor connection; do not claim that Maps verified its internal staircase layout. A connected implementation still needs an explicitly approximate stair arrangement, matching floor openings and height-aware traversal.

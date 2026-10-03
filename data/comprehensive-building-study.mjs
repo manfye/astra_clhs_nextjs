@@ -33,3 +33,11 @@ export const courtyardCanopy={roofY:16.95,supportY:16.73,rise:.65,minX:-20,maxX:
 export const comprehensiveFacade={edge:2,yellowStart:.08,yellowEnd:.36,yellowBottom:4.5,yellowTop:16.5,darkStart:.48,darkEnd:.98,darkBottom:16.5,darkTop:20.5,blueAt:.58};
 // Western recessed yellow balconies visible in the same exterior photograph.
 export const comprehensiveBalconies={start:.88,end:.97,depth:2.2,floors:[1,2,3]};
+
+// Two western roof banks observed in aerial imagery; installation documented April 2023.
+// Individual module count, tilt, dimensions and supporting deck are interpretive.
+export const comprehensiveSolar={
+ roofY:20.73,deck:[[-44,-8],[-20,-8],[-20,5.2],[-44,10]],
+ startX:-47,columns:24,spacingX:1.15,rowsZ:[-16.4,-7.2],
+ modulesDeep:3,spacingZ:2.12,width:1.08,length:2.04,tilt:.07,
+};
