@@ -1,0 +1,45 @@
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {academicRoofStudies,form6RoofStudy} from '../data/campus-building-studies.mjs';
+import {addAcademicWingRoofs,refineForm6Roof} from '../blender/game/campus-building-roofs.mjs';
+import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions} from '../blender/game/campus-building-windows.mjs';
+import {disposeObject} from '../blender/game/campus-resources.mjs';
+const root=new THREE.Group(),legacyRoofGeometry=new THREE.BoxGeometry(8,1,8),legacyRoofMaterial=new THREE.MeshStandardMaterial({name:'Game / Material_584'});
+const legacyAcademic=new THREE.Mesh(legacyRoofGeometry,legacyRoofMaterial),remoteRoof=new THREE.Mesh(legacyRoofGeometry,legacyRoofMaterial);
+legacyAcademic.position.set(academicRoofStudies[1].x,19,-55);remoteRoof.position.set(0,19,80);root.add(legacyAcademic,remoteRoof);
+let legacyFreed=false;legacyRoofGeometry.addEventListener('dispose',()=>legacyFreed=true);
+const roofs=addAcademicWingRoofs(root);roofs.updateMatrixWorld(true);
+assert.equal(legacyAcademic.geometry.attributes.position.count,0,'smooth source gable cannot conceal new tiles');assert.equal(remoteRoof.geometry,legacyRoofGeometry);assert(!legacyFreed,'shared remote roof remains live');
+let roofTriangles=0;for(const mesh of roofs.children){const positions=mesh.geometry.attributes.position;assert([...positions.array].every(Number.isFinite));roofTriangles+=(mesh.geometry.index?.count??positions.count)/3*(mesh.count??1);}
+assert(roofTriangles<220000,'ceramic courses have a bounded campus geometry cost');
+for(const r of academicRoofStudies){
+ const ray=new THREE.Raycaster(new THREE.Vector3(r.x+3,30,(r.minZ+r.maxZ)/2),new THREE.Vector3(0,-1,0));
+ const hit=ray.intersectObject(roofs,true)[0],expected=r.ridgeY-(r.ridgeY-r.eaveY)*3/r.halfWidth;
+ assert(hit&&hit.point.y>=expected&&hit.point.y-expected<.08,'pitched surface fits documented envelope');
+}
+const source=new THREE.BoxGeometry(4,2,4),material=new THREE.MeshStandardMaterial({name:'Game / Material_584'});
+const old=new THREE.Mesh(source,material),outside=new THREE.Mesh(source,material),wall=new THREE.Mesh(source,new THREE.MeshStandardMaterial({name:'Game / Material_582'}));
+old.position.set(-52,10,80);outside.position.set(0,10,80);wall.position.copy(old.position);root.add(old,outside,wall);
+let freedShared=false;source.addEventListener('dispose',()=>freedShared=true);
+const flat=refineForm6Roof(root);flat.updateMatrixWorld(true);
+assert.equal(old.geometry.attributes.position.count,0,'bounded old pitch removed');assert.equal(outside.geometry,source);assert.equal(wall.geometry,source);assert(!freedShared,'unrelated geometry retains shared source');
+const roofRay=new THREE.Raycaster(new THREE.Vector3(-52,20,80),new THREE.Vector3(0,-1,0));
+const flatHit=roofRay.intersectObject(flat,true)[0];assert(flatHit&&Math.abs(flatHit.point.y-form6RoofStudy.y-.12)<.001,'flat slab covers retained footprint');
+const academicWindows=addAcademicWindowDivisions(root);academicWindows.updateMatrixWorld(true);assert(new THREE.Box3().setFromObject(academicWindows).min.y>4.9,'upper window bars preserve ground doors');
+function inside(x,z,points){let result=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[i],b=points[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])result=!result;}return result;}
+for(const mesh of academicWindows.children)for(let i=0;i<mesh.count;i++){const matrix=new THREE.Matrix4();mesh.getMatrixAt(i,matrix);const p=new THREE.Vector3().setFromMatrixPosition(matrix);assert(academicRoofStudies.every(w=>!inside(p.x,p.z,w.points)),'academic bars stay outside opaque source walls regardless of footprint winding');}
+const windows=addForm6WindowDivisions(root),rails=addAcademicGalleryRails(root);windows.updateMatrixWorld(true);rails.updateMatrixWorld(true);
+assert(windows.children.every(m=>m.isInstancedMesh),'window bars remain batched');assert.equal(rails.children.length,2);
+assert(new THREE.Box3().setFromObject(rails).min.y>4.9,'new gallery details stay above ground walking');
+// Every added Form 6 bar stays inside a served-model window envelope.
+for(const mesh of windows.children){
+ if(mesh.name.includes('fins')){assert(new THREE.Box3().setFromObject(mesh).min.y>4.4,'upper fins preserve ground access');continue;}
+ const matrix=new THREE.Matrix4();
+ for(let i=0;i<mesh.count;i++){
+  mesh.getMatrixAt(i,matrix);const p=new THREE.Vector3().setFromMatrixPosition(matrix);
+  assert([2,5.8].some(y=>Math.abs(p.y-y)<=.401),'bars fit the existing two window rows');
+ }
+}
+const resources=new Set();root.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material){resources.add(o.material);for(const value of Object.values(o.material))if(value?.isTexture)resources.add(value);}});
+let freed=0;for(const resource of resources)resource.addEventListener('dispose',()=>freed++);disposeObject(root);assert.equal(freed,resources.size,'roof maps, shared geometry and materials disposed once');
+console.log('PASS: academic pitch/tile budget, source gable removal, bounded Form 6 correction, adjacent/shared geometry retained, fitted window rows, gallery head clearance and GPU cleanup.');

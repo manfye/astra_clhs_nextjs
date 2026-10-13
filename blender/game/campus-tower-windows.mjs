@@ -20,6 +20,7 @@ export function refineTowerWindows(root){
  for(const geometry of retired)if(!retained.has(geometry))geometry.dispose();
  const group=new THREE.Group();group.name='Clock tower / recessed divided windows';
  const plaster=new THREE.MeshStandardMaterial({color:'#e8e6d9',roughness:.86});
+ plaster.name='Photo study / tower reveal plaster';
  const frame=new THREE.MeshStandardMaterial({color:'#344c3f',roughness:.65,metalness:.08});
  const glass=new THREE.MeshStandardMaterial({color:'#36564c',roughness:.30,metalness:.18});
  const upperGlass=new THREE.MeshStandardMaterial({color:'#1d2c29',roughness:.35,metalness:.14});

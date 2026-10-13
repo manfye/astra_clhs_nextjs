@@ -16,7 +16,7 @@ export function createVegetation({scene,data,farAsset,exclude=()=>false}){
  // Match the original near/medium GLB material; their geometry was already replaced.
  for(const lod of [0,1])addTemplate(lod,createCanopyLeaves(lod),new THREE.MeshStandardMaterial({name:'Canopy / vertex-coloured leaves',color:0xffffff,metalness:0,roughness:0.8500000238418579,side:THREE.DoubleSide,vertexColors:true}));
  farAsset.scene.updateMatrixWorld(true);farAsset.scene.traverse(o=>{if(!o.isMesh)return;
-  addTemplate(2,o.geometry.clone().applyMatrix4(o.matrixWorld),new THREE.MeshBasicMaterial({map:o.material.map,alphaTest:.45,side:THREE.DoubleSide}));
+  addTemplate(2,o.geometry.clone().applyMatrix4(o.matrixWorld),new THREE.MeshStandardMaterial({name:'Canopy / shaded distant leaves',map:o.material.map,alphaTest:.45,side:THREE.DoubleSide,roughness:.92,envMapIntensity:.08}));
  });
  let uploads=0;
  function update(camera,quality='high'){

@@ -4,6 +4,16 @@ import * as THREE from 'three';
 import {comprehensiveStudy as study,comprehensiveFacade as facade,comprehensiveBalconies as balconies} from '../../data/comprehensive-building-study.mjs';
 import {subtractGeometryBox} from './geometry-cutout.mjs';
 
+/** Illustrative concrete joints/aggregate, not a photographed paving layout. */
+function courtyardPavingTexture(){
+ const pixels=new Uint8Array(128*128*4);
+ for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const joint=x%32===0||y%32===0,grain=((Math.imul(x+7,73856093)^Math.imul(y+11,19349663))>>>0)%9;
+  const value=joint?205:241+grain;pixels.set([value,value,value,255],(y*128+x)*4);
+ }
+ const texture=new THREE.DataTexture(pixels,128,128);texture.name='Courtyard / original concrete paving finish';texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(.5,.5);texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=8;texture.needsUpdate=true;return texture;
+}
+
 /** Remove obsolete geometry only within the documented replacement study region. */
 export function removeOldComprehensiveCluster(root){
  const b=study.replacementBounds,cut=new THREE.Box3(new THREE.Vector3(b.minX,.56,b.minZ),new THREE.Vector3(b.maxX,28,b.maxZ));
@@ -26,10 +36,12 @@ export function removeOldComprehensiveCluster(root){
 /** Five-storey exterior and open court. Interior layouts are not reconstructed. */
 export function addComprehensiveBuilding(root){
  const group=new THREE.Group();group.name='Comprehensive building / approximate 2022 exterior';
- const white=new THREE.MeshStandardMaterial({color:'#e8e7de',roughness:.84});
+ const white=new THREE.MeshStandardMaterial({name:'Photo study / comprehensive plaster',color:'#e8e7de',roughness:.84});
  const grey=new THREE.MeshStandardMaterial({color:'#7b8384',roughness:.82});
  const yellow=new THREE.MeshStandardMaterial({color:'#d5ae38',roughness:.78});
- const glazing=new THREE.MeshStandardMaterial({color:'#314b58',roughness:.24,metalness:.25});
+ const glazing=new THREE.MeshStandardMaterial({name:'Photo study / comprehensive glazing',color:'#314b58',roughness:.3,metalness:.18,envMapIntensity:.45});
+ const courtGlazing=glazing.clone();courtGlazing.name='Photo study / courtyard sky-tinted glazing';courtGlazing.color.set('#50778b');courtGlazing.roughness=.28;courtGlazing.envMapIntensity=.8;
+ const windowSteel=new THREE.MeshStandardMaterial({color:'#637780',roughness:.65,metalness:.12});
  const concrete=new THREE.MeshStandardMaterial({color:'#b6b6a9',roughness:.96});
  // Closed polygons are clipped before extrusion so the roof step has capped ends.
  const cutPoint=(a,b)=>{const t=(study.upperMaxX-a[0])/(b[0]-a[0]);return [study.upperMaxX,a[1]+(b[1]-a[1])*t];};
@@ -100,6 +112,8 @@ export function addComprehensiveBuilding(root){
     if(hasBalcony&&(bay+1)/bays>balconies.start&&bay/bays<balconies.end)continue;
     box(`glass-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,glazing,[step-.65,2.15,.12],x+nx*.09,y+2.55,z+nz*.09,angle);
     box(`mullion-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,white,[.07,2.2,.18],x+nx*.18,y+2.55,z+nz*.18,angle);
+    for(const offset of [-.25,.25])box(`fine-window-divisions-${edge}`,windowSteel,[.04,2.12,.17],x+ux*(step-.65)*offset+nx*.18,y+2.55,z+uz*(step-.65)*offset+nz*.18,angle);
+    box(`window-transoms-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,windowSteel,[step-.65,.04,.17],x+nx*.18,y+3.10,z+nz*.18,angle);
     // Projected masonry surrounds put the glass behind a shadow-casting reveal.
     // Depths are interpretive; omit bays concealed by the upper charcoal panel.
     const concealed=edge===facade.edge&&y>=facade.darkBottom&&(56-x)/112>=facade.darkStart&&(56-x)/112<=facade.darkEnd;
@@ -134,15 +148,19 @@ export function addComprehensiveBuilding(root){
  // Court paving covers obsolete ground markings without altering source terrain.
  const courtShape=new THREE.Shape(study.courtyard.map(([x,z])=>new THREE.Vector2(x,-z)));
  const courtGeometry=new THREE.ExtrudeGeometry(courtShape,{depth:.12,bevelEnabled:false});courtGeometry.rotateX(-Math.PI/2);courtGeometry.translate(0,.48,0);
- const courtFloor=new THREE.Mesh(courtGeometry,concrete);courtFloor.receiveShadow=true;courtFloor.name='courtyard paving';group.add(courtFloor);
+ const pavingMap=courtyardPavingTexture(),pavingMaterial=new THREE.MeshStandardMaterial({name:'Photo study / courtyard concrete paving',color:'#c5c4b7',map:pavingMap,bumpMap:pavingMap,bumpScale:.004,roughness:.97});
+ const courtFloor=new THREE.Mesh(courtGeometry,pavingMaterial);courtFloor.receiveShadow=true;courtFloor.name='courtyard paving';group.add(courtFloor);
  for(let edge=0;edge<study.galleryBack.length;edge++)for(let floor=0;floor<study.floors;floor++){
   const ends=segment(study.galleryBack,edge,floor);if(!ends)continue;
   const [a,b]=ends,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx),nx=-dz/length,nz=dx/length;
   const bays=Math.max(1,Math.round(length/6));
   for(let i=0;i<bays;i++){
    const t=(i+.5)/bays,x=a[0]+dx*t+nx*.08,z=a[1]+dz*t+nz*.08,y=study.base+floor*study.floorHeight+2.35;
-   box(`court-glass-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,glazing,[length/bays-.8,1.7,.10],x,y,z,angle);
+   const windowWidth=length/bays-.8;
+   box(`court-glass-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,courtGlazing,[windowWidth,1.7,.10],x,y,z,angle);
    box(`court-mullion-${edge}`,white,[.07,1.74,.16],x+nx*.06,y,z+nz*.06,angle);
+   for(const offset of [-.25,.25])box(`court-window-divisions-${edge}`,windowSteel,[.04,1.68,.16],x+dx/length*windowWidth*offset+nx*.06,y,z+dz/length*windowWidth*offset+nz*.06,angle);
+   box(`court-window-transoms-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,windowSteel,[windowWidth,.04,.16],x+nx*.06,y+.43,z+nz*.06,angle);
   }
  }
  // Courtyard gallery rails and recesses are visible from above; upper access stays closed.
@@ -152,6 +170,11 @@ export function addComprehensiveBuilding(root){
    const [a,b]=ends,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),angle=-Math.atan2(dz,dx);
    const y=study.base+floor*study.floorHeight;
    box(`court-rail-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,grey,[length,.16,.20],(a[0]+b[0])/2,y+.98,(a[1]+b[1])/2,angle);
+   if(floor>0){
+    for(const height of [1.17,1.36])box(`court-fine-rail-${edge}-${floor>=study.lowerFloors?'upper':'lower'}`,windowSteel,[length,.045,.065],(a[0]+b[0])/2,y+height,(a[1]+b[1])/2,angle);
+    const uprights=Math.ceil(length/1.4);
+    for(let i=0;i<=uprights;i++)box('court-rail-uprights',windowSteel,[.035,.48,.035],a[0]+dx*i/uprights,y+1.12,a[1]+dz*i/uprights);
+   }
    const bays=Math.max(1,Math.round(length/6));
    for(let i=0;i<bays;i++){
     const t=i/bays;

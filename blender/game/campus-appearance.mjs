@@ -1,9 +1,11 @@
 import * as THREE from 'three';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {campusLightPreset} from './campus-light-presets.mjs';
+import {createCampusSurfaceMap,addCampusSurfaceDetail} from './campus-surface-detail.mjs';
 /** Rendering-only refinements; source geometry, UVs and collision remain intact. */
 export function refineCampusMaterials(root){
- const seen=new Set();
+ const seen=new Set();let surfaceMap;
+ const detail=(m,kind)=>{if(m.userData.campusSurfaceDetail)return;surfaceMap??=createCampusSurfaceMap();addCampusSurfaceDetail(m,surfaceMap,kind);};
  root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){
   if(m.name==='Game / Landscape / mixed tropical turf'){o.userData.noCastShadow=true;o.receiveShadow=true;}
   if(seen.has(m))continue;seen.add(m);
@@ -12,11 +14,12 @@ export function refineCampusMaterials(root){
    // Keep subtle short-grass relief; the surface receives external shadows
    // but does not cast depth-map shadows onto itself (visible striping).
    m.normalScale?.setScalar(.075);m.roughness=.98;m.metalness=0;m.envMapIntensity=.08;
+   detail(m,'turf');
    for(const texture of [m.map,m.normalMap])if(texture){texture.anisotropy=8;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.needsUpdate=true;}
   }
   if(m.name.includes('court paint')){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;}
   if(m.name.includes('polished green sports floor')){m.roughness=.72;m.metalness=0;m.envMapIntensity=.18;/* Remove the exaggerated highlight modulation, retain authored floor colour. */m.roughnessMap=null;m.normalScale?.setScalar(.22);}
-  if(/plaster|masonry|concrete/i.test(m.name)){m.roughness=Math.max(m.roughness??0,.82);m.envMapIntensity=.2;}
+  if(/plaster|masonry|concrete/i.test(m.name)){m.roughness=Math.max(m.roughness??0,.82);m.envMapIntensity=.2;if(/plaster|masonry/i.test(m.name))detail(m,'plaster');}
   if(/fired clay/i.test(m.name)){m.roughness=.9;m.envMapIntensity=.18;}
  }});
 }

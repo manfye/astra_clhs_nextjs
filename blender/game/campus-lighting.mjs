@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {campusLightPreset} from './campus-light-presets.mjs';
 /** Cached, focus-following sun shadows. Geometry is static except for the bell. */
-export function installCampusLighting({scene,camera,renderer,sun,controls,walker,canopyBatches}){
+export function installCampusLighting({scene,camera,renderer,sun,fill,controls,walker,canopyBatches}){
  const coarse=matchMedia('(pointer: coarse)').matches;
  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
  const initial=campusLightPreset(true);sun.color.set(initial.sun);sun.intensity=initial.intensity;sun.castShadow=true;
@@ -9,6 +9,12 @@ export function installCampusLighting({scene,camera,renderer,sun,controls,walker
  sun.shadow.autoUpdate=false;scene.add(sun.target);
  const offset=new THREE.Vector3().fromArray(initial.direction),focus=new THREE.Vector3(),lastFocus=new THREE.Vector3(Infinity,Infinity,Infinity);
  let lastRadius=0,disposed=false;
+ function applyPreset(golden){
+  const preset=campusLightPreset(golden);offset.fromArray(preset.direction);sun.color.set(preset.sun);sun.intensity=preset.intensity;
+  if(fill){fill.color.set(preset.skyFill);fill.groundColor.set(preset.groundFill);fill.intensity=preset.fillIntensity;}
+  scene.environmentIntensity=preset.environmentIntensity;renderer.toneMappingExposure=preset.exposure;
+ }
+ applyPreset(true);
  scene.traverse(o=>{
   if(!o.isMesh)return;
   if(o.userData.noCastShadow){o.castShadow=false;return;}
@@ -28,5 +34,5 @@ export function installCampusLighting({scene,camera,renderer,sun,controls,walker
   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.target.updateMatrixWorld(true);sun.shadow.needsUpdate=true;
  }
  update(true);
- return {update,setQuality(quality){const size=quality==='low'?1024:2048;if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;}},setGoldenHour(golden){const preset=campusLightPreset(golden);offset.fromArray(preset.direction);sun.color.set(preset.sun);sun.intensity=preset.intensity;update(true);},invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
+ return {update,setQuality(quality){const size=quality==='low'?1024:2048;if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;}},setGoldenHour(golden){applyPreset(golden);update(true);},invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
 }

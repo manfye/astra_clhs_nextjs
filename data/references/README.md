@@ -1,5 +1,11 @@
 # User-provided visual references — 2026-09-07
 
+Latest appearance pass: [13 October 2026 daylight and materials](online/2026-10-13-daylight-materials.md), based on re-inspection of the official frontage photo. Lighting and generated surface variation remain artistic approximations.
+
+Latest geometry/detail pass: [13 October 2026 frontage and trees](online/2026-10-13-frontage-trees.md), using an additional 2022 wide photo and historical tower close-ups. New tree placements, canopy finishes and downpipe dimensions remain inferred.
+
+Wider campus follow-up: [13 October 2026 other buildings and courtyards](online/2026-10-13-campus-buildings.md) records academic roof studies, Form 6 roof/window refinements, comprehensive-building glazing/rails, courtyard hedge detail and campus-wide foliage improvements. Historical photos and the labelled supplier aerial are used with explicit capture-date and measurement limits.
+
 These photographs were supplied by the user for modeling. They are stored as local reference inputs, not exposed as application assets under `public/`. Copyright remains with the original photographers; no redistribution licence was supplied. No pictured people are reconstructed.
 
 - `classroom.png`: dark desks, blue plastic chairs, pale walls, whiteboards flanking a central display. Ceiling fans, exact dimensions, text on screens and seating layout are imagined. A clear centre aisle supports walkthrough navigation.

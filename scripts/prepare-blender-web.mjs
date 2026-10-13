@@ -4,7 +4,7 @@ import path from 'node:path';
 import {selectWebAsset} from './select-web-asset.mjs';
 const root=process.cwd(),source=path.join(root,'blender/game'),dest=path.join(root,'public/campus');await mkdir(dest,{recursive:true});
 await mkdir(path.join(dest,'data'),{recursive:true});
-for(const name of ['gym-study.mjs','library-study.mjs','clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await cp(path.join(root,'data',name),path.join(dest,'data',name));
+for(const name of ['campus-building-studies.mjs','gym-study.mjs','library-study.mjs','clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await cp(path.join(root,'data',name),path.join(dest,'data',name));
 await mkdir(path.join(dest,'references'),{recursive:true});
 await cp(path.join(root,'data/references/online/memorial-2025-cc0.jpg'),path.join(dest,'references/memorial-2025-cc0.jpg'));
 const optimizedRoot=path.join(root,'blender/web-assets');

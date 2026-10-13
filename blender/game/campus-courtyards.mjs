@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createCanopyLeaves} from './campus-leaves.mjs';
 import {amphitheatre as court,bellGarden,bellHedges,amphitheatrePlanters} from '../../data/courtyard-studies.mjs';
 
 /** Original procedural masonry artwork; no reference photos shipped as textures. */
@@ -53,10 +54,10 @@ export function addCourtyardStudies(root){
  }
  bricks.name='Amphitheatre / staggered brick planter';bricks.castShadow=true;bricks.receiveShadow=true;bricks.computeBoundingSphere();group.add(bricks);
  // The curved hedge is a low, irregular clipped mass like the historical reference.
- const hedges=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),leaf,amphitheatrePlanters.length*3);index=0;
+ const hedges=new THREE.InstancedMesh(createCanopyLeaves(2),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.92}),amphitheatrePlanters.length*3);index=0;
  for(const segment of amphitheatrePlanters)for(let i=0;i<3;i++){
   const a=segment.angle+(i-1)*.033;p.set(court.x+Math.sin(a)*court.radius,1.18+(index%3)*.035,court.z+Math.cos(a)*court.radius);
-  s.set(.29,.22+(index%4)*.015,.36);q.setFromAxisAngle(up,a);hedges.setMatrixAt(index,matrix.compose(p,q,s));hedges.setColorAt(index,new THREE.Color().setHSL(.22+(index%5)*.007,.36,.48+(index%7)*.025));index++;
+  s.set(.29,.22+(index%4)*.015,.36);q.setFromAxisAngle(up,a);hedges.setMatrixAt(index,matrix.compose(p,q,s));hedges.setColorAt(index,new THREE.Color().setHSL(.22+(index%5)*.007,.12,.78+(index%7)*.02));index++;
  }
  hedges.name='Amphitheatre / clipped planter hedge';hedges.castShadow=true;hedges.receiveShadow=true;hedges.computeBoundingSphere();group.add(hedges);
  // The photo shows exposed twig stems beneath sparse, clipped foliage.

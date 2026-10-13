@@ -12,9 +12,11 @@ export function addEntranceTrees(root){
  const texture=new THREE.DataTexture(pixels,64,256);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
  const bark=new THREE.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.035,roughness:.94});
  const leafMaterial=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.88});
- const leafGeometry=createCanopyLeaves(1),foliage=new THREE.InstancedMesh(leafGeometry,leafMaterial,entranceTrees.length*18);
- foliage.name='Entrance trees / shared broad crown clusters';
- const segments=[],matrix=new THREE.Matrix4(),quaternion=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);let instance=0;
+ const clustersPerTree=24;
+ const foliageLevels=[1,2].map(lod=>new THREE.InstancedMesh(createCanopyLeaves(lod),leafMaterial,entranceTrees.length*clustersPerTree));
+ for(const [i,mesh] of foliageLevels.entries()){mesh.name=`Photo trees / ${i?'distant':'near'} crown clusters`;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
+ const crownMatrices=[],crownColors=[];
+ const segments=[],matrix=new THREE.Matrix4(),quaternion=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
  function branch(a,b,r0,r1){segments.push({a,b,r0,r1});}
  for(const tree of entranceTrees){
   let seed=tree.seed;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
@@ -27,13 +29,24 @@ export function addEntranceTrees(root){
    branch(attachment,elbow,tree.radius*(.34+random()*.14),.13);
    for(let j=0;j<3;j++){
     const turn=angle+(j-1)*.48,r=tree.spread*(.66+random()*.25);
-    const tip=base.clone().add(new THREE.Vector3(Math.cos(turn)*r,tree.height*(.73+random()*.13),Math.sin(turn)*r));
+    const tip=base.clone().add(new THREE.Vector3(Math.cos(turn)*r,tree.height*(.65+random()*.22),Math.sin(turn)*r));
     branch(elbow,tip,.14,.027);
     const center=tip.clone().add(new THREE.Vector3(0,.4,0));
     quaternion.setFromAxisAngle(up,random()*Math.PI*2);
-    matrix.compose(center,quaternion,new THREE.Vector3(2.8+random(),1.3+random()*.6,2.6+random()));
-    foliage.setMatrixAt(instance,matrix);foliage.setColorAt(instance++,new THREE.Color().setHSL(.25,.12,.8+random()*.12));
+    // Cluster size follows the crown, so the smaller frontage trees keep gaps.
+    const crownScale=tree.spread/6;
+    matrix.compose(center,quaternion,new THREE.Vector3((2.8+random())*crownScale,(1.45+random()*.8)*Math.min(1.25,crownScale),(2.6+random())*crownScale));
+    crownMatrices.push(matrix.clone());crownColors.push(new THREE.Color().setHSL(.25+(random()-.5)*.035,.15,.78+random()*.15));
    }
+  }
+  // Six irregular inner clusters add crown depth around the main forks.
+  for(let i=0;i<6;i++){
+   const angle=i*Math.PI/3+random()*.6,reach=tree.spread*(.2+random()*.22);
+   const center=base.clone().add(new THREE.Vector3(Math.cos(angle)*reach,tree.height*(.67+random()*.17),Math.sin(angle)*reach));
+   quaternion.setFromAxisAngle(up,random()*Math.PI*2);
+   const width=tree.spread*(.42+random()*.1);
+   matrix.compose(center,quaternion,new THREE.Vector3(width,1.6+random()*.7,width*(.8+random()*.25)));
+   crownMatrices.push(matrix.clone());crownColors.push(new THREE.Color().setHSL(.24+random()*.035,.15,.76+random()*.14));
   }
  }
  // Tapered branches share one material and are merged into one draw batch.
@@ -53,5 +66,25 @@ export function addEntranceTrees(root){
  for(const geometry of geometries){const expanded=geometry.toNonIndexed();for(const name of Object.keys(attributes))attributes[name].push(...expanded.getAttribute(name).array);expanded.dispose();geometry.dispose();}
  const branches=new THREE.BufferGeometry();for(const [name,values] of Object.entries(attributes))branches.setAttribute(name,new THREE.Float32BufferAttribute(values,name==='uv'?2:3));branches.computeBoundingSphere();
  const wood=new THREE.Mesh(branches,bark);wood.name='Entrance trees / tapered branching';group.add(wood);
- foliage.instanceMatrix.needsUpdate=true;foliage.instanceColor.needsUpdate=true;foliage.computeBoundingSphere();group.add(foliage);root.add(group);return group;
+ group.add(...foliageLevels);root.add(group);
+ const levels=new Int8Array(entranceTrees.length).fill(-1);
+ group.update=(camera,quality='high')=>{
+  let changed=false;
+  entranceTrees.forEach((tree,i)=>{
+   const distance=Math.hypot(camera.position.x-tree.x,camera.position.y-tree.height*.7,camera.position.z-tree.z);
+   const next=quality==='low'?1:distance<(levels[i]===0?42:34)?0:1;
+   if(levels[i]!==next){levels[i]=next;changed=true;}
+  });
+  if(!changed)return false;
+  for(let lod=0;lod<2;lod++){
+   const batch=foliageLevels[lod];let count=0;
+   for(let tree=0;tree<levels.length;tree++)if(levels[tree]===lod)for(let cluster=0;cluster<clustersPerTree;cluster++){
+    const i=tree*clustersPerTree+cluster;batch.setMatrixAt(count,crownMatrices[i]);batch.setColorAt(count++,crownColors[i]);
+   }
+   batch.count=count;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
+   if(count){batch.computeBoundingSphere();batch.computeBoundingBox();}
+  }
+  return true;
+ };
+ group.update({position:new THREE.Vector3(230,230,-330)});return group;
 }

@@ -20,6 +20,7 @@ export function exposeHallExterior(root){
 export function addHallExterior(root){
  const group=new THREE.Group();group.name='Photo study / Huai Ze Hall courtyard exterior';
  const plaster=new THREE.MeshStandardMaterial({color:'#e6e3d3',roughness:.91});
+ plaster.name='Photo study / hall exterior plaster';
  const trim=new THREE.MeshStandardMaterial({color:'#d7d6c9',roughness:.85});
  const frame=new THREE.MeshStandardMaterial({color:'#d6d9cc',roughness:.65});
  const layouts=new Map();
