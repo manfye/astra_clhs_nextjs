@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import {refinePhotoClock,addPhotoWindowDivisions,addPhotoFlagpoles} from '../blender/game/campus-photo-details.mjs';
 import {frontagePoles} from '../blender/game/campus-photo-layout.mjs';
 import {createCampusNavigation} from '../blender/game/campus-navigation.mjs';
+import {installGalleryLight} from '../blender/game/campus-gallery-light.mjs';
 import {disposeObject} from '../blender/game/campus-resources.mjs';
 import {refineClockCrown,refineTowerBells} from '../blender/game/campus-clock-crown.mjs';
 import {refineTowerWindows} from '../blender/game/campus-tower-windows.mjs';
@@ -72,3 +73,22 @@ assert(sharedBatch.visible);assert.equal(sharedBatch.geometry,signGeometry);asse
 const canopy=addFrontageCanopyDetails(frontageRoot);canopy.updateMatrixWorld(true);const canopyBounds=new THREE.Box3().setFromObject(canopy);
 assert(canopyBounds.min.y>4.3,'canopy and pipe detail leave ground-floor head clearance');assert.equal(canopy.children.length,4,'bounded canopy and pipe draw batches');
 disposeObject(frontageRoot);console.log('PASS: isolated sign artwork, preserved shared geometry/materials, canopy clearance and bounded detail.');
+
+const bytes=fs.readFileSync('blender/game/frontage/gallery-skylight.bin');
+const visibility=(x,y,z)=>bytes[((z+112)*2*32+y*2)*128+x+56];
+for(const x of [-36,37]){
+ assert(visibility(x,2,-103)<visibility(x,2,-111)*0.6,'shaded gallery admits less sky than forecourt');
+}
+const gallery=new THREE.Group(),painted=new THREE.MeshStandardMaterial();
+const interior=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),painted);
+interior.position.set(37,2,-104);gallery.add(interior);
+const distantBay=new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial());
+distantBay.position.set(37,2,100);gallery.add(distantBay);
+assert.throws(()=>installGalleryLight(gallery,bytes.subarray(1)),/Incomplete/);
+installGalleryLight(gallery,bytes);
+const volume=painted.galleryVisibility;
+assert(volume.isData3DTexture);assert.equal(distantBay.material.galleryVisibility,undefined);
+installGalleryLight(gallery,bytes);assert.equal(painted.galleryVisibility,volume);
+let freedVolume=0;volume.addEventListener('dispose',()=>freedVolume++);
+disposeObject(gallery);assert.equal(freedVolume,1);
+console.log('PASS: both gallery bakes, texture bounds, targeted materials and shared GPU cleanup.');

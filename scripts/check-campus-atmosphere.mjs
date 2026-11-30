@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {finishPenangTerrain} from '../blender/game/campus-landscape.mjs';
 import * as THREE from 'three';
 import {addCampusAtmosphere} from '../blender/game/campus-appearance.mjs';
 import {installCampusLighting} from '../blender/game/campus-lighting.mjs';
@@ -8,6 +11,23 @@ import {createCampusSurfaceMap,addCampusSurfaceDetail} from '../blender/game/cam
 globalThis.matchMedia=()=>({matches:false});
 const scene=new THREE.Scene(),atmosphere=addCampusAtmosphere(scene);
 assert(atmosphere.sky?.isSky,'outdoor sky replaces flat colour background');
+// Exercise the shipped Blender export and its basis conversion. The ridge
+// rises to the west, and the low eastern sector faces the coastal plain.
+const bytes=await readFile(new URL('../blender/game/landscape/penang-hills.glb',import.meta.url));
+const terrain=await new GLTFLoader().parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
+finishPenangTerrain(terrain.scene,atmosphere.sky);
+const hills=terrain.scene.getObjectByProperty('isMesh',true);
+const vertices=hills.geometry.getAttribute('position');
+let westPeak=-Infinity,eastPeak=-Infinity;
+for(let i=0;i<vertices.count;i++){
+ const x=vertices.getX(i),y=vertices.getY(i),z=vertices.getZ(i);
+ assert(Math.hypot(x,z)>499,'terrain stays outside the campus');
+ if(x<0)westPeak=Math.max(westPeak,y);
+ if(x>Math.abs(z))eastPeak=Math.max(eastPeak,y);
+}
+assert(westPeak>700 && eastPeak<westPeak/2,'western high ground and eastern coastal sector retain orientation');
+assert.equal(hills.material.uniforms.sunDirection,atmosphere.sky.material.uniforms.sunPosition);
+scene.add(terrain.scene);
 const sun=new THREE.DirectionalLight(),fill=new THREE.HemisphereLight(),camera=new THREE.PerspectiveCamera();camera.position.set(7,7,-140);scene.add(sun,fill);
 const renderer={shadowMap:{}},controls={target:new THREE.Vector3(7,8,-105)},walker={active:false};
 const lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker,canopyBatches:[]});
@@ -22,8 +42,11 @@ for(const golden of [false,true]){
  assert(!atmosphere.ground.castShadow,'context ground cannot shadow campus');
  const version=sun.shadow.camera.projectionMatrix.clone();lighting.update();assert.deepEqual(sun.shadow.camera.projectionMatrix.elements,version.elements,'idle lighting remains cached');
 }
+let cloudsFreed=0;
+atmosphere.sky.material.uniforms.cloudMap.value.addEventListener('dispose',()=>cloudsFreed++);
 let freed=0;atmosphere.sky.geometry.addEventListener('dispose',()=>freed++);atmosphere.sky.material.addEventListener('dispose',()=>freed++);lighting.dispose();disposeObject(scene);assert.equal(freed,2,'sky GPU resources disposed');
-console.log('PASS: atmospheric sky, aligned sun presets, non-occluding background, cached shadows and GPU cleanup.');
+assert.equal(cloudsFreed,1,'visible sky and terrain release their shared texture once');
+console.log('PASS: Blender terrain orientation and coverage, atmospheric sky, aligned sun presets, non-occluding background, cached shadows and GPU cleanup.');
 const finish=createCampusSurfaceMap(),repeat=createCampusSurfaceMap();assert.deepEqual(finish.image.data,repeat.image.data,'surface patterns remain deterministic');repeat.dispose();
 const root=new THREE.Group();
 for(const kind of ['plaster','turf']){

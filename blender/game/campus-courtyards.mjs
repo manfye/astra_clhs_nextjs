@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import {cutMaterialBatches} from './geometry-cutout.mjs';
+import {disposeObject} from './campus-resources.mjs';
 import {createCanopyLeaves} from './campus-leaves.mjs';
 import {amphitheatre as court,bellGarden,bellHedges,amphitheatrePlanters} from '../../data/courtyard-studies.mjs';
 
@@ -26,7 +28,7 @@ export function addCourtyardStudies(root){
  const group=new THREE.Group();group.name='Photo studies / amphitheatre and bell garden (approximate)';
  const paving=new THREE.MeshStandardMaterial({color:'#e5dfd2',roughness:.96,map:pavingTexture()});
  const stone=new THREE.MeshStandardMaterial({color:'#b4ac95',roughness:.93});
- const brick=new THREE.MeshStandardMaterial({color:'#a86542',roughness:.95});
+ const brick=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.95});
  const leaf=new THREE.MeshStandardMaterial({color:'#657942',roughness:1});
  const wood=new THREE.MeshStandardMaterial({color:'#665747',roughness:.85});
  const earthTexture=soilTexture();
@@ -49,7 +51,7 @@ export function addCourtyardStudies(root){
   for(let row=0;row<6;row++)for(let col=0;col<2;col++){
    const a=segment.angle+(col-.5+(row%2)*.22)*.05;
    p.set(court.x+Math.sin(a)*court.radius,.45+(row+.5)*.105,court.z+Math.cos(a)*court.radius);q.setFromAxisAngle(up,a);
-   bricks.setMatrixAt(index,matrix.compose(p,q,s));bricks.setColorAt(index,new THREE.Color().setHSL(.055+(index%5)*.004,.34,.48+(index%7)*.013));index++;
+   bricks.setMatrixAt(index,matrix.compose(p,q,s));bricks.setColorAt(index,new THREE.Color().setRGB((160+(index*3%23))/255,(75+(index*7%19))/255,(53+(index*5%17))/255,THREE.SRGBColorSpace));index++;
   }
  }
  bricks.name='Amphitheatre / staggered brick planter';bricks.castShadow=true;bricks.receiveShadow=true;bricks.computeBoundingSphere();group.add(bricks);
@@ -74,5 +76,45 @@ export function addCourtyardStudies(root){
  }
  for(const batch of [stems,tips]){batch.castShadow=true;batch.receiveShadow=true;batch.computeBoundingSphere();group.add(batch);}
  stems.name='Bell garden / exposed hedge stems';tips.name='Bell garden / sparse clipped hedge';
+ disc.userData.finish='Amphitheatre clay';earth.userData.finish='Bell soil';
+ path.userData.finish=crossing.userData.finish='Bell path';
  root.add(group);return group;
+}
+
+
+/** Transfer Blender swatches onto surfaces whose shapes and UVs follow the walk mesh. */
+export function installCourtFinishes(courtyard,library){
+ const swatches=new Map();
+ library.traverse(mesh=>{if(mesh.isMesh)swatches.set(mesh.material.name,mesh.material);});
+ const surfaces=courtyard.children.filter(mesh=>mesh.userData.finish);
+ if(surfaces.some(mesh=>!swatches.has(mesh.userData.finish))){
+  disposeObject(library);throw new Error('Courtyard finish library is incomplete');
+ }
+ const oldMaterials=new Set(),oldTextures=new Set();
+ for(const mesh of surfaces){
+  oldMaterials.add(mesh.material);
+  mesh.material=swatches.get(mesh.userData.finish);
+  for(const texture of [mesh.material.map,mesh.material.normalMap,mesh.material.roughnessMap]){
+   if(texture)texture.anisotropy=8;
+  }
+ }
+ for(const material of oldMaterials){
+  for(const value of Object.values(material))if(value?.isTexture)oldTextures.add(value);
+  material.dispose();
+ }
+ for(const texture of oldTextures)texture.dispose();
+ library.traverse(mesh=>mesh.geometry?.dispose());
+}
+
+
+export function installCourtyardBranches(root,asset){
+ const bounds=asset.getObjectByProperty('isMesh',true)?.userData.bounds;
+ if(!Array.isArray(bounds)||bounds.length!==8||!bounds.every(Number.isFinite)){
+  disposeObject(asset);throw new Error('Missing courtyard tree bounds');
+ }
+ const cuts=[0,4].map(i=>new THREE.Box3(
+  new THREE.Vector3(bounds[i],-.1,bounds[i+2]),new THREE.Vector3(bounds[i+1],9,bounds[i+3])));
+ cutMaterialBatches(root,new Set(['Game / Material_466']),cuts);
+ asset.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
+ root.add(asset);
 }

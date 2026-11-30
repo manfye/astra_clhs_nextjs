@@ -42,7 +42,7 @@ export function addComprehensiveBuilding(root){
  const glazing=new THREE.MeshStandardMaterial({name:'Photo study / comprehensive glazing',color:'#314b58',roughness:.3,metalness:.18,envMapIntensity:.45});
  const courtGlazing=glazing.clone();courtGlazing.name='Photo study / courtyard sky-tinted glazing';courtGlazing.color.set('#50778b');courtGlazing.roughness=.28;courtGlazing.envMapIntensity=.8;
  const windowSteel=new THREE.MeshStandardMaterial({color:'#637780',roughness:.65,metalness:.12});
- const concrete=new THREE.MeshStandardMaterial({color:'#b6b6a9',roughness:.96});
+ const concrete=new THREE.MeshStandardMaterial({name:'Comprehensive roof concrete',color:'#b6b6a9',roughness:.96});
  // Closed polygons are clipped before extrusion so the roof step has capped ends.
  const cutPoint=(a,b)=>{const t=(study.upperMaxX-a[0])/(b[0]-a[0]);return [study.upperMaxX,a[1]+(b[1]-a[1])*t];};
  function clipPolygon(points){
@@ -184,4 +184,15 @@ export function addComprehensiveBuilding(root){
  }
  for(const [name,b] of batches){const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(...b.size),b.material,b.transforms.length);b.transforms.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);}
  addCourtyardCanopy(group);addComprehensiveSolar(group);root.add(group);return group;
+}
+
+
+/** Use reflections of this courtyard's galleries and roof in its sheltered windows. */
+export function installCourtReflection(group,panorama){
+ panorama.mapping=THREE.EquirectangularReflectionMapping;
+ panorama.colorSpace=THREE.SRGBColorSpace;
+ const glass=group.children.find(mesh=>mesh.name.startsWith('court-glass-')).material;
+ glass.envMap=panorama;
+ glass.color.set('#677570');glass.roughness=.085;glass.metalness=.46;
+ glass.envMapIntensity=2.2;glass.needsUpdate=true;
 }

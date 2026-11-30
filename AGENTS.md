@@ -3,6 +3,8 @@
 Build an interactive Three.js reconstruction of Chung Ling High School, Penang (SMJK Chung Ling), not the Butterworth or adjacent private school. Stack: Next.js App Router, TypeScript, Three.js.
 
 ## Working conventions
+- Deliver school models as compressed GLBs. Register each viewer asset in `scripts/campus-runtime-assets.json` and verify its packaged form with `npm run test:performance`.
+- On this Mac, request approval for a host-side Blender run from Codex before starting a background export. Blender 5.2.1 crashed during Metal detection inside the sandbox on 29 November 2026. The same export completed outside it. For ordinary viewer development and builds, reuse the checked-in web assets.
 - Read `.impeccable.md` for the approved realistic explorer direction.
 - Keep geospatial inputs in `data/`; preserve OpenStreetMap attribution and source IDs.
 - Never describe inferred heights, roofs, trees or building names as surveyed or verified.

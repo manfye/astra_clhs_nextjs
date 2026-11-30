@@ -9,8 +9,13 @@ await mkdir(path.join(dest,'references'),{recursive:true});
 await cp(path.join(root,'data/references/online/memorial-2025-cc0.jpg'),path.join(dest,'references/memorial-2025-cc0.jpg'));
 const optimizedRoot=path.join(root,'blender/web-assets');
 const manifest=await readFile(path.join(optimizedRoot,'manifest.json'),'utf8').then(JSON.parse).catch(()=>null);
+// Only an explicit download requests the assembled model.
+const portable=path.join(root,'blender/exports/chung-ling-school.glb');
+await cp(portable,path.join(dest,'chung-ling-school.glb')).catch(error=>{
+ if(error.code!=='ENOENT')throw error;
+});
 let optimizedCount=0;
-const assets=['campus/campus-game.glb','campus/navigation.json','campus/interactions.json','dewan-collision.json','kancil/blue-kancil.glb','kancil/placement.json','student/student-game.glb','basketball/basketball-game.glb','vegetation/placements.json','vegetation/canopy-near.glb','vegetation/canopy-medium.glb','vegetation/canopy-far.glb'];
+const assets=JSON.parse(await readFile(new URL('./campus-runtime-assets.json',import.meta.url),'utf8'));
 for(const file of [...assets,...(await readdir(source,{recursive:true})).filter(f=>f.endsWith('.mjs'))]){await mkdir(path.dirname(path.join(dest,file)),{recursive:true});const selected=file.endsWith('.glb')?await selectWebAsset(source,optimizedRoot,file,manifest):{path:path.join(source,file),optimized:false};await cp(selected.path,path.join(dest,file));if(selected.optimized)optimizedCount++;}
 await mkdir(path.join(dest,'vendor/three'),{recursive:true});
 for(const file of ['three.module.js','three.core.js'])await cp(path.join(root,'node_modules/three/build',file),path.join(dest,'vendor/three',file));
@@ -21,7 +26,7 @@ const html=(await readFile(path.join(source,'campus-preview.html'),'utf8'))
  .replaceAll('/node_modules/three/examples/jsm/','/campus/vendor/addons/');
 for(const file of (await readdir(source)).filter(f=>f.endsWith('.css')))await cp(path.join(source,file),path.join(dest,file));
 await writeFile(path.join(dest,'index.html'),html);
-for(const file of ['locker-study.html','library-study.html','gym-study.html'])await cp(path.join(source,file),path.join(dest,file));
+for(const file of ['locker-study.html','library-study.html','gym-study.html','zombie-arena.html'])await cp(path.join(source,file),path.join(dest,file));
 for(const id of ['destination','walk','reset','quality','light-mode','loading','status','retry','campus-map','tour-start']){
  if(!html.includes(`id="${id}"`))throw new Error(`Missing viewer control: ${id}`);
 }

@@ -1,12 +1,18 @@
+import {createScanApplicator} from './campus-scanned-finishes.mjs';
+import {fitSportsCourt,fitSiteTrees} from './campus-school-finish.mjs';
+import {installSchoolShelter,schoolShelterSurfaces} from './campus-shelter.mjs';
+import {installGalleryLight} from './campus-gallery-light.mjs';
+import {finishPenangTerrain} from './campus-landscape.mjs';
 import {addAcademicWingRoofs,refineForm6Roof} from './campus-building-roofs.mjs';
-import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions} from './campus-building-windows.mjs';
+import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from './campus-building-windows.mjs';
 import {openBellPassage} from './campus-bell-passage.mjs';
 import {createDoodleRenderer,bindDoodleControl} from './campus-doodle.mjs';
 import {addHeritageWalkway} from './campus-heritage-walkway.mjs';
 import {inReplacementArea} from '../../data/comprehensive-building-study.mjs';
-import {removeOldComprehensiveCluster,addComprehensiveBuilding} from './campus-comprehensive-building.mjs';
+import {removeOldComprehensiveCluster,addComprehensiveBuilding,installCourtReflection} from './campus-comprehensive-building.mjs';
 import {refineHallRoof} from './campus-hall-roof.mjs';
 import * as THREE from 'three';
+import {MeshoptDecoder} from 'three/addons/libs/meshopt_decoder.module.js';
 import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
@@ -26,7 +32,7 @@ import {addEntranceTrees} from './campus-entrance-trees.mjs';
 import {addFrontageCanopyDetails,refineEntranceLettering} from './campus-frontage-details.mjs';
 import {refineForm6Walkway} from './campus-form6-walkway.mjs';
 import {addMemorialStudy} from './campus-memorial.mjs';
-import {addCourtyardStudies} from './campus-courtyards.mjs';
+import {addCourtyardStudies,installCourtFinishes,installCourtyardBranches} from './campus-courtyards.mjs';
 import {createVegetation} from './campus-vegetation.mjs';
 import {disposeObject,optionalTask} from './campus-resources.mjs';
 import {createRenderSampler} from './render-sampling.mjs';
@@ -56,6 +62,11 @@ function choose(id){if(!coreReady)return;const d=destinations.find(d=>d.id===id)
  else view(d);
  $('location').textContent=d.name;invalidate();
 }
+$('game-mode').onchange=()=>{
+ if($('game-mode').value!=='zombie')return;
+ $('game-mode').value='explore';
+ location.assign('./zombie-arena.html?return='+encodeURIComponent(select.value||'wide'));
+};
 select.onchange=()=>{endTour();choose(select.value);};
 $('reset').onclick=()=>{endTour();walker?.stop();choose('wide');};
 $('tour-start').onclick=()=>{walker?.stop();tourIndex=0;advanceTour();};
@@ -108,28 +119,121 @@ listen(window,'pageshow',()=>{raf=0;lastFrame=0;invalidate();});
 listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;lastFrame=0;}else invalidate();});
 listen(window,'focus',invalidate);
 try{
- scene=new THREE.Scene();scene.background=new THREE.Color('#ded8c5');camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,1500);
+ scene=new THREE.Scene();scene.background=new THREE.Color('#ded8c5');camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,15000);
  renderer=new THREE.WebGLRenderer({antialias:true});doodle=createDoodleRenderer(renderer);cleanup.push(bindDoodleControl(doodle,$('render-style'),invalidate));
  renderer.info.autoReset=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);applyQuality();
  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive campus overview. Drag to orbit or use arrow keys to pan.');renderer.domElement.setAttribute('aria-describedby','full-help');
  const fill=new THREE.HemisphereLight();fill.name='Campus / sky and ground bounce';scene.add(fill);const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);atmosphere=addCampusAtmosphere(scene);scene.environment=atmosphere.environment(renderer);
  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=750;controls.minDistance=1;controls.listenToKeyEvents(renderer.domElement);listen(controls,'change',invalidate);listen(controls,'start',()=>{settleUntil=performance.now()+1200;invalidate();});listen(controls,'end',()=>{settleUntil=performance.now()+700;invalidate();});
  draco=new DRACOLoader();draco.setDecoderPath(new URL('../libs/draco/gltf/',import.meta.resolve('three/addons/loaders/DRACOLoader.js')).href);
- const loader=new GLTFLoader().setDRACOLoader(draco);
+ const loader=new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
  const load=async(path,progress)=>{const asset=await loader.loadAsync(path,progress);if(disposed){disposeObject(asset.scene);throw new Error('Viewer disposed');}return asset;};
  // Collision metadata starts alongside the only required visual asset.
  const navigationPromise=Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]);
  void navigationPromise.catch(()=>{});
  status.textContent='Loading campus architecture…';
  const campus=await load('./campus/campus-game.glb',event=>{if(event.total){$('load-progress').value=event.loaded/event.total;status.textContent=`Loading campus architecture · ${Math.round(event.loaded/event.total*100)}%`;}else status.textContent=`Loading campus architecture · ${(event.loaded/1e6).toFixed(1)} MB`;});
- openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);refineEntranceLettering(campus.scene);refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);addAcademicGalleryRails(campus.scene);addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);addCourtyardStudies(campus.scene);refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
+ openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);const comprehensive=addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);
+ const fallbackLetters=refineEntranceLettering(campus.scene);
+ refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);const courtyard=addCourtyardStudies(campus.scene);refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
  const materials=new Map();campus.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m.transmission)return;if(!materials.has(m)){const entry={material:m,strength:m.transmission,spheres:[]};materials.set(m,entry);glazing.push(entry);}o.geometry.computeBoundingSphere();materials.get(m).spheres.push(o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld));});
  for(const z of [-92,-80,-68,-56]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(7,8,z);scene.add(light);}
  const walkerProxy={get active(){return walker?.active??false;}};
- lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker:walkerProxy,canopyBatches:[]});lighting.setGoldenHour($('light-mode').value==='golden');applyQuality();view(destinations[0]);coreReady=true;select.disabled=false;$('reset').disabled=false;$('tour-start').disabled=false;$('loading').hidden=true;invalidate();
+ lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker:walkerProxy,canopyBatches:[]});lighting.setGoldenHour($('light-mode').value==='golden');applyQuality();
+ const returning=new URLSearchParams(location.search).get('view');
+ const initialDestination=destinations.find(d=>d.id===returning)??destinations[0];
+ select.value=initialDestination.id;view(initialDestination);$('location').textContent=initialDestination.name;
+ coreReady=true;select.disabled=false;$('reset').disabled=false;$('tour-start').disabled=false;$('loading').hidden=true;invalidate();
  // Enrich the already usable overview. Failures never tear down core architecture.
  const treesTask=task('Trees',async()=>{const results=await Promise.allSettled([json('./vegetation/placements.json'),load('./vegetation/canopy-far.glb')]);const failure=results.find(r=>r.status==='rejected');if(failure){for(const r of results.slice(1))if(r.status==='fulfilled')disposeObject(r.value.scene);throw failure.reason;}const [data,farAsset]=results.map(r=>r.value);if(disposed){disposeObject(farAsset.scene);return;}vegetation=createVegetation({scene,data,farAsset,exclude:inReplacementArea});lastVegetationPosition.setScalar(Infinity);vegetation.update(camera,quality);lighting.invalidate();});
  void treesTask.load();
+ const shelterSurfaces=schoolShelterSurfaces(campus.scene);
+ let applyShelter;
+ function includeShelterMaterials(asset){
+  for(const material of schoolShelterSurfaces(asset)){
+   shelterSurfaces.add(material);applyShelter?.(material);
+  }
+ }
+ const sportFinish=task('Covered court finishes',async()=>{
+  const asset=await load('./school/sports-court.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  fitSportsCourt(campus.scene,asset.scene);
+  includeShelterMaterials(asset.scene);
+  lighting.invalidate();
+ });void sportFinish.load();
+ let applyScans;
+ const scanTask=task('Scanned wall and paving finishes',async()=>{
+  const asset=await load('./school/surface-scans.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  applyScans=createScanApplicator(asset.scene,scene);
+  applyScans(campus.scene);invalidate();
+ });void scanTask.load();
+ const secondaryFacades=task('School window and roofline details',async()=>{
+  const asset=await load('./school/secondary-facades.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  asset.scene.name='Secondary school elevations';
+  asset.scene.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+  campus.scene.add(asset.scene);
+  includeShelterMaterials(asset.scene);
+  applyScans?.(asset.scene);
+  lighting.invalidate();
+ });void secondaryFacades.load();
+ const siteTrees=task('Campus planting detail',async()=>{
+  const asset=await load('./school/planting.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  fitSiteTrees(campus.scene,asset.scene);lighting.invalidate();
+ });void siteTrees.load();
+ const settingTask=task('Air Itam surroundings',async()=>{
+  const asset=await load('./school/air-itam-setting.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  asset.scene.name='Air Itam surroundings';
+  asset.scene.userData.externalSetting=true;
+  asset.scene.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=!/lane|asphalt|pavement|land cover/i.test(o.material.name);}});
+  scene.add(asset.scene);lighting.invalidate();
+ });void settingTask.load();
+ const shelterTask=task('School skylight',async()=>{
+  const asset=await load('./school/shelter.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  applyShelter=installSchoolShelter(shelterSurfaces,asset.scene);
+ });void shelterTask.load();
+ const galleryTask=task('Gallery lighting',async()=>{
+  const response=await fetch('./frontage/gallery-skylight.bin');
+  if(!response.ok)throw new Error('Could not load the gallery lighting');
+  const bytes=new Uint8Array(await response.arrayBuffer());
+  if(!disposed)installGalleryLight(campus.scene,bytes);
+ });void galleryTask.load();
+ const branchesTask=task('Courtyard trees',async()=>{
+  const asset=await load('./academic/courtyard-branches.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  installCourtyardBranches(campus.scene,asset.scene);lighting.invalidate();
+ });void branchesTask.load();
+ const reflectionTask=task('Covered court glazing',async()=>{
+  const texture=await new THREE.TextureLoader().loadAsync('./academic/court-reflection.jpg');
+  if(disposed){texture.dispose();return;}
+  installCourtReflection(comprehensive,texture);
+ });void reflectionTask.load();
+ const courtTask=task('Courtyard finishes',async()=>{
+  const asset=await load('./academic/courtyard-finishes.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  installCourtFinishes(courtyard,asset.scene);
+ });void courtTask.load();
+ const academicTask=task('Academic galleries',async()=>{
+  const asset=await load('./academic/gallery-details.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  installAcademicGalleries(campus.scene,asset.scene,fallbackRails,academicDivisions);applyScans?.(asset.scene);lighting.invalidate();
+ });void academicTask.load();
+ const signTask=task('Entrance joinery',async()=>{
+  const asset=await load('./frontage/entrance-joinery.glb');
+  if(disposed){disposeObject(asset.scene);return;}
+  asset.scene.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
+  for(const panel of fallbackLetters)panel.visible=false;
+  campus.scene.add(asset.scene);lighting.invalidate();
+ });void signTask.load();
+ const terrainTask=task('Penang hills',async()=>{
+  const terrain=await load('./landscape/penang-hills.glb');
+  if(disposed){disposeObject(terrain.scene);return;}
+  finishPenangTerrain(terrain.scene,atmosphere.sky);scene.add(terrain.scene);
+ });void terrainTask.load();
  const memorialTask=task('Memorial detail',async()=>{const texture=await new THREE.TextureLoader().loadAsync('./references/memorial-2025-cc0.jpg');if(disposed){texture.dispose();return;}addMemorialStudy(campus.scene,texture);lighting.invalidate();});void memorialTask.load();
  const navigationTask=task('Walking controls',async()=>{
   const [data,hall,placement,manifest]=await navigationPromise.catch(()=>Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]));if(disposed)return;
@@ -139,10 +243,29 @@ try{
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
   studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb');if(disposed)return;interactions.setStudent(asset);});
   basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await Promise.all([import('./campus-basketball.mjs'),load('./basketball/basketball-game.glb')]);if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
-  const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});void penaltyTask.load();
+  const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
+  void penaltyTask.load();
+  const pitchTask=task('Football field detail',async()=>{
+   await penaltyTask.load();
+   if(!penalty)throw new Error('Football controls unavailable');
+   const asset=await load('./school/football.glb');
+   if(disposed){disposeObject(asset.scene);return;}
+   penalty.installFinish(asset.scene);
+  });void pitchTask.load();
   const carTask=task('Car detail',async()=>{const asset=await load('./kancil/blue-kancil.glb');if(disposed)return;const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;car.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transmission;o.receiveShadow=true;}});campus.scene.add(car);lighting.invalidate();});void carTask.load();
   navReady=true;maybeLoadNearby();
  });void navigationTask.load();
  listen(window,'resize',()=>{camera.aspect=innerWidth/innerHeight;updateProjection();applyQuality();if(walker)walkState(walker.active);});
  listen(renderer.domElement,'webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(raf);raf=0;notice('Graphics paused. Reload the page to restore the campus.');$('retry').hidden=false;$('loading').hidden=false;status.textContent='Graphics connection lost. Your browser may be low on memory.';});
 }catch(error){if(!disposed){console.error(error);$('loading').hidden=false;status.textContent='The campus could not load. Try again or use the lightweight explorer.';$('retry').hidden=false;$('load-progress').hidden=true;}}
+
+// The offline authoring tool opens a dedicated viewer and snapshots its assembled
+// scene. Ordinary visitors never load the GLB exporter or trigger this work.
+export async function getSchoolExportScene(){
+ if(!navReady)throw new Error('Campus navigation is still loading');
+ await Promise.all(tasks.filter(t=>t.attempted).map(t=>t.load()));
+ if(basketballTask)await basketballTask.load();
+ if(failed.size)throw new Error('Missing school assets: '+[...failed.keys()].join(', '));
+ for(const entry of glazing)entry.material.transmission=entry.strength;
+ return scene;
+}

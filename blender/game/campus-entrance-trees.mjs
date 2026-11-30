@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {entranceTrees} from '../../data/entrance-tree-study.mjs';
-import {createCanopyLeaves} from './campus-leaves.mjs';
+import {createCanopyLeaves,createLeafSprayMap} from './campus-leaves.mjs';
 
 export function addEntranceTrees(root){
  const group=new THREE.Group();group.name='Photo study / mature entrance trees';
@@ -11,7 +11,7 @@ export function addEntranceTrees(root){
  }
  const texture=new THREE.DataTexture(pixels,64,256);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
  const bark=new THREE.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.035,roughness:.94});
- const leafMaterial=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.88});
+ const leafMaterial=new THREE.MeshStandardMaterial({map:createLeafSprayMap(),alphaTest:.28,vertexColors:true,side:THREE.DoubleSide,roughness:.88});
  const clustersPerTree=24;
  const foliageLevels=[1,2].map(lod=>new THREE.InstancedMesh(createCanopyLeaves(lod),leafMaterial,entranceTrees.length*clustersPerTree));
  for(const [i,mesh] of foliageLevels.entries()){mesh.name=`Photo trees / ${i?'distant':'near'} crown clusters`;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
@@ -29,23 +29,23 @@ export function addEntranceTrees(root){
    branch(attachment,elbow,tree.radius*(.34+random()*.14),.13);
    for(let j=0;j<3;j++){
     const turn=angle+(j-1)*.48,r=tree.spread*(.66+random()*.25);
-    const tip=base.clone().add(new THREE.Vector3(Math.cos(turn)*r,tree.height*(.65+random()*.22),Math.sin(turn)*r));
+    const tip=base.clone().add(new THREE.Vector3(Math.cos(turn)*r,tree.height*(.60+random()*.35),Math.sin(turn)*r));
     branch(elbow,tip,.14,.027);
     const center=tip.clone().add(new THREE.Vector3(0,.4,0));
     quaternion.setFromAxisAngle(up,random()*Math.PI*2);
     // Cluster size follows the crown, so the smaller frontage trees keep gaps.
     const crownScale=tree.spread/6;
-    matrix.compose(center,quaternion,new THREE.Vector3((2.8+random())*crownScale,(1.45+random()*.8)*Math.min(1.25,crownScale),(2.6+random())*crownScale));
+    matrix.compose(center,quaternion,new THREE.Vector3((2.8+random())*crownScale,(2.1+random()*1.2)*Math.min(1.25,crownScale),(2.6+random())*crownScale));
     crownMatrices.push(matrix.clone());crownColors.push(new THREE.Color().setHSL(.25+(random()-.5)*.035,.15,.78+random()*.15));
    }
   }
   // Six irregular inner clusters add crown depth around the main forks.
   for(let i=0;i<6;i++){
    const angle=i*Math.PI/3+random()*.6,reach=tree.spread*(.2+random()*.22);
-   const center=base.clone().add(new THREE.Vector3(Math.cos(angle)*reach,tree.height*(.67+random()*.17),Math.sin(angle)*reach));
+   const center=base.clone().add(new THREE.Vector3(Math.cos(angle)*reach,tree.height*(.77+random()*.18),Math.sin(angle)*reach));
    quaternion.setFromAxisAngle(up,random()*Math.PI*2);
    const width=tree.spread*(.42+random()*.1);
-   matrix.compose(center,quaternion,new THREE.Vector3(width,1.6+random()*.7,width*(.8+random()*.25)));
+   matrix.compose(center,quaternion,new THREE.Vector3(width,2.2+random()*.9,width*(.8+random()*.25)));
    crownMatrices.push(matrix.clone());crownColors.push(new THREE.Color().setHSL(.24+random()*.035,.15,.76+random()*.14));
   }
  }
@@ -57,7 +57,7 @@ export function addEntranceTrees(root){
   const position=geometry.getAttribute('position'),point=new THREE.Vector3();
   for(let ring=0;ring<=8;ring++){
    const t=ring/8,center=curve.getPointAt(t),radius=r0+(r1-r0)*t;
-   for(let j=0;j<=10;j++){const index=ring*11+j;point.fromBufferAttribute(position,index).sub(center).multiplyScalar(radius).add(center);position.setXYZ(index,point.x,point.y,point.z);}
+   for(let j=0;j<=10;j++){const index=ring*11+j;point.fromBufferAttribute(position,index).sub(center).multiplyScalar(radius).add(center);position.setXYZ(index,point.x,point.y,point.z);geometry.attributes.uv.setXY(index,j/10*2*Math.PI*r0,t*curve.getLength());}
   }
   geometry.computeVertexNormals();geometries.push(geometry);
  }

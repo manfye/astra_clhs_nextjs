@@ -27,3 +27,5 @@ p{line-height:1.5}button,select,a,summary{touch-action:manipulation}.brand{posit
 }
 @media(max-height:500px){.scene-style{margin-left:0}.scene-style label{display:none}.explore{flex-wrap:wrap}.walking .visit{top:126px}}
 @media(max-width:700px) and (max-height:500px){.tools>details[open]{top:48px}.tool-content{max-height:calc(100dvh - 110px)}}
+
+.scene-style #game-mode{width:115px}.scene-style label[for="render-style"]{margin-left:5px}@media(max-width:700px){.explore .scene-style{justify-content:space-between}.scene-style #game-mode,.scene-style #render-style{width:auto;flex:1}.scene-style label[for="render-style"]{margin-left:0}}

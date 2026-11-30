@@ -8,9 +8,24 @@ export function addCourtyardCanopy(root){
  const {roofY,rise,minX,maxX}=layout;
  const north=x=>new THREE.Vector3(x,roofY,layout.northZ),south=x=>new THREE.Vector3(x,roofY,layout.southIntercept+layout.southSlope*x);
  const ridge=x=>north(x).add(south(x)).multiplyScalar(.5).add(new THREE.Vector3(0,rise,0));
- function panel(points){const positions=[];for(const i of [0,1,2,0,2,3])positions.push(...points[i].toArray());const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.computeVertexNormals();const mesh=new THREE.Mesh(geometry,sheet);mesh.name='light-transmitting canopy sheet';mesh.receiveShadow=true;group.add(mesh);}
- panel([north(minX),north(maxX),ridge(maxX),ridge(minX)]);
- panel([ridge(minX),ridge(maxX),south(maxX),south(minX)]);
+ // Model the folds along the runoff direction. From below their grazing
+ // highlights break up the formerly uniform transparent plane.
+ function panel(start,end){
+  const positions=[],indices=[],steps=Math.ceil((maxX-minX)/.22)*4;
+  for(let i=0;i<=steps;i++){
+   const x=minX+(maxX-minX)*i/steps,offset=[0,0,.016,.016][i%4];
+   for(const edge of [start,end]){
+    const p=edge(x);positions.push(p.x,p.y+offset,p.z);
+   }
+   if(i){const k=i*2;indices.push(k-2,k-1,k,k-1,k+1,k);}
+  }
+  const geometry=new THREE.BufferGeometry();
+  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+  geometry.setIndex(indices);geometry.computeVertexNormals();
+  const mesh=new THREE.Mesh(geometry,sheet);mesh.name='light-transmitting canopy sheet';
+  mesh.receiveShadow=true;group.add(mesh);
+ }
+ panel(north,ridge);panel(ridge,south);
  const beams=[];
  function beam(a,b,width){const mid=a.clone().add(b).multiplyScalar(.5),delta=b.clone().sub(a);beams.push(new THREE.Matrix4().compose(mid,new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),delta.clone().normalize()),new THREE.Vector3(width,delta.length(),width)));}
  for(let x=minX;x<=maxX;x+=3){beam(north(x),ridge(x),.075);beam(ridge(x),south(x),.075);for(const point of [north(x),south(x)])beam(point.clone().setY(layout.supportY),point,.10);}

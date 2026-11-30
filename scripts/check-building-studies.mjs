@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {academicRoofStudies,form6RoofStudy} from '../data/campus-building-studies.mjs';
 import {addAcademicWingRoofs,refineForm6Roof} from '../blender/game/campus-building-roofs.mjs';
-import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions} from '../blender/game/campus-building-windows.mjs';
+import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from '../blender/game/campus-building-windows.mjs';
 import {disposeObject} from '../blender/game/campus-resources.mjs';
 const root=new THREE.Group(),legacyRoofGeometry=new THREE.BoxGeometry(8,1,8),legacyRoofMaterial=new THREE.MeshStandardMaterial({name:'Game / Material_584'});
 const legacyAcademic=new THREE.Mesh(legacyRoofGeometry,legacyRoofMaterial),remoteRoof=new THREE.Mesh(legacyRoofGeometry,legacyRoofMaterial);
@@ -40,6 +40,20 @@ for(const mesh of windows.children){
   assert([2,5.8].some(y=>Math.abs(p.y-y)<=.401),'bars fit the existing two window rows');
  }
 }
+// The optional gallery export replaces two distinct surfaces: the upper legacy
+// walls and only the fixed classroom panes at ground level.
+const sample=(name,x,y,z)=>{
+ const mesh=new THREE.Mesh(new THREE.BoxGeometry(.08,.4,.5),new THREE.MeshStandardMaterial({name:'Game / Material_'+name}));
+ mesh.position.set(x,y,z);root.add(mesh);return mesh;
+};
+const upper=sample(458,-49.44,6.3,-53),pane=sample(112,-51.96,2.45,-83.5);
+const groundWall=sample(458,-49.44,2.45,-53),farPane=sample(112,-62,2.45,-83.5);
+const asset=new THREE.Group();
+installAcademicGalleries(root,asset,rails,academicWindows);
+assert.equal(upper.geometry.attributes.position.count,0);
+assert.equal(pane.geometry.attributes.position.count,0);
+assert(groundWall.geometry.attributes.position.count&&farPane.geometry.attributes.position.count);
+assert.equal(rails.visible,false);assert.equal(asset.parent,root);
 const resources=new Set();root.traverse(o=>{if(o.geometry)resources.add(o.geometry);if(o.material){resources.add(o.material);for(const value of Object.values(o.material))if(value?.isTexture)resources.add(value);}});
 let freed=0;for(const resource of resources)resource.addEventListener('dispose',()=>freed++);disposeObject(root);assert.equal(freed,resources.size,'roof maps, shared geometry and materials disposed once');
 console.log('PASS: academic pitch/tile budget, source gable removal, bounded Form 6 correction, adjacent/shared geometry retained, fitted window rows, gallery head clearance and GPU cleanup.');

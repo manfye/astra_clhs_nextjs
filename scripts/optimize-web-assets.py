@@ -9,13 +9,11 @@ import shutil
 import struct
 import subprocess
 import tempfile
+import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = ['campus/campus-game.glb', 'basketball/basketball-game.glb',
-          'student/student-game.glb', 'kancil/blue-kancil.glb',
-          'vegetation/canopy-near.glb', 'vegetation/canopy-medium.glb',
-          'vegetation/canopy-far.glb']
+ASSETS = [name for name in json.loads((ROOT / 'scripts/campus-runtime-assets.json').read_text()) if name.endswith('.glb')]
 EXT = 'EXT_texture_webp'
 
 def digest(data):
@@ -51,8 +49,8 @@ def pack(doc, binary):
     return (struct.pack('<IIIII', 0x46546C67, 2, total, len(raw), 0x4E4F534A)
             + raw + struct.pack('<II', len(binary), 0x004E4942) + binary)
 
-def optimize(relative, temporary):
-    source = ROOT / 'blender/game' / relative
+def optimize(relative, temporary, source=None, destination=None):
+    source = source or ROOT / 'blender/game' / relative
     original = source.read_bytes()
     doc, binary = parse(original)
     old_doc = json.loads(json.dumps(doc))
@@ -61,14 +59,18 @@ def optimize(relative, temporary):
     images = doc.get('images', [])
     cache = {}
     for index, image in enumerate(images):
-        if image.get('mimeType') != 'image/png' or 'bufferView' not in image:
+        if image.get('mimeType') not in ('image/png', 'image/jpeg') or 'bufferView' not in image:
             continue
         raw = view_bytes(doc, binary, image['bufferView'])
         key = digest(raw)
         canonical[index] = image_hashes.setdefault(key, index)
         if key not in cache:
             input_path, output_path = temporary / 'input.png', temporary / 'output.webp'
-            input_path.write_bytes(raw)
+            if image['mimeType'] == 'image/jpeg':
+                with Image.open(io.BytesIO(raw)) as decoded:
+                    decoded.convert('RGB').save(input_path)
+            else:
+                input_path.write_bytes(raw)
             subprocess.run(['cwebp', '-quiet', '-lossless', '-exact', '-m', '6',
                             '-metadata', 'all', str(input_path), '-o', str(output_path)], check=True)
             candidate = output_path.read_bytes()
@@ -113,11 +115,20 @@ def optimize(relative, temporary):
     for index, image in enumerate(images):
         if index in webp_images:
             assert rgba(view_bytes(old_doc, binary, old_doc['images'][index]['bufferView'])) == rgba(view_bytes(verified, verified_bin, image['bufferView']))
-    destination = ROOT / 'blender/web-assets' / relative
+    standalone = destination is not None
+    destination = destination or ROOT / 'blender/web-assets' / relative
     destination.parent.mkdir(parents=True, exist_ok=True)
     # Retain the original if structural overhead outweighs byte savings.
     output = packed if len(packed) < len(original) else original
-    if len(output) < len(original):
+    stage = temporary / 'textures.glb'
+    geometry = temporary / 'compressed.glb'
+    stage.write_bytes(output)
+    subprocess.run(['node', str(ROOT/'scripts/meshopt-glb.mjs'), str(stage), str(geometry)], check=True)
+    output = geometry.read_bytes()
+    if not standalone and len(original) - len(output) < 256:
+        output = original
+        converted = 0
+    if standalone or len(output) < len(original):
         destination.write_bytes(output)
     entry = {'source': relative, 'source_sha256': digest(original), 'optimized_sha256': digest(output),
              'original_bytes': len(original), 'optimized_bytes': len(output), 'converted_images': converted,
@@ -129,5 +140,9 @@ if __name__ == '__main__':
     if not shutil.which('cwebp'):
         raise SystemExit('Install cwebp to regenerate; normal builds use the checked optimized assets.')
     with tempfile.TemporaryDirectory(prefix='campus-lossless-') as temp:
+        if len(sys.argv) == 4 and sys.argv[1] == '--file':
+            src, dest = map(Path,sys.argv[2:])
+            optimize(src.name, Path(temp), src, dest)
+            sys.exit(0)
         report = [optimize(asset, Path(temp)) for asset in ASSETS]
-    (ROOT / 'blender/web-assets/manifest.json').write_text(json.dumps({'version': 1, 'method': 'Lossless WebP (-exact), identical-buffer deduplication', 'assets': report}, indent=2) + '\n')
+    (ROOT / 'blender/web-assets/manifest.json').write_text(json.dumps({'version': 2, 'method': 'Lossless WebP, identical-buffer deduplication and lossless meshopt streams', 'assets': report}, indent=2) + '\n')

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {addHighClouds} from './campus-landscape.mjs';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {campusLightPreset} from './campus-light-presets.mjs';
 import {createCampusSurfaceMap,addCampusSurfaceDetail} from './campus-surface-detail.mjs';
@@ -24,10 +25,9 @@ export function refineCampusMaterials(root){
  }});
 }
 export function addCampusAtmosphere(scene){
- // Analytic outdoor atmosphere; no mountains, buildings or geographic claims added.
  const sky=new Sky();sky.name='Campus / hazy outdoor sky';sky.scale.setScalar(10000);sky.frustumCulled=false;sky.userData.noCastShadow=true;
  sky.material.uniforms.mieCoefficient.value=.004;sky.material.uniforms.mieDirectionalG.value=.78;
- scene.add(sky);scene.fog=new THREE.Fog('#e4ded0',500,1200);
+ addHighClouds(sky);scene.add(sky);scene.fog=new THREE.Fog('#e4ded0',500,1200);
  const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshStandardMaterial({color:'#d8d9c9',roughness:1}));
  ground.name='Campus / neutral context ground';ground.userData.noCastShadow=true;ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
  let goldenHour=true;const environments=new Map();

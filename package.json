@@ -13,22 +13,27 @@
     "prepare:campus": "node scripts/prepare-blender-web.mjs",
     "predev": "npm run prepare:campus",
     "prebuild": "npm run prepare:campus",
+    "test:zombie": "node scripts/check-zombie-mode.mjs",
     "test:viewer": "node scripts/check-campus-viewer.mjs && node scripts/check-idle-interactions.mjs && node scripts/check-photo-details.mjs && node scripts/check-courtyard-studies.mjs && node scripts/check-memorial-study.mjs && node scripts/check-campus-atmosphere.mjs && node scripts/check-hall-exterior.mjs && node scripts/check-gate-details.mjs && node scripts/check-front-street.mjs && node scripts/check-entrance-trees.mjs && node scripts/check-form6-walkway.mjs && node scripts/check-hall-roof.mjs && node scripts/check-comprehensive-building.mjs && node scripts/check-building-studies.mjs && node scripts/check-library-study.mjs && node scripts/check-doodle.mjs && node scripts/check-gym-study.mjs",
+    "export:school": "npm run prepare:campus && node scripts/export-school.mjs",
     "optimize:assets": "python3 scripts/optimize-web-assets.py",
     "test:performance": "node scripts/check-navigation-index.mjs && node scripts/check-web-assets.mjs"
   },
   "dependencies": {
+    "lucide-react": "^0.468.0",
     "next": "^16.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "three": "^0.180.0",
-    "lucide-react": "^0.468.0"
+    "three": "^0.180.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "@types/three": "^0.180.0",
+    "gltfpack": "1.3.0",
+    "meshoptimizer": "0.22.0",
+    "playwright-core": "^1.55.0",
     "typescript": "^5.7.0"
   }
 }

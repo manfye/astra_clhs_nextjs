@@ -1,7 +1,137 @@
 {
-  "version": 1,
-  "method": "Lossless WebP (-exact), identical-buffer deduplication",
+  "version": 2,
+  "method": "Lossless WebP, identical-buffer deduplication and lossless meshopt streams",
   "assets": [
+    {
+      "source": "arcade/spore-zombie.glb",
+      "source_sha256": "777846f0974157176cf48b10f25692658811a3ff4690fea5a08f43d260dab7fe",
+      "optimized_sha256": "6525aac12fd3c757b757f71fea040de8df739a98e0455108181070dc86214ad5",
+      "original_bytes": 28388,
+      "optimized_bytes": 27944,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "school/surface-scans.glb",
+      "source_sha256": "2243588ed409c81eed54d5faa05774da138c99ac744d53e985594dc7eae64a37",
+      "optimized_sha256": "6e84b8e3ffbedf202edf0f1989b294583db07628b06dd06e44325753f1912237",
+      "original_bytes": 1960972,
+      "optimized_bytes": 1944024,
+      "converted_images": 1,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "school/sports-court.glb",
+      "source_sha256": "374d130ade26785ca5f12aaefb7567f10d15716f38dd88a9559bf37676edd391",
+      "optimized_sha256": "374d130ade26785ca5f12aaefb7567f10d15716f38dd88a9559bf37676edd391",
+      "original_bytes": 689992,
+      "optimized_bytes": 689992,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "school/football.glb",
+      "source_sha256": "96d61d488a2f5263ce792d98ada373bd90aa6e34ec528acb394477c6f4ff11b0",
+      "optimized_sha256": "d0cf287b03979b0a84c95cbca2ce4931be6af2552fe96efc62da9eaadc5257fe",
+      "original_bytes": 528864,
+      "optimized_bytes": 429664,
+      "converted_images": 1,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "school/planting.glb",
+      "source_sha256": "321a500e08bcdfe064b4223ed9a53af1d52485326d1b9a3290dd60801176ffcd",
+      "optimized_sha256": "321a500e08bcdfe064b4223ed9a53af1d52485326d1b9a3290dd60801176ffcd",
+      "original_bytes": 2373980,
+      "optimized_bytes": 2373980,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "school/secondary-facades.glb",
+      "source_sha256": "fbf246dc0a4870dd4cd6fea48da714751b99e06cb64c3868fd9b7ca7c0987c77",
+      "optimized_sha256": "fbf246dc0a4870dd4cd6fea48da714751b99e06cb64c3868fd9b7ca7c0987c77",
+      "original_bytes": 223272,
+      "optimized_bytes": 223272,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "school/air-itam-setting.glb",
+      "source_sha256": "1e269fadfcb16a910bb7bacdfc1e9c4a4ade965e62cfb998862e170ccca16731",
+      "optimized_sha256": "1e269fadfcb16a910bb7bacdfc1e9c4a4ade965e62cfb998862e170ccca16731",
+      "original_bytes": 243280,
+      "optimized_bytes": 243280,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "school/shelter.glb",
+      "source_sha256": "eb4b4b1a4b0d2c2f363328d49ca0c0d035b516d4441d20e702ffc17be26f084d",
+      "optimized_sha256": "62a281830e815f6bed35839c66229a33e6115ea489430bf961c946c0e1adec4a",
+      "original_bytes": 147960,
+      "optimized_bytes": 75784,
+      "converted_images": 1,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "academic/gallery-details.glb",
+      "source_sha256": "1a23a86fc8d0652360c227978f518df1f05186847ce0a486951aa945136b5a56",
+      "optimized_sha256": "1a23a86fc8d0652360c227978f518df1f05186847ce0a486951aa945136b5a56",
+      "original_bytes": 318248,
+      "optimized_bytes": 318248,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "academic/courtyard-finishes.glb",
+      "source_sha256": "b23442778c92a3a5110d331e743349ca7c2ee18bbae5099aa26b5321bb14c08f",
+      "optimized_sha256": "f3256b5481fb372015e94c542f2b1c2e13e357c94bb76d4393bdbe3f8110337f",
+      "original_bytes": 1397656,
+      "optimized_bytes": 1392800,
+      "converted_images": 1,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "academic/courtyard-branches.glb",
+      "source_sha256": "f62b1423d39075e932e552d2836cf7c9b311b21cd9ad3cc913bb8d9be923c68a",
+      "optimized_sha256": "f62b1423d39075e932e552d2836cf7c9b311b21cd9ad3cc913bb8d9be923c68a",
+      "original_bytes": 786632,
+      "optimized_bytes": 786632,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "frontage/entrance-joinery.glb",
+      "source_sha256": "15a22d7e42d14d7bf04641f774cd6ee17441137ec4e8fdcac905406f1a4d10fc",
+      "optimized_sha256": "15a22d7e42d14d7bf04641f774cd6ee17441137ec4e8fdcac905406f1a4d10fc",
+      "original_bytes": 56260,
+      "optimized_bytes": 56260,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "landscape/penang-hills.glb",
+      "source_sha256": "604c90e7193eb071677b404ee010a9f1faef1b8ff1af1f5cf4ba9f6f8383901f",
+      "optimized_sha256": "c42e38def1c72feb1df3b634d183208839cc8f4aafaf9ffee4f3f41c7e7327c0",
+      "original_bytes": 392644,
+      "optimized_bytes": 251292,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
     {
       "source": "campus/campus-game.glb",
       "source_sha256": "df2fcd43bfb9adf02a80b9b7405341c8b0499107969803a7bb4ecb271f130bbd",
@@ -13,41 +143,41 @@
       "geometry_animation_bytes_identical": true
     },
     {
-      "source": "basketball/basketball-game.glb",
-      "source_sha256": "c03cbc574c7a88e77c9416cab55e47c91723077a6034a0f8e6c39662b6c78051",
-      "optimized_sha256": "e79f67fab2078e1df36cb490f4d915881c9554eccb62ec971f47834de5320a9a",
-      "original_bytes": 2236936,
-      "optimized_bytes": 1609004,
-      "converted_images": 2,
+      "source": "kancil/blue-kancil.glb",
+      "source_sha256": "70a0c10aa90b028715ee1b1c8ba2f154b09d25c56a8353c01045fa975b580da7",
+      "optimized_sha256": "2f2e9b74960c0fac7fc8ed67c15de79364736d188d15ba08513a3d52c4f5d7d9",
+      "original_bytes": 1409700,
+      "optimized_bytes": 862088,
+      "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     },
     {
       "source": "student/student-game.glb",
       "source_sha256": "0eb124a1a22441769266badec26cfa06b989bbe88ccf569a4cec65fc413309c3",
-      "optimized_sha256": "dfcc946255b082a30a8377bf1ec7912dc500aef0e07f77159e87b4ac8dbde114",
+      "optimized_sha256": "aaa4690923d7f40d8d1a510f46396df53f88a4eb3b50b89c7941acc4ea3cb9c0",
       "original_bytes": 1157180,
-      "optimized_bytes": 1155964,
+      "optimized_bytes": 535028,
       "converted_images": 1,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     },
     {
-      "source": "kancil/blue-kancil.glb",
-      "source_sha256": "70a0c10aa90b028715ee1b1c8ba2f154b09d25c56a8353c01045fa975b580da7",
-      "optimized_sha256": "70a0c10aa90b028715ee1b1c8ba2f154b09d25c56a8353c01045fa975b580da7",
-      "original_bytes": 1409700,
-      "optimized_bytes": 1409700,
-      "converted_images": 0,
+      "source": "basketball/basketball-game.glb",
+      "source_sha256": "c03cbc574c7a88e77c9416cab55e47c91723077a6034a0f8e6c39662b6c78051",
+      "optimized_sha256": "8fbbab467b2e764ef9cf39fcc563f3a3fefb33e887c991fd58a0a808809e4d1b",
+      "original_bytes": 2236936,
+      "optimized_bytes": 1574656,
+      "converted_images": 2,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     },
     {
       "source": "vegetation/canopy-near.glb",
       "source_sha256": "3157d27cc0d7439c2fac78084fed2474110dc894923189f28021d8aa4002e12b",
-      "optimized_sha256": "3157d27cc0d7439c2fac78084fed2474110dc894923189f28021d8aa4002e12b",
+      "optimized_sha256": "b20e29282ce1ccbb8f39838899a6f1160e6aa68ff97d5efdbdeb740bff3b0191",
       "original_bytes": 1642880,
-      "optimized_bytes": 1642880,
+      "optimized_bytes": 906972,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
@@ -55,19 +185,19 @@
     {
       "source": "vegetation/canopy-medium.glb",
       "source_sha256": "9e4a6155a7fe5295176cdf8c3ed3687f6765a73ab4b5f7e3c560123fc4692d15",
-      "optimized_sha256": "9e4a6155a7fe5295176cdf8c3ed3687f6765a73ab4b5f7e3c560123fc4692d15",
+      "optimized_sha256": "9ad8f3b930849b2a5fe6ceaeb69ba4062a83d0dade53ce3460a113236dd1097e",
       "original_bytes": 220144,
-      "optimized_bytes": 220144,
+      "optimized_bytes": 123360,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     },
     {
       "source": "vegetation/canopy-far.glb",
-      "source_sha256": "88e2d3eb73e90663d16e37e577470459812ce9e90ec848a76019b4e38b16cb6f",
-      "optimized_sha256": "0e7345c1ce61ba7eab2d9a312135a47c0f2b30d32a6df29e7499b334a6a9b89b",
-      "original_bytes": 448560,
-      "optimized_bytes": 293832,
+      "source_sha256": "ff985ce71fa819cbe75252cc79a5a5625478675437b47d8c873668383943210e",
+      "optimized_sha256": "4f77f22492b98cd41d6ee9de4f0df06c1481571b2858547987f2aa024c4657fd",
+      "original_bytes": 18784,
+      "optimized_bytes": 17436,
       "converted_images": 1,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

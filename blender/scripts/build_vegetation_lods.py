@@ -73,5 +73,9 @@ bpy.data.orphans_purge(do_recursive=True)
 near.hide_render=False;medium.hide_set(True);far.hide_set(True)
 scene['usage']='LOD0 <18m; LOD1 18-55m; LOD2 beyond 55m. Runtime hysteresis and per-level instancing are implemented in vegetation-preview.html.'
 bpy.ops.file.pack_all();bpy.ops.wm.save_as_mainfile(filepath=str(OUT/'vegetation-lods.blend'),compress=True)
-(OUT/'report.json').write_text(json.dumps({'canopies':len(placements),'triangles_per_canopy':[14400,1920,4],'full_detail_triangles':len(placements)*14400,'far_only_triangles':len(placements)*4,'near_distance_m':18,'medium_distance_m':55},indent=2))
+# The editable archive keeps its original cutout bake. The runtime now uses
+# the standalone, textured 3-D branch sprays for the distant asset.
+import runpy
+runpy.run_path(str(ROOT/'blender/scripts/build_distant_crown.py'))
+(OUT/'report.json').write_text(json.dumps({'canopies':len(placements),'triangles_per_canopy':[14400,1920,768],'full_detail_triangles':len(placements)*14400,'far_only_triangles':len(placements)*768,'near_distance_m':18,'medium_distance_m':55},indent=2))
 print('VEGETATION_LODS_COMPLETE',flush=True)

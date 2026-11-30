@@ -110,3 +110,23 @@ The [solar installation assessment](online/2026-10-03-solar-roof.md) combines an
 
 ## Front passage to bell courtyard — user correction, 3 October 2026
 The user identified the opening beside the clock tower in the front classroom block as a route to the bell area. The runtime now cuts a continuous ground-floor opening through the previously inferred rear wall and furnishings, with a matching floor and collision passage. Exact width/alignment remain approximate. Neighbouring walls, existing classroom door routes and upper floors remain intact; this does not implement the separately requested staircase. The new “Passage to bell courtyard” destination exposes the route for review. The supplied screenshot remains outside `public/`.
+
+## Field, frontage and Penang hills — 29 November 2026
+
+The [school’s frontage photograph](https://wp.clhs.edu.my/wp-content/uploads/2025/04/clhsimage-1024x683.jpg) informed the eye-level field view, irregular broadleaf crowns, green and straw-coloured turf and streaks of high cloud. The photograph is a visual reference. Leaf forms, weather and lawn condition are artistic interpretations. The [existing Google Maps comparison](online/2026-10-02-comprehensive-building.md) supplies orientation context for the Air Itam site.
+
+The distant landform uses [Mapzen Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), accessed on 29 November 2026, with global terrain data courtesy of the U.S. Geological Survey. The source is [Skadi N05E100](https://s3.amazonaws.com/elevation-tiles-prod/skadi/N05/N05E100.hgt.gz), compressed SHA-256 `4e9da5b4b03ebf3eff41646667e4c8a1a2cddc07ee20905dd5758f5f76cb1c60`. Each row in `data/penang-terrain.csv` starts with a radius in metres followed by 192 bilinearly sampled heights, rounded to metres relative to the campus origin. Bearings begin at north and increase clockwise. The 57 rings cover 0.5–12 km. The innermost 450 m of that band blend into the model’s level surroundings. Terrain colour and haze are illustrative. The mesh provides geographic context outside the walking area.
+
+From the repository root, run `blender -b -P blender/scripts/build_penang_terrain.py` to recreate the web mesh from the checked-in sample. The script also supports refreshing the sample from the source tile. In the explorer, choose **Penang hills from the field** for a west-facing view, or **Clock-tower frontage** for the photo-informed approach.
+
+## Front gallery lighting and entrance joinery — 29 November 2026
+
+The [Blender skill survey and frontage study](online/2026-11-29-blender-skills-frontage.md) records the workflows reviewed, the official school photograph and the lighting and joinery methods applied to the detailed viewer.
+
+## Academic blocks and courtyards — 30 November 2026
+
+The [photo comparison and Blender export notes](online/2026-11-30-academic-courtyards.md) cover both academic wings, Form 6, the amphitheatre, the bell garden and the comprehensive building's internal galleries.
+
+## Whole-school reconstruction and export — 30 November 2026
+
+The [whole-school reference and export notes](online/2026-11-30-whole-school.md) record the remaining elevations, school sports areas, mature planting, lighting bake and Air Itam context.

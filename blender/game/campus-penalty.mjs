@@ -29,5 +29,15 @@ export function installCampusPenalty({scene,campus,camera,controls,walker,manife
   else if(!active&&near&&event.code==='Enter'&&!event.repeat){event.preventDefault();start();}
  }
  prompt.addEventListener('click',start);exit.addEventListener('click',stop);shoot.addEventListener('click',kick);for(const range of ranges)range.addEventListener('input',aim);addEventListener('keydown',key,true);
- return {get active(){return active;},update(dt){near=!active&&walker.active&&!document.hidden&&document.hasFocus()&&nearPenaltyBall(camera.position.x,camera.position.z);prompt.hidden=!near;if(active&&!document.hidden&&controller.update(dt))invalidateShadow();},dispose(){if(active)stop();removeEventListener('keydown',key,true);prompt.remove();panel.remove();marker.geometry.dispose();marker.material.dispose();root.remove(marker);}};
+ function installFinish(asset){
+  const player=asset.getObjectByName('Footballer');
+  if(!player)throw new Error('Goalkeeper asset is missing its player');
+  player.removeFromParent();
+  for(const original of keeper.children)original.visible=false;
+  player.traverse(o=>{if(o.isMesh)o.castShadow=o.receiveShadow=true;});
+  keeper.add(player);
+  asset.traverse(o=>{if(o.isMesh){o.receiveShadow=true;o.castShadow=false;o.material.depthWrite=false;}});
+  campus.add(asset);invalidateShadow();
+ }
+ return {installFinish,get active(){return active;},update(dt){near=!active&&walker.active&&!document.hidden&&document.hasFocus()&&nearPenaltyBall(camera.position.x,camera.position.z);prompt.hidden=!near;if(active&&!document.hidden&&controller.update(dt))invalidateShadow();},dispose(){if(active)stop();removeEventListener('keydown',key,true);prompt.remove();panel.remove();marker.geometry.dispose();marker.material.dispose();root.remove(marker);}};
 }

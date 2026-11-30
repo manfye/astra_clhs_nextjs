@@ -3,11 +3,14 @@ import {readFile,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
+import {decodedView} from './meshopt-glb.mjs';
 import {selectWebAsset} from './select-web-asset.mjs';
 import {createRenderSampler} from '../blender/game/render-sampling.mjs';
 const root=process.cwd(),source=path.join(root,'blender/game'),optimized=path.join(root,'blender/web-assets');
 const manifest=JSON.parse(await readFile(path.join(optimized,'manifest.json')));
 const hash=b=>createHash('sha256').update(b).digest('hex');
+const assets=JSON.parse(await readFile(new URL('./campus-runtime-assets.json',import.meta.url)));
+assert.deepEqual(manifest.assets.map(e=>e.source).sort(),assets.filter(p=>p.endsWith('.glb')).sort());
 let before=0,after=0;
 for(const entry of manifest.assets){
  const choice=await selectWebAsset(source,optimized,entry.source,manifest);
@@ -18,7 +21,7 @@ for(const entry of manifest.assets){
  const parse=b=>{const n=b.readUInt32LE(12);return {doc:JSON.parse(b.subarray(20,20+n)),bin:b.subarray(28+n)};};
  const a=parse(original),b=parse(output),images=new Set(a.doc.images?.map(i=>i.bufferView));
  for(const key of ['nodes','meshes','accessors','materials','animations','skins','scenes'])assert.deepEqual(a.doc[key],b.doc[key],`${entry.source}: ${key}`);
- for(let i=0;i<a.doc.bufferViews.length;i++){if(images.has(i))continue;const x=a.doc.bufferViews[i],y=b.doc.bufferViews[i];assert.deepEqual(a.bin.subarray(x.byteOffset??0,(x.byteOffset??0)+x.byteLength),b.bin.subarray(y.byteOffset??0,(y.byteOffset??0)+y.byteLength));}
+ for(let i=0;i<a.doc.bufferViews.length;i++){if(images.has(i))continue;assert.deepEqual(await decodedView(a.doc,a.bin,i),await decodedView(b.doc,b.bin,i));}
 }
 const temp=await mkdtemp(path.join(tmpdir(),'campus-cache-check-'));
 try{

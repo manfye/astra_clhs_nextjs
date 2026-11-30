@@ -14,10 +14,10 @@
     },
     {
       "lod": "far",
-      "triangles": 4,
-      "bytes": 448560
+      "triangles": 768,
+      "bytes": 18784
     }
   ],
   "full_detail_triangles": 12960000,
-  "distant_triangles": 3600
+  "distant_triangles": 691200
 }

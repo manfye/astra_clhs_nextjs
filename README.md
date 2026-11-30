@@ -96,8 +96,24 @@ At the covered courts, choose **Play three-point shootout** or walk near the mar
 
 ## Lossless asset and navigation optimization
 
-The build selects hash-verified lossless web derivatives from `blender/web-assets`; original GLBs remain under `blender/game`. The campus derivative is 18.59 MB versus 25.57 MB, and all viewer models total 24.93 MB versus 32.69 MB. Texture pixels, dimensions, geometry, animation and source IDs are preserved. Missing, stale or corrupt derivatives fall back to the current source assets.
+The build selects hash-verified lossless web derivatives from `blender/web-assets`; original GLBs remain under `blender/game`. The campus derivative is 18.59 MB versus 25.57 MB, and the 20 runtime GLBs total 29.96 MB versus 40.09 MB. Texture pixels, dimensions, geometry, animation and source IDs are preserved. Missing, stale or corrupt derivatives fall back to the current source assets.
 
 Use `npm run optimize:assets` to regenerate (optional authoring dependencies: Pillow and `cwebp`), and `npm run test:performance` to validate assets and benchmark navigation. Production builds do not invoke the encoder. The ground-navigation grid narrows candidate obstacles before applying the same exact collision tests; collision data is unchanged. Diagnostics publish at most four times per second during continuous rendering, with a final snapshot when rendering becomes idle.
 
 Walking mode now sleeps when the visitor is stationary, waking on keyboard/touch/look input and asynchronous loads. Bell animation finishes even after leaving walking; the visible mirror and active games retain their animation loop. Low detail uses a 256 × 256, non-multisampled reflection target and refreshes stationary reflections at up to 30 Hz; camera movement forces an immediate update. High detail retains the 512 × 512, four-sample target and updates on every rendered frame. `test:viewer` covers these wake/sleep and reflection-budget regressions.
+
+
+## Portable school model
+
+The [compressed whole-school GLB](blender/exports/chung-ling-school.glb) includes the assembled exterior, courtyards, connected ground-floor rooms and embedded textures. In the detailed explorer, open **Settings & help → Download the school model (GLB)**. Use `npm run export:school` to rebuild it. The [library](blender/exports/studies/library.glb), [gym](blender/exports/studies/gym.glb) and [locker corridor](blender/exports/studies/locker-corridor.glb) are freestanding photo studies.
+
+[Blender render](docs/reviews/2026-11-30-school-model.jpg) · [Roofs, walkways and trees before and after](docs/reviews/2026-11-30-campus-roofs-walkways-trees.jpg) · [Photographic references](data/references/online/2026-11-30-roofs-walkways-trees.md) · [Earlier campus comparisons](docs/reviews/2026-11-30-school-comparison.jpg) · [References, compression and reproduction](data/references/online/2026-11-30-whole-school.md)
+
+
+## Scanned finishes and Zombie FPS
+
+Painted galleries, sheltered concrete, classroom plaster, annex hoods and sills use real surface scans with separate colour, normal and roughness maps. The downloadable school GLB includes those maps. [Material sources](data/materials/poly-haven/README.md) · [Walking-height comparison](docs/reviews/2026-11-30-gallery-surface-scans.jpg)
+
+Select **Mode → Zombie FPS** to enter Spore Basin. Move with WASD, look with the mouse or arrow keys, and fire with click or Space. On touchscreens, use the movement pad, swipe to aim and tap Pulse. Clear three waves to win. Escape pauses the game. Exiting returns to the previous campus destination. The fictional arena and its compressed Blender character load when selected.
+
+With a local preview running, `npm run test:zombie` exercises entry, mouse and touch firing, pause, resume and returning to campus. Set `CAMPUS_TEST_URL` when using a port other than 3000.

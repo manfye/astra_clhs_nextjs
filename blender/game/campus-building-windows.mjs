@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {cutMaterialBatches} from './geometry-cutout.mjs';
 import {form6RoofStudy,academicRoofStudies} from '../../data/campus-building-studies.mjs';
 
 /** Upper-floor divisions on existing generic glazing; ground rooms/doors stay intact. */
@@ -39,9 +40,15 @@ export function addForm6WindowDivisions(root){
   const [ax,az]=points[edge],[bx,bz]=points[(edge+1)%points.length],dx=bx-ax,dz=bz-az,length=Math.hypot(dx,dz),ux=dx/length,uz=dz/length,nx=uz,nz=-ux;
   // Match the served GLB's generic 1.7 × 1.65 m panels and endpoint spacing.
   const bays=Math.floor(length/3),width=1.58,angle=-Math.atan2(dz,dx);
+  if(edge===7){
+   for(const height of [4.63,8.34]){
+    box('Form 6 / fins and projecting floor bands',[length+.24,.25,1.14],
+     [(ax+bx)/2+nx*.55,height,(az+bz)/2+nz*.55],angle);
+   }
+  }
   if(edge===7)for(let bay=0;bay<=bays;bay++){
    const t=(bay===0?0:bay===bays?1:(bay-.5)/bays);
-   box('Form 6 / upper frontage fins',[.18,4.4,.44],[ax+dx*t+nx*.22,6.7,az+dz*t+nz*.22],angle);
+   box('Form 6 / upper frontage fins',[.26,4.4,1.16],[ax+dx*t+nx*.56,6.7,az+dz*t+nz*.56],angle);
   }
   for(let floor=0;floor<2;floor++)for(let bay=1;bay<bays;bay++){
    const t=bay/bays,wallX=ax+dx*t,wallZ=az+dz*t;
@@ -52,7 +59,7 @@ export function addForm6WindowDivisions(root){
    for(const offset of [-.4,.4])box('Form 6 / horizontal divisions',[width,.025,.035],[x,y+offset,z],angle);
   }
  }
- const plaster=new THREE.MeshStandardMaterial({name:'Photo study / Form 6 upper fin plaster',color:'#d7d4bf',roughness:.9});
+ const plaster=new THREE.MeshStandardMaterial({name:'Photo study / Form 6 upper fin plaster',color:'#c7ad99',roughness:.9});
  for(const [name,layout] of layouts){const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(...layout.size),name.includes('fins')?plaster:metal,layout.matrices.length);layout.matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);}
  root.add(group);return group;
 }
@@ -71,4 +78,29 @@ export function addAcademicGalleryRails(root){
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(...size),metal,matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.name=name;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
  }
  root.add(group);return group;
+}
+
+/** Fit Blender's upper arcades into the two original shell meshes. */
+export function installAcademicGalleries(root, asset, fallbackRails, divisions){
+ const cuts=[[-52.08,-48.68],[59.68,63.08]].map(([left,right])=>
+  new THREE.Box3(new THREE.Vector3(left,4.2,-87),new THREE.Vector3(right,15.57,-27)));
+ // These original campus material batches are shared with other buildings.
+ // Only remove their intersection with the replacement arcades.
+ const shell=new Set([458,471,472,582,583].map(id=>'Game / Material_'+id));
+ cutMaterialBatches(root,shell,cuts);
+ const groundGlass=[[-52.08,-51.80],[62.80,63.08]].map(([left,right])=>
+  new THREE.Box3(new THREE.Vector3(left,1.39,-88.1),new THREE.Vector3(right,3.50,-27.9)));
+ cutMaterialBatches(root,new Set(['Game / Material_112']),groundGlass);
+ const matrix=new THREE.Matrix4(),center=new THREE.Vector3();
+ for(const batch of divisions.children){
+  let retained=0;
+  for(let i=0;i<batch.count;i++){
+   batch.getMatrixAt(i,matrix);center.setFromMatrixPosition(matrix);
+   if(!cuts.some(cut=>cut.containsPoint(center)))batch.setMatrixAt(retained++,matrix);
+  }
+  batch.count=retained;batch.instanceMatrix.needsUpdate=true;batch.computeBoundingSphere();
+ }
+ fallbackRails.visible=false;
+ asset.traverse(mesh=>{if(mesh.isMesh){mesh.receiveShadow=true;mesh.castShadow=!mesh.material.transparent;}});
+ root.add(asset);
 }

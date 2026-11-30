@@ -34,3 +34,20 @@ export function subtractGeometryBox(geometry,matrix,box){
  for(const [name,a] of attributes)result.setAttribute(name,new THREE.Float32BufferAttribute(output[name],a.itemSize));
  result.computeBoundingBox();result.computeBoundingSphere();return result;
 }
+
+/** Clip selected material batches while preserving geometry shared outside the cuts. */
+export function cutMaterialBatches(root,materials,cuts){
+ const retired=new Set();
+ root.updateMatrixWorld(true);
+ root.traverse(mesh=>{
+  if(!mesh.isMesh||mesh.isInstancedMesh||!materials.has(mesh.material?.name))return;
+  for(const cut of cuts){
+   mesh.geometry.computeBoundingBox();
+   if(!mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld).intersectsBox(cut))continue;
+   const next=subtractGeometryBox(mesh.geometry,mesh.matrixWorld,cut);
+   if(next){retired.add(mesh.geometry);mesh.geometry=next;}
+  }
+ });
+ root.traverse(mesh=>retired.delete(mesh.geometry));
+ for(const geometry of retired)geometry.dispose();
+}
