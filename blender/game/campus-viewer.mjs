@@ -37,6 +37,7 @@ import {addMemorialStudy} from './campus-memorial.mjs';
 import {addCourtyardStudies,installCourtFinishes,installCourtyardBranches} from './campus-courtyards.mjs';
 import {createVegetation} from './campus-vegetation.mjs';
 import {disposeObject,optionalTask} from './campus-resources.mjs';
+import {installSchoolMemories} from './campus-school-memories.mjs';
 import {installCampusNotes} from './campus-notes.mjs';
 import {createRenderSampler} from './render-sampling.mjs';
 
@@ -259,7 +260,9 @@ function frame(time){
   if(camera.position.distanceToSquared(lastVegetationPosition)>.04){if(vegetation?.update(camera,quality))lighting?.invalidate();if(photoTrees?.update(camera,quality))lighting?.invalidate();lastVegetationPosition.copy(camera.position);updateGlazing();}
   updateMap();maybeLoadNearby();lastSample=time;
  }
- guestNotes?.update(Boolean(walker?.active&&!outbreak?.active&&!penalty?.active&&!basketball?.active));
+ const exploring=Boolean(walker?.active&&!outbreak?.active&&!penalty?.active&&!basketball?.active);
+ guestNotes?.update(exploring);
+ schoolMemories?.update(exploring);
  walkDetail?.updateRoomLight(camera);
  if(updateAcademicRoofDetail(academicRoofs,camera,renderer.domElement.height))lighting?.invalidate();
  lighting?.update();
@@ -273,7 +276,7 @@ function frame(time){
  }
  if(continuing)invalidate();
 }
-let studentTask,basketballTask,outbreak,walkDetail,guestNotes;
+let studentTask,basketballTask,outbreak,walkDetail,guestNotes,schoolMemories;
 const closeDetails=[];
 function loadOnApproach(resource,inView){
  closeDetails.push({resource,inView});
@@ -454,7 +457,8 @@ try{
    }else startDestinationWalk(d);
   };
   guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,loadModel:load,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
-  cleanup.push(guestNotes.dispose);
+  schoolMemories=installSchoolMemories({canvas:renderer.domElement,camera,destinations,valid:navigation.valid});
+  cleanup.push(guestNotes.dispose,schoolMemories.dispose);
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
   studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb');if(disposed)return;interactions.setStudent(asset);});
   basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await Promise.all([import('./campus-basketball.mjs'),load('./basketball/basketball-game.glb')]);if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});

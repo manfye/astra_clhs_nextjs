@@ -9,7 +9,9 @@ for(const name of ['zombie-arena.mjs','zombie-arena.css','spore-basin.mjs'])awai
 await mkdir(path.join(dest,'data'),{recursive:true});
 for(const name of ['campus-building-studies.mjs','gym-study.mjs','library-study.mjs','clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await cp(path.join(root,'data',name),path.join(dest,'data',name));
 await mkdir(path.join(dest,'references'),{recursive:true});
-await cp(path.join(root,'data/references/online/memorial-2025-cc0.jpg'),path.join(dest,'references/memorial-2025-cc0.jpg'));
+for(const image of ['memorial-2025-cc0.jpg','chung-ling-class-of-1925.webp']){
+ await cp(path.join(root,'data/references/online',image),path.join(dest,'references',image));
+}
 const optimizedRoot=path.join(root,'blender/web-assets');
 const manifest=await readFile(path.join(optimizedRoot,'manifest.json'),'utf8').then(JSON.parse).catch(()=>null);
 // Only an explicit download requests the assembled model.

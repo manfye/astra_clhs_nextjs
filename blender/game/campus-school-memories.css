@@ -1,0 +1,37 @@
+body:has(dialog[open], :popover-open) #memory-discover { display: none; }
+#school-memory {
+  width: min(460px, calc(100vw - 28px)); max-height: 88dvh; overflow: auto;
+  padding: clamp(16px, 4vw, 24px); background: var(--paper); color: var(--ink);
+  border: 1px solid #adb3a2; border-radius: 6px; box-shadow: 0 14px 50px #17271f55;
+}
+#school-memory::backdrop { background: #15251ec2; }
+#school-memory header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+#memory-title { font: normal clamp(25px, 5vw, 32px)/1.1 Georgia, serif; margin: 0; }
+#memory-close { min-width: 44px; font-size: 24px; padding: 0; }
+#school-memory section > p, #memory-recess small { color: var(--muted); }
+#memory-recess small { display: block; margin-top: 12px; }
+.duty-board {
+  background: linear-gradient(112deg, #394e44, #233e35 75%); color: #f2f0d9;
+  border: 6px solid #8b7351; border-bottom-width: 9px; padding: 16px 20px;
+  box-shadow: inset 0 2px 6px #152721; min-height: 222px;
+}
+.chalk-heading { font: italic 22px Georgia, serif; margin: 0 0 8px; }
+#duty-rows { touch-action: none; user-select: none; }
+#duty-rows button { width: 100%; display: flex; align-items: center; gap: 16px; color: inherit; background: transparent; border: 0; border-top: 1px solid #c9ceb74d; border-radius: 0; font: italic 18px Georgia, serif; text-align: left; touch-action: none; padding: 7px 2px; }
+#duty-rows button small { font: 12px/1.3 monospace; text-transform: uppercase; }
+#duty-rows button:disabled { opacity: 1; cursor: default; }
+#duty-rows button:disabled > * { visibility: hidden; }
+#chalk-farewell { margin: 28px 2px 12px; font: italic 25px/1.5 Georgia, serif; transform: rotate(-2deg); }
+#chalk-farewell em { font-size: .78em; }
+#recess-form, .order-stub { padding: 20px; background: #f5e9c9; border-block: 1px dashed #a29269; }
+#recess-form label, .order-stub em { display: block; font: italic 18px/1.4 Georgia, serif; }
+#recess-order { width: 100%; min-height: 44px; margin: 10px 0 16px; padding: 4px 2px; border: none; border-bottom: 1px solid #a9a387; background: transparent; font: 20px Georgia, serif; color: #253a48; }
+.order-stub { margin-bottom: 16px; color: #354d52; }
+.order-stub p { margin: 0 0 12px; font: 12px monospace; text-transform: uppercase; letter-spacing: .09em; }
+.order-stub strong { display: block; font: italic 26px/1.3 Georgia, serif; padding-bottom: 18px; overflow-wrap: anywhere; }
+#yearbook-front, #yearbook-back { margin: 0 0 16px; padding: 10px; background: #f3e9d2; box-shadow: 0 2px 5px #403b2c45; }
+#yearbook-image { width: 100%; height: auto; display: block; }
+#yearbook-front figcaption { text-align: center; font: italic 16px/1.4 Georgia, serif; padding: 8px 0 0; }
+#yearbook-back { padding: 20px 22px; background: repeating-linear-gradient(#f4ecd9 0 26px, #cfccb8 26px 27px); }
+#yearbook-back p { font: 17px/27px Georgia, serif; margin: 0 0 12px; }
+#yearbook-back a { display: inline-block; padding-block: 10px; }

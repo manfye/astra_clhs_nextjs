@@ -6,6 +6,7 @@
 <link rel="preload" as="fetch" href="./campus/campus-game.glb" crossorigin>
 <link rel="stylesheet" href="./campus-viewer.css">
 <link rel="stylesheet" href="./campus-games.css">
+<link rel="stylesheet" href="./campus-school-memories.css">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 </head>
 <body>
@@ -49,6 +50,37 @@
 <section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
 <div id="slip-targets" hidden></div>
+<button id="memory-discover" class="campus-interact" aria-keyshortcuts="Enter" aria-haspopup="dialog" hidden><span></span> <kbd aria-hidden="true">Enter</kbd></button>
+<dialog id="school-memory" aria-labelledby="memory-title">
+ <header><h2 id="memory-title" tabindex="-1"></h2><button id="memory-close" aria-label="Close school memory">×</button></header>
+ <section id="memory-classroom" hidden>
+  <div class="duty-board">
+   <p class="chalk-heading">Class duty</p>
+   <div id="duty-rows">
+    <button aria-label="Erase Monday's duty"><small>Mon</small><span>Sweep the floor</span></button>
+    <button aria-label="Erase Tuesday's duty"><small>Tue</small><span>Dust the ledge</span></button>
+    <button aria-label="Erase Wednesday's duty"><small>Wed</small><span>Clean the board</span></button>
+   </div>
+   <p id="chalk-farewell" hidden>Save me a seat at recess.<br><em>Even at the reunion.</em></p>
+  </div>
+  <p id="chalk-status" role="status">Swipe down the duty list, or tap each line to erase it.</p>
+  <button id="chalk-reset" hidden>Put the roster back</button>
+ </section>
+ <section id="memory-recess" hidden>
+  <form id="recess-form"><label for="recess-order">What was your usual canteen order?</label>
+   <input id="recess-order" maxlength="64" required autocomplete="off">
+   <button>Tear off my order</button>
+  </form>
+  <div id="recess-ticket" hidden><div class="order-stub"><p>One for recess</p><strong id="ticket-order"></strong><em>I’ll save you a seat.</em></div>
+   <button id="recess-another">Write another order</button></div>
+  <small>Just for this visit. Only you see your order.</small>
+ </section>
+ <section id="memory-dewan" hidden>
+  <figure id="yearbook-front"><img id="yearbook-image" alt="Black-and-white group portrait of the Chung Ling graduating class." width="1024"><figcaption>Chung Ling · December 1925</figcaption></figure>
+  <div id="yearbook-back" hidden><p>December 1925</p><p>Chung Ling’s graduating class. This photograph appeared in the school’s first yearbook, published in October 1926.</p><a href="https://commons.wikimedia.org/wiki/File:1925dec.jpg" target="_blank" rel="noreferrer">View the archival record</a></div>
+  <button id="yearbook-flip">Turn photo over</button>
+ </section>
+</dialog>
 <dialog id="slip-reader" aria-labelledby="slip-title" aria-describedby="slip-message">
  <header><h2 id="slip-title">A folded note</h2><button type="button" id="slip-close" aria-label="Close folded note">×</button></header>
  <p id="slip-place"></p>

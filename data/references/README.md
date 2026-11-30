@@ -146,3 +146,11 @@ The [bell-garden photograph](https://commons.wikimedia.org/wiki/File:Photo_62466
 ### Huai Ze Hall gallery and floor, 30 November 2026
 
 The rear-facing hall photograph shows a golden school bell badge above a broad band of green glazing. Raised dark characters below it read 愛吾鍾靈. The fitted Blender gallery uses the proportions in that photograph and original relief geometry informed by the [national-type school’s badge](https://wp.clhs.edu.my/). It retains the existing window rhythm and two door openings. The camera named **Hall gallery · 愛吾鍾靈** looks back from the court. The floor’s changing highlights in the explorer use a small daylight panorama baked in Blender from the hall model. The portable GLB carries the floor’s material and varnish texture; its reflections depend on the viewing application. [Walking-height comparison](../../docs/reviews/2026-11-30-hall-gallery.jpg).
+
+### Walk-up school memories
+
+The classroom, west courtyard and dewan encounters use approximate game locations. The duty list, farewell and recess chit are original writing for the explorer.
+
+- The Chung Ling 75th graduating class’s [student film](https://www.youtube.com/watch?v=ud35g7HcNTs) remembers a classroom duty roster and handwritten graduation wishes.
+- Alumnus [Nick Chan’s July 2010 account](https://nickchan.net/back-to-chung-ling-high-school-on-020710/) recalls returning to the canteen for lunch with a friend. Visitors supply their own order.
+- The [December 1925 graduating class photograph](https://commons.wikimedia.org/wiki/File:1925dec.jpg) was published in Chung Ling High School Yearbook No. 1 in October 1926. The photographer is unknown. Commons lists the image as public domain in Malaysia and the United States. The explorer serves a resized WebP from this repository.
