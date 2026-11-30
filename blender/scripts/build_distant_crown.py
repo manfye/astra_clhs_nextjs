@@ -12,7 +12,7 @@ data=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
  import {createCanopyLeaves,createLeafSprayMap} from './blender/game/campus-leaves.mjs';
  const g=createCanopyLeaves(3),map=createLeafSprayMap().image;
  console.log(JSON.stringify([Array.from(g.attributes.position.array),
-  Array.from(g.attributes.color.array),Array.from(g.index.array),Array.from(g.attributes.uv.array),[map.width,map.height,Array.from(map.data)]]));
+  Array.from(g.attributes.color.array),Array.from(g.index.array),Array.from(g.attributes.uv.array),[map.width,map.height,Array.from(map.data)],Array.from(g.attributes.normal.array)]));
 """],cwd=root))
 def triples(values):
     return zip(*[iter(values)]*3)
@@ -21,6 +21,9 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 scene=bpy.context.scene
 leaf=bpy.data.meshes.new('Folded broadleaf sprays')
 leaf.from_pydata([(x,-z,y) for x,y,z in triples(data[0])],[],list(triples(data[2])))
+for polygon in leaf.polygons:
+    polygon.use_smooth=True
+leaf.normals_split_custom_set_from_vertices([(x,-z,y) for x,y,z in triples(data[5])])
 uv=leaf.uv_layers.new(name='Leaflet spray')
 for loop in leaf.loops:
     i=loop.vertex_index*2

@@ -108,13 +108,14 @@ export function installCourtFinishes(courtyard,library){
 
 
 export function installCourtyardBranches(root,asset){
- const bounds=asset.getObjectByProperty('isMesh',true)?.userData.bounds;
+ let bounds;
+ asset.traverse(mesh=>{if(mesh.userData.bounds)bounds=mesh.userData.bounds;});
  if(!Array.isArray(bounds)||bounds.length!==8||!bounds.every(Number.isFinite)){
   disposeObject(asset);throw new Error('Missing courtyard tree bounds');
  }
  const cuts=[0,4].map(i=>new THREE.Box3(
   new THREE.Vector3(bounds[i],-.1,bounds[i+2]),new THREE.Vector3(bounds[i+1],9,bounds[i+3])));
  cutMaterialBatches(root,new Set(['Game / Material_466']),cuts);
- asset.traverse(mesh=>{if(mesh.isMesh)mesh.castShadow=mesh.receiveShadow=true;});
+ asset.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=!mesh.userData.gardenFloor;mesh.receiveShadow=true;}});
  root.add(asset);
 }

@@ -54,10 +54,10 @@
     },
     {
       "source": "school/planting.glb",
-      "source_sha256": "321a500e08bcdfe064b4223ed9a53af1d52485326d1b9a3290dd60801176ffcd",
-      "optimized_sha256": "321a500e08bcdfe064b4223ed9a53af1d52485326d1b9a3290dd60801176ffcd",
-      "original_bytes": 2373980,
-      "optimized_bytes": 2373980,
+      "source_sha256": "0f2312172a9dfaed36b2613006e4fc78ce87547dca81dff8b65df3d54d031783",
+      "optimized_sha256": "0f2312172a9dfaed36b2613006e4fc78ce87547dca81dff8b65df3d54d031783",
+      "original_bytes": 3957660,
+      "optimized_bytes": 3957660,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
@@ -114,11 +114,11 @@
     },
     {
       "source": "academic/courtyard-branches.glb",
-      "source_sha256": "f62b1423d39075e932e552d2836cf7c9b311b21cd9ad3cc913bb8d9be923c68a",
-      "optimized_sha256": "f62b1423d39075e932e552d2836cf7c9b311b21cd9ad3cc913bb8d9be923c68a",
-      "original_bytes": 786632,
-      "optimized_bytes": 786632,
-      "converted_images": 0,
+      "source_sha256": "e5fc72f94c89a5585edf8b2a8f3c10fe34716548fa882911870b985f1e556557",
+      "optimized_sha256": "5b2e3c0b020c24953f80f3fd75bf930cff3e4bfb130af72478183303a2408874",
+      "original_bytes": 1349980,
+      "optimized_bytes": 1271708,
+      "converted_images": 1,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     },
@@ -204,10 +204,10 @@
     },
     {
       "source": "vegetation/canopy-far.glb",
-      "source_sha256": "ff985ce71fa819cbe75252cc79a5a5625478675437b47d8c873668383943210e",
-      "optimized_sha256": "4f77f22492b98cd41d6ee9de4f0df06c1481571b2858547987f2aa024c4657fd",
-      "original_bytes": 18784,
-      "optimized_bytes": 17436,
+      "source_sha256": "b0f3bd1631a7b0e8b2df27e32248250a9c96a415fda64b21c79110a1b27a2b0d",
+      "optimized_sha256": "89a42ec05e219b665617e7c7d9673890bfe7d32a947aeac26e104970696db144",
+      "original_bytes": 109048,
+      "optimized_bytes": 85920,
       "converted_images": 1,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

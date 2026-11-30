@@ -1,105 +1,125 @@
 import * as THREE from 'three';
 
-/** Original compound-leaf cutout. Each leaflet carries a pale midrib and a shaded flank. */
+/** Original branchlet atlas. Four outlines share one material and mip chain. */
 export function createLeafSprayMap(){
- const width=96,height=160,pixels=new Uint8Array(width*height*4);
- const leaves=[];
- for(let row=0;row<8;row++){
-  const base=.045+row*.105;
-  for(const side of [-1,1]){
-   const s=side<0?base:base+.023;
-   const reach=(.075+.37*Math.sin((s+.045)*Math.PI))*(1+.065*Math.sin(row*5+side));
-   leaves.push({x:.5,y:s,dx:side*reach,dy:.118+.06*Math.sin(row*2+side),
-    width:.039+.033*Math.sin(s*Math.PI),light:.88+.085*Math.cos(row*2.4+side)});
+ const w=176,h=224,width=2*w,height=2*h,pixels=new Uint8Array(width*height*4);
+ // Light-coloured transparent margins avoid black fringes in filtered mipmaps.
+ for(let i=0;i<pixels.length;i+=4)pixels.set([208,215,177,0],i);
+ for(let tile=0;tile<4;tile++){
+  const ox=tile%2*w,oy=Math.floor(tile/2)*h;
+  let state=1277+tile*53;
+  const rand=()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+  function paint(x,y,alpha,r,g,b){
+   if(x<1||x>=w-1||y<1||y>=h-1||alpha<=0)return;
+   const i=4*((oy+y)*width+ox+x),old=pixels[i+3]/255,cover=alpha+old*(1-alpha);
+   const mix=alpha/cover;
+   for(const [j,value] of [r,g,b].entries())pixels[i+j]=Math.min(255,Math.round(pixels[i+j]+(value-pixels[i+j])*mix));
+   pixels[i+3]=Math.round(255*cover);
   }
- }
- leaves.push({x:.50,y:.80,dx:.012,dy:.19,width:.075,light:.98});
- for(let iy=0;iy<height;iy++)for(let ix=0;ix<width;ix++){
-  const x=(ix+.5)/width,y=(iy+.5)/height;
-  let tone=.9,cover=Math.abs(x-.5)<.009&&y>.025&&y<.97?1:0;
-  for(const leaf of leaves){
-   const length=Math.hypot(leaf.dx,leaf.dy),px=x-leaf.x,py=y-leaf.y;
-   const t=(px*leaf.dx+py*leaf.dy)/(length*length);
-   if(t<=0||t>=1)continue;
-   const across=(py*leaf.dx-px*leaf.dy)/length;
-   const edge=leaf.width*Math.sin(t*Math.PI)**.83;
-   const occupancy=THREE.MathUtils.clamp((edge-Math.abs(across))*width+.5,0,1);
-   if(occupancy<=0)continue;
-   cover=Math.max(cover,occupancy);
-   tone=leaf.light+(across>0?.045:-.055)+.075*Math.exp(-Math.abs(across)*420);
+  function stroke(x,y,tx,ty,r,ink,blade=false){
+   const dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy),rim=r+1,skew=blade?(rand()-.5)*r*.55:0;
+   for(let j=Math.max(1,Math.floor(Math.min(y,ty)-rim));j<=Math.min(h-2,Math.ceil(Math.max(y,ty)+rim));j++){
+    for(let i=Math.max(1,Math.floor(Math.min(x,tx)-rim));i<=Math.min(w-2,Math.ceil(Math.max(x,tx)+rim));i++){
+     const t=((i+.5-x)*dx+(j+.5-y)*dy)/(len*len);if(t<=0||t>=1)continue;
+     const side=((j+.5-y)*dx-(i+.5-x)*dy)/len-skew*Math.sin(Math.PI*t);
+     const breadth=blade?r*Math.sin(Math.PI*t)**.73*(1.16-.28*t):r*(1-.52*t);
+     const a=THREE.MathUtils.clamp(breadth-Math.abs(side)+.5,0,1);if(!a)continue;
+     const vein=blade?Math.max(0,1-Math.abs(side)/.72):0;
+     const relief=blade?(side>0?.99:.90)+vein*.12+t*.045:1;
+     paint(i,j,a,ink[0]*relief,ink[1]*relief,ink[2]*relief);
+    }
+   }
   }
-  const value=Math.round(THREE.MathUtils.clamp(tone,0,1)*255);
-  pixels.set([value,Math.min(255,value+4),value-7,Math.round(cover*255)],(iy*width+ix)*4);
+  const sway=(tile%2?1:-1)*(10+rand()*9);
+  const main=t=>[w*.50+sway*t*t+4*Math.sin(t*3),h*(.045+.89*t)];
+  const stem=[160,147,106];
+  for(let k=0;k<12;k++)stroke(...main(k/12),...main((k+1)/12),1.6-k*.09,stem);
+  for(let k=0;k<5;k++)for(const sign of [-1,1]){
+   if((tile+k)%7===3&&sign===1)continue;
+   const t=.08+.162*k+(sign===1?.038:0),[x,y]=main(t);
+   const reach=(.31+.09*Math.sin(t*Math.PI))*(1-.52*t)*(1+.18*(rand()-.5))*w;
+   const rise=(.10+.085*rand())*h;
+   const twig=q=>[x+sign*reach*q,y+rise*(q+.25*Math.sin(Math.PI*q))];
+   for(let j=0;j<5;j++)stroke(...twig(j/5),...twig((j+1)/5),.92-j*.09,stem);
+   for(let j=0;j<5;j++)for(const flank of [-1,1]){
+    const q=.13+j*.153+.03*flank,[bx,by]=twig(q),len=(11+8*rand())*(1-.23*q);
+    const ang=Math.atan2(rise,sign*reach)+flank*(.70+.42*rand());
+    const tone=.83+.16*rand();
+    stroke(bx,by,bx+Math.cos(ang)*len,by+Math.sin(ang)*len,(2.9+rand()*1.7)*(1-.15*q),
+     [231*tone,244*tone,(197+rand()*23)*tone],true);
+   }
+   const [ex,ey]=twig(.88),[fx,fy]=twig(1.04);
+   stroke(ex,ey,fx,fy,3.1,[219,232,196],true);
+  }
+  stroke(...main(.91),...main(1.03),3.5,[227,236,194],true);
  }
- const t=new THREE.DataTexture(pixels,width,height);
- t.name='Compound leaflets and midribs';t.colorSpace=THREE.SRGBColorSpace;
- t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;
- t.anisotropy=4;t.needsUpdate=true;return t;
+ const tex=new THREE.DataTexture(pixels,width,height);
+ tex.name='Branchlet atlas / four compound sprays';tex.colorSpace=THREE.SRGBColorSpace;
+ tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.magFilter=THREE.LinearFilter;
+ tex.anisotropy=4;tex.needsUpdate=true;return tex;
 }
 
-/** Approximate broadleaf foliage, not a species identification or surveyed canopy. */
+/** Curved sprays follow arching branch tips; all distances retain six triangles per card. */
 export function createCanopyLeaves(lod){
- const count=lod===0?2400:lod===1?960:lod===2?320:128,positions=[],colors=[],indices=[],uv=[];
+ const count=[2400,960,320,128][lod],positions=[],colors=[],indices=[],uv=[],normals=[];
  let seed=80926;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
- const tones=[[.075,.16,.026],[.115,.215,.042],[.18,.29,.065],[.23,.34,.085]];
  const up=new THREE.Vector3(0,1,0),direction=new THREE.Vector3(),across=new THREE.Vector3();
- // Persistent branch-end sprays give the silhouette air gaps at every detail level.
- const sprays=Array.from({length:23},(_,i)=>{
-  const a=i*2.39996+.40*random(),h=2*(i+.5)/23-1;
-  const reach=(.54+.18*random())*Math.sqrt(1-h*h);
-  return {x:Math.cos(a)*reach,y:h*.66,z:Math.sin(a)*reach,angle:a,shade:random()};
+ const tips=Array.from({length:21},(_,i)=>{
+  const a=i*2.39996+.52*random(),h=2*(i+.5)/21-1,r=(.50+.19*random())*Math.sqrt(1-h*h);
+  return {x:Math.cos(a)*r,y:h*.67,z:Math.sin(a)*r,angle:a,tone:random()};
  });
+ const point=new THREE.Vector3(),normal=new THREE.Vector3();
  for(let i=0;i<count;i++){
-  const spray=sprays[i%sprays.length],azimuth=random()*Math.PI*2,vertical=random()*2-1;
-  const radius=Math.cbrt(random()),horizontal=Math.sqrt(1-vertical*vertical)*radius;
-  const center=new THREE.Vector3(spray.x+.32*horizontal*Math.cos(azimuth),
-   spray.y+vertical*radius*.255,spray.z+.32*horizontal*Math.sin(azimuth));
-  const angle=spray.angle+(random()-.5)*2.7;
-  direction.set(Math.cos(angle),(random()-.5)*1.2,Math.sin(angle)).normalize();
-  // Roll leaves around their midrib so a crown has surface area from eye level.
-  across.crossVectors(direction,up).normalize().applyAxisAngle(direction,(random()-.5)*2.5);
-  // Fewer, broader sprays conserve projected cover as clusters switch LOD.
-  const length=(.045+random()*.042)*Math.sqrt(2400/count),width=length*(.39+random()*.15);
-  const exposure=THREE.MathUtils.clamp(.27+center.y*.45+spray.shade*.23+random()*.27,0,.999);
-  const tone=tones[Math.floor(exposure*tones.length)],start=positions.length/3;
-  // Darker sheltered foliage gives the mass depth under bright hemisphere fill.
-  const shelter=.70+.30*THREE.MathUtils.clamp(.45+center.y*.6+radius*.25,0,1);
-  const shaded=tone.map(channel=>channel*shelter);
-  if(lod>0){
-   // Resolve the enlarged low-detail leaf into a terminal leaflet and a pair
-   // of lateral leaflets. Each spray keeps the original six-triangle budget.
-   for(const side of [-1,0,1]){
-    const tip=center.clone().addScaledVector(direction,length*(side===0?1.12:.49))
-     .addScaledVector(across,side*width*1.45);
-    tip.y-=length*(side===0?.08:.23);
-    const stem=center.clone().addScaledVector(direction,-length*(side===0?.25:.80));
-    const mid=stem.clone().lerp(tip,.52);
-    const lateral=tip.clone().sub(stem).cross(up).normalize()
-     .applyAxisAngle(direction,side*.43).multiplyScalar(width*(side===0?.68:.64));
-    const index=positions.length/3;
-    for(const point of [stem,mid.clone().add(lateral),tip,mid.clone().sub(lateral)]){
-     positions.push(point.x,point.y,point.z);colors.push(...shaded);
-    }
-    uv.push(.5,0,0,.5,.5,1,1,.5);
-    indices.push(index,index+1,index+2,index,index+2,index+3);
-   }
-   continue;
+  const tip=tips[i%tips.length],angle=tip.angle+(random()-.5)*2.65;
+  const end=random(),cross=(random()-.5)*.30;
+  const center=new THREE.Vector3(tip.x+Math.cos(angle)*.25*end-Math.sin(angle)*cross,
+   tip.y+.19*Math.sin(end*Math.PI)-.13*end+(random()-.5)*.30,
+   tip.z+Math.sin(angle)*.25*end+Math.cos(angle)*cross).multiplyScalar(.96);
+  direction.set(Math.cos(angle),(random()-.55)*.99,Math.sin(angle)).normalize();
+  across.crossVectors(direction,up).normalize().applyAxisAngle(direction,(random()-.5)*1.90);
+  const stretch=(2400/count)**.43;
+  const length=(.13+.082*random())*stretch,width=length*(.27+.12*random());
+  const exposure=THREE.MathUtils.clamp(.35+center.y*.42+end*.20+tip.tone*.15,0,1);
+  const tint=random(),young=random()<.09;
+  const rgb=[.080+.235*exposure**1.7+.051*tint+(young?.065:0),
+   .135+.267*exposure**1.4+.032*tint,.043+.062*exposure+.022*tint];
+  const tile=Math.floor(random()*4),start=positions.length/3,camber=.06+.11*random();
+  for(let k=0;k<=3;k++)for(const side of [-1,1]){
+   const t=k/3,span=width*(.65+.35*Math.sin(t*Math.PI));
+   point.copy(center).addScaledVector(direction,(t-.50)*length).addScaledVector(across,side*span);
+   point.y+=length*(.10*Math.sin(t*Math.PI)-camber*t*t);
+   positions.push(point.x,point.y,point.z);
+   // Broad crown normals soften the papery faceting of individually lit cards.
+   normal.set(center.x*.76+direction.x*.20, .72+center.y*.66+side*across.y*.15,center.z*.76+direction.z*.20).normalize();
+   normals.push(normal.x,normal.y,normal.z);
+   const lit=.84+.20*t+.04*side;
+   colors.push(...rgb.map(v=>v*lit));
+   uv.push((tile%2+(side+1)/2)/2,(Math.floor(tile/2)+t)/2);
   }
-  for(let j=0;j<8;j++){
-   const a=j*Math.PI/4,x=Math.cos(a),y=Math.sin(a);
-   const p=center.clone().addScaledVector(direction,x*length).addScaledVector(across,y*width);
-   // Drooping tips make highlights vary without the former sharp central ridge.
-   uv.push(.5+.5*y,.5+.5*x);
-   p.y-=x*x*length*.18+Math.abs(y)*width*.16;
-   positions.push(p.x,p.y,p.z);colors.push(...shaded);
-  }
-  for(let j=1;j<7;j++)indices.push(start,start+j,start+j+1);
+  for(let k=0;k<3;k++){const a=start+2*k;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+ geometry.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
- geometry.setIndex(indices);geometry.computeVertexNormals();geometry.computeBoundingSphere();
- return geometry;
+ geometry.setIndex(indices);geometry.computeBoundingSphere();return geometry;
+}
+
+/** Use crown normals on both sides and let a little directional light through the thin blades. */
+export function lightLeafSprays(material){
+ material.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <normal_fragment_begin>',
+   '#include <normal_fragment_begin>\n normal *= faceDirection;')
+   .replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+    #if NUM_DIR_LIGHTS > 0
+     float backlight = max(dot(-normal,directionalLights[0].direction),0.0);
+     float againstSun = max(dot(-geometryViewDir,directionalLights[0].direction),0.0);
+     reflectedLight.indirectDiffuse += diffuseColor.rgb * directionalLights[0].color
+       * vec3(0.92,1.0,0.63) * (0.028 + backlight * (0.040 + 0.072 * againstSun));
+    #endif`);
+ };
+ material.customProgramCacheKey=()=>'campus-leaf-light-v1';
+ return material;
 }

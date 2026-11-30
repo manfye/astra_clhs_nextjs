@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {chooseCanopyLod} from './vegetation-lod.mjs';
 import {disposeObject} from './campus-resources.mjs';
 import {campusCrownShapes} from './campus-crown-shapes.mjs';
-import {createCanopyLeaves,createLeafSprayMap} from './campus-leaves.mjs';
+import {createCanopyLeaves,createLeafSprayMap,lightLeafSprays} from './campus-leaves.mjs';
 /** Spatial batches retain frustum culling; unchanged membership never uploads matrices. */
 export function createVegetation({scene,data,farAsset,exclude=()=>false}){
  const basis=new THREE.Matrix4().makeRotationX(-Math.PI/2),inverse=basis.clone().invert();
@@ -25,9 +25,10 @@ export function createVegetation({scene,data,farAsset,exclude=()=>false}){
  }
  const foliage=new THREE.MeshStandardMaterial({name:'Canopy / vertex-coloured leaves',color:0xffffff,
   map:createLeafSprayMap(),alphaTest:.28,roughness:0.8500000238418579,side:THREE.DoubleSide,vertexColors:true});
+ lightLeafSprays(foliage);
  for(const lod of [0,1])addTemplate(lod,createCanopyLeaves(lod),foliage);
  farAsset.scene.updateMatrixWorld(true);farAsset.scene.traverse(o=>{if(!o.isMesh)return;
-  const material=foliage.clone();material.name='Canopy / shaded distant leaves';
+  const material=lightLeafSprays(foliage.clone());material.name='Canopy / shaded distant leaves';
   if(o.material.map)material.map=o.material.map;
   addTemplate(2,o.geometry.clone().applyMatrix4(o.matrixWorld),material);
  });

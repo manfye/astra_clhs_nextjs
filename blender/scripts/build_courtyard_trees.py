@@ -23,6 +23,18 @@ shapes=json.loads(subprocess.check_output(['node',str(ROOT/'blender/scripts/crow
 vertices, faces, shades, surface_uv = [], [], [], []
 
 def limb(path,radii,seed,sides):
+    # Follow the change of direction through each fork instead of mitring
+    # straight cylinders. Midpoints remain inside the original limb envelope.
+    if len(path)>=3 and radii[0]>=.07:
+        points, widths=[], []
+        for i in range(len(path)-1):
+            a,b=path[i:i+2]
+            before=path[max(i-1,0)]
+            after=path[min(i+2,len(path)-1)]
+            points.extend([a,(a+b)*.5+(a+b-before-after)*.0625])
+            widths.extend([radii[i],math.sqrt((radii[i]**2+radii[i+1]**2)*.5)])
+        path=points+[path[-1]]
+        radii=widths+[radii[-1]]
     first=len(vertices)
     travel=0
     circumference=2*math.pi*radii[0]
@@ -50,6 +62,7 @@ def limb(path,radii,seed,sides):
     faces.append(tuple(first+(len(path)-1)*sides+j for j in range(sides)))
 
 cells={}
+garden_floor=[]
 count=0
 for start in range(0,len(placements),5):
     crowns=[Vector((m[3],m[7],m[11])) for p in placements[start:start+5] for m in [p['matrix']]]
@@ -62,45 +75,51 @@ for start in range(0,len(placements),5):
         key=(math.floor(x/55),math.floor(north/55))
         vertices,faces,shades,surface_uv,centers=cells.setdefault(key,([],[],[],[],[]))
         centers.extend([round(x,3),round(-north,3)])
+    if courtyard:garden_floor.append((x,north,start))
     count+=1
     r=random.Random(start+37)
     radius=r.uniform(.31,.48)
     phase=r.uniform(-math.pi,math.pi)
     lean=Vector((math.cos(phase),math.sin(phase),0))*r.uniform(.28,.68)
-    base=Vector((x,north,.35))
+    base=Vector((x,north,.23))
     fork=base+lean+Vector((0,0,r.uniform(2.3,3.9)))
     mid=base.lerp(fork,.54)-lean*.23
     limb([base,base+Vector((0,0,.23)),mid,fork,fork+Vector((.09,.05,.62))],
          [min(.54,radius*1.25),radius,radius*.89,radius*.76,radius*.52],phase,16)
-    if whole_site:
-        # Short root flares taper into the soil around the existing trunk centre.
-        for side in range(4):
-            angle=phase+side*math.pi/2+r.uniform(-.22,.22)
-            v=Vector((math.cos(angle),math.sin(angle),0))
-            limb([base+v*.12+Vector((0,0,.72)),base+v*.36+Vector((0,0,.18)),base+v*r.uniform(.70,.95)],
+    # Short root flares taper into the soil around the existing trunk centre.
+    for side in range(4):
+        angle=phase+side*math.pi/2+r.uniform(-.40,.40)
+        v=Vector((math.cos(angle),math.sin(angle),0))
+        limb([base+v*.12+Vector((0,0,.72)),base+v*.36+Vector((0,0,.18)),base+v*r.uniform(.70,.95)],
                  [radius*.56,radius*.45,.028],angle,8)
     for i,shape in enumerate(shapes[start:start+5]):
         crown=Vector((shape['x'],shape['north'],shape['height']))
         radial=Vector((crown.x-x,crown.y-north,0)).normalized()
-        elbow=fork.lerp(crown,.47)+radial*r.uniform(.52,1.12)
-        if courtyard:elbow.z-=.62
-        joint=fork+Vector((0,0,r.uniform(-.28,.51)))
-        limb([joint,joint.lerp(elbow,.35)+radial*.21,elbow,elbow.lerp(crown,.7),crown],
-             [radius*r.uniform(.42,.58),radius*.43,.12,.07,.028],phase+i,11)
+        # Stagger attachments up the leader. The longest lateral first rises,
+        # then levels off with its finer branches among the outer leaf sprays.
+        sideways=Vector((-radial.y,radial.x,0))
+        takeoff=base.lerp(fork,.72+.28*(i/4))+Vector((0,0,r.uniform(-.18,.22)))
+        run=(crown-takeoff).length
+        elbow=takeoff.lerp(crown,.40)+sideways*r.uniform(-.14,.14)*run
+        elbow.z+=r.uniform(.18,.72)
+        shoulder=takeoff.lerp(crown,.71)+sideways*r.uniform(-.45,.45)
+        shoulder.z+=r.uniform(.26,.84)
+        limb([takeoff,elbow,shoulder,crown],[radius*r.uniform(.47,.66),radius*.43,.092,.025],phase+i,10)
         for side in [-1,1]:
-            lateral=Vector((-radial.y,radial.x,0))*side
-            tip=crown+lateral*r.uniform(.65,1.18)+radial*.55
-            branch=elbow.lerp(crown,.18)
-            limb([branch,branch.lerp(tip,.55)+lateral*.22,tip],[.107,.067,.018],phase+i+side,8)
-
-        if courtyard:
-            # Finer outward branches are visible through the broken foliage silhouette.
-            for side in [-1,1]:
-                lateral=Vector((-radial.y,radial.x,0))*side
-                offshoot=elbow.lerp(crown,.65)
-                end=crown+lateral*1.65+radial*.74+Vector((0,0,.48))
-                limb([offshoot,offshoot.lerp(end,.48)+lateral*.29,end],
-                     [.069,.044,.011],phase+side,7)
+            lateral=sideways*side
+            branch=elbow.lerp(shoulder,r.uniform(.02,.47))
+            tip=crown+lateral*r.uniform(.73,1.52)+radial*r.uniform(.40,1.03)
+            tip.z+=r.uniform(-.46,.44)
+            split=branch.lerp(tip,.54)+lateral*.23+Vector((0,0,.26))
+            limb([branch,split,tip],[.10,.064,.014],phase+i+side,8)
+            # Unequal forks and a finer, drooping terminal shoot remain legible
+            # through the gaps when looking up from a walkway.
+            for j in [-1,1]:
+                start_twig=split.lerp(tip,r.uniform(.05,.48))
+                end=tip+radial*r.uniform(.30,.90)+lateral*j*r.uniform(.35,.90)
+                end.z+=r.uniform(-.38,.51)
+                bend=start_twig.lerp(end,.56)+Vector((0,0,.18))
+                limb([start_twig,bend,end],[.037,.024,.006],phase+j,5)
 
 mat=bpy.data.materials.new('Rain-weathered campus bark' if whole_site else 'Weathered tropical bark')
 mat.use_nodes=True
@@ -139,6 +158,11 @@ for vertices,faces,shades,surface_uv,centers in batches:
     # Store the original source clipping regions with the replacement mesh.
     if whole_site:obj['trunkCentres']=centers
     else:obj['bounds']=[-50,-10,-92,-44,26,62,-88,-43]
+if garden_floor:
+    sys.path.insert(0,str(Path(__file__).parent))
+    from courtyard_litter import model_leaf_litter
+    model_leaf_litter(garden_floor)
+
 bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',export_animations=False,
                           export_extras=True,export_texcoords=True,export_vertex_color='ACTIVE',
                           export_draco_mesh_compression_enable=True,export_draco_position_quantization=16)

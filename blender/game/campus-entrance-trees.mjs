@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {entranceTrees} from '../../data/entrance-tree-study.mjs';
-import {createCanopyLeaves,createLeafSprayMap} from './campus-leaves.mjs';
+import {createCanopyLeaves,createLeafSprayMap,lightLeafSprays} from './campus-leaves.mjs';
 
 export function addEntranceTrees(root){
  const group=new THREE.Group();group.name='Photo study / mature entrance trees';
@@ -12,6 +12,7 @@ export function addEntranceTrees(root){
  const texture=new THREE.DataTexture(pixels,64,256);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
  const bark=new THREE.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.035,roughness:.94});
  const leafMaterial=new THREE.MeshStandardMaterial({map:createLeafSprayMap(),alphaTest:.28,vertexColors:true,side:THREE.DoubleSide,roughness:.88});
+ lightLeafSprays(leafMaterial);
  const clustersPerTree=24;
  const foliageLevels=[1,2].map(lod=>new THREE.InstancedMesh(createCanopyLeaves(lod),leafMaterial,entranceTrees.length*clustersPerTree));
  for(const [i,mesh] of foliageLevels.entries()){mesh.name=`Photo trees / ${i?'distant':'near'} crown clusters`;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
@@ -20,22 +21,34 @@ export function addEntranceTrees(root){
  function branch(a,b,r0,r1){segments.push({a,b,r0,r1});}
  for(const tree of entranceTrees){
   let seed=tree.seed;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-  const base=new THREE.Vector3(tree.x,.4,tree.z),fork=base.clone().add(new THREE.Vector3(.3,4.8,-.2));
+  const phase=random()*Math.PI*2,base=new THREE.Vector3(tree.x,.4,tree.z);
+  const fork=base.clone().add(new THREE.Vector3(.48*Math.cos(phase),tree.height*(.28+.11*random()),.48*Math.sin(phase)));
+  for(let i=0;i<5;i++){
+   const a=phase+i*1.26+(random()-.5)*.45;
+   const root=base.clone().add(new THREE.Vector3(Math.cos(a)*tree.radius*1.75,-.13,Math.sin(a)*tree.radius*1.75));
+   branch(base.clone().lerp(fork,.16),root,tree.radius*.44,.035);
+  }
   branch(base,fork,tree.radius,tree.radius*.62);
   for(let i=0;i<6;i++){
-   const angle=i*Math.PI/3+random()*.3,reach=tree.spread*(.5+random()*.15);
-   const elbow=base.clone().add(new THREE.Vector3(Math.cos(angle)*reach,tree.height*.59,Math.sin(angle)*reach));
+   const angle=phase+i*Math.PI/3+random()*.49,reach=tree.spread*(.41+random()*.27);
+   const elbow=base.clone().add(new THREE.Vector3(Math.cos(angle)*reach,tree.height*(.47+.13*random()),Math.sin(angle)*reach));
    const attachment=base.clone().lerp(fork,.42+random()*.57);
    branch(attachment,elbow,tree.radius*(.34+random()*.14),.13);
    for(let j=0;j<3;j++){
-    const turn=angle+(j-1)*.48,r=tree.spread*(.66+random()*.25);
+    const turn=angle+(j-1)*(.35+.30*random()),r=tree.spread*(.64+random()*.36);
     const tip=base.clone().add(new THREE.Vector3(Math.cos(turn)*r,tree.height*(.60+random()*.35),Math.sin(turn)*r));
     branch(elbow,tip,.14,.027);
+    for(const side of [-1,1]){
+     const start=elbow.clone().lerp(tip,.53+random()*.19);
+     const fan=new THREE.Vector3(-Math.sin(turn)*side,.27,Math.cos(turn)*side);
+     const bud=tip.clone().addScaledVector(fan,.75+random()*1.14);bud.y-=random()*.64;
+     branch(start,bud,.055,.009);
+    }
     const center=tip.clone().add(new THREE.Vector3(0,.4,0));
     quaternion.setFromAxisAngle(up,random()*Math.PI*2);
     // Cluster size follows the crown, so the smaller frontage trees keep gaps.
     const crownScale=tree.spread/6;
-    matrix.compose(center,quaternion,new THREE.Vector3((2.8+random())*crownScale,(2.1+random()*1.2)*Math.min(1.25,crownScale),(2.6+random())*crownScale));
+    matrix.compose(center,quaternion,new THREE.Vector3((2.8+random())*crownScale,(1.55+random()*1.12)*Math.min(1.25,crownScale),(2.6+random())*crownScale));
     crownMatrices.push(matrix.clone());crownColors.push(new THREE.Color().setHSL(.25+(random()-.5)*.035,.15,.78+random()*.15));
    }
   }
@@ -52,12 +65,12 @@ export function addEntranceTrees(root){
  // Tapered branches share one material and are merged into one draw batch.
  const geometries=[];
  for(const {a,b,r0,r1} of segments){
-  const control=a.clone().lerp(b,.34);control.y=a.y+(b.y-a.y)*.7;
-  const curve=new THREE.CatmullRomCurve3([a,control,b]),geometry=new THREE.TubeGeometry(curve,8,1,10,false);
+  const control=a.clone().lerp(b,.42);control.y=a.y+(b.y-a.y)*.57;
+  const curve=new THREE.CatmullRomCurve3([a,control,b]),rings=r0<.08?4:8,sides=r0<.08?5:10,geometry=new THREE.TubeGeometry(curve,rings,1,sides,false);
   const position=geometry.getAttribute('position'),point=new THREE.Vector3();
-  for(let ring=0;ring<=8;ring++){
-   const t=ring/8,center=curve.getPointAt(t),radius=r0+(r1-r0)*t;
-   for(let j=0;j<=10;j++){const index=ring*11+j;point.fromBufferAttribute(position,index).sub(center).multiplyScalar(radius).add(center);position.setXYZ(index,point.x,point.y,point.z);geometry.attributes.uv.setXY(index,j/10*2*Math.PI*r0,t*curve.getLength());}
+  for(let ring=0;ring<=rings;ring++){
+   const t=ring/rings,center=curve.getPointAt(t),radius=r0+(r1-r0)*t;
+   for(let j=0;j<=sides;j++){const index=ring*(sides+1)+j;point.fromBufferAttribute(position,index).sub(center).multiplyScalar(radius).add(center);position.setXYZ(index,point.x,point.y,point.z);geometry.attributes.uv.setXY(index,j/sides*2*Math.PI*r0,t*curve.getLength());}
   }
   geometry.computeVertexNormals();geometries.push(geometry);
  }
