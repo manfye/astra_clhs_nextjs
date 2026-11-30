@@ -107,6 +107,8 @@ async function checkWalkingRotation(page,viewer){
 try{
  for(const [width,height,quality] of [[1000,680,'high'],[390,844,'low']]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500,deviceScaleFactor:1});
+  // Graphics fixtures have no guest store. Keep user content out of image comparisons.
+  await page.route('**/api/campus-notes?area=*',route=>route.fulfill({json:{notes:[],cursor:null}}));
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   page.on('console',m=>{if(m.type()==='error'&&!m.location().url.endsWith('/favicon.ico'))errors.push(m.location().url+' '+m.text());});
@@ -134,6 +136,11 @@ try{
     stable=current===ticks?stable+1:0;ticks=current;
    }
    assert(stable>=3,'Scene did not settle: '+view);
+   // Budgets below cover a steady view with cached sun shadows. A parked
+   // renderer can otherwise still report the frame that rebuilt the shadow map.
+   const lastDraw=Number(await viewer.locator('#render-stats').getAttribute('data-frames'));
+   await viewer.evaluate(()=>window.dispatchEvent(new Event('focus')));
+   await viewer.waitForFunction(n=>Number(document.querySelector('#render-stats').dataset.frames)>n,lastDraw);
    const png=await page.screenshot({path:path.join(out,width+'-'+view+'.png')});
    const metrics=await viewer.evaluate(async ({data, roof, classroom, garden, west, gate, walkway, street, tower, field, bell})=>{
     const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();
@@ -285,12 +292,19 @@ try{
    const triangleLimit=width===390?phoneTriangleLimits[view]:view==='near'?3300000:undefined;
    if(triangleLimit){
     const triangles=Number(metrics.render.match(/([\d,]+) triangles/)[1].replaceAll(',',''));
-    assert(triangles<=triangleLimit,view+' exceeds its fixed '+quality+' geometry budget');
+    assert(triangles<=triangleLimit,view+' draws '+triangles+' triangles, above the '+quality+' budget of '+triangleLimit);
    }
    assert(metrics.p95-metrics.p05>=16,'Nearly uniform or blank scene: '+view);
    assert(metrics.controlsFit,'A primary control is clipped or too small');
    assert(await viewer.locator('#notice').isHidden(),'Optional scene detail failed');
    results.push({width,height,quality,view,...metrics});
+  }
+  if(width===390){
+   const stats=viewer.locator('#render-stats');
+   const before=Number(await stats.getAttribute('data-frames'));
+   await viewer.locator('body>canvas').tap({position:{x:195,y:420}});
+   await page.waitForTimeout(850);
+   assert(Number(await stats.getAttribute('data-frames'))-before<=2,'A stationary tap kept rendering the campus');
   }
   // The outside overview faces the gate. A walker starting there faces the clock tower.
   await viewer.locator('#walk').click();

@@ -1,6 +1,7 @@
 /** Package the Blender explorer for Next.js public hosting. Source assets stay in blender/game. */
 import {cp,mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
 import path from 'node:path';
+import {build} from 'esbuild';
 import {selectWebAsset} from './select-web-asset.mjs';
 const root=process.cwd(),source=path.join(root,'blender/game'),dest=path.join(root,'public/campus');await mkdir(dest,{recursive:true});
 await mkdir(path.join(dest,'data'),{recursive:true});
@@ -18,7 +19,10 @@ let optimizedCount=0;
 const assets=JSON.parse(await readFile(new URL('./campus-runtime-assets.json',import.meta.url),'utf8'));
 for(const file of [...assets,...(await readdir(source,{recursive:true})).filter(f=>f.endsWith('.mjs'))]){await mkdir(path.dirname(path.join(dest,file)),{recursive:true});const selected=file.endsWith('.glb')?await selectWebAsset(source,optimizedRoot,file,manifest):{path:path.join(source,file),optimized:false};await cp(selected.path,path.join(dest,file));if(selected.optimized)optimizedCount++;}
 await mkdir(path.join(dest,'vendor/three'),{recursive:true});
-for(const file of ['three.module.js','three.core.js'])await cp(path.join(root,'node_modules/three/build',file),path.join(dest,'vendor/three',file));
+// Keep the public module URL shared by the viewer, studies and offline exporter.
+const threeBuild=path.join(root,'node_modules/three/build');
+await cp(path.join(threeBuild,'three.module.min.js'),path.join(dest,'vendor/three/three.module.js'));
+await cp(path.join(threeBuild,'three.core.min.js'),path.join(dest,'vendor/three/three.core.min.js'));
 await cp(path.join(root,'node_modules/three/examples/jsm'),path.join(dest,'vendor/addons'),{recursive:true});
 await cp(path.join(root,'node_modules/three/LICENSE'),path.join(dest,'vendor/THREE-LICENSE.txt'));
 const html=(await readFile(path.join(source,'campus-preview.html'),'utf8'))
@@ -35,4 +39,14 @@ for(const file of (await readdir(source,{recursive:true})).filter(f=>f.endsWith(
  await writeFile(path.join(dest,file),content);
  for(const match of content.matchAll(/(?:from\s*|import\s*\(?\s*)['"](\.[^'"]+)['"]/g))await readFile(path.resolve(dest,path.dirname(file),match[1]));
 }
+// Bundle after copying authoring modules. Existing entry URLs and named exports
+// remain usable by the offline exporter. Optional games keep their dynamic imports.
+await build({
+ entryPoints:['campus-viewer','zombie-arena','library-study-viewer','gym-study-viewer','locker-study-viewer'].map(name=>path.join(source,name+'.mjs')),
+ outdir:dest,format:'esm',platform:'browser',target:'es2022',bundle:true,splitting:true,minify:true,
+ chunkNames:'modules/[name]-[hash]',outExtension:{'.js':'.mjs'},
+ plugins:[{name:'shared-three',setup(build){
+  build.onResolve({filter:/^three$/},()=>({path:'three',external:true}));
+ }}]
+});
 console.log(`Packaged shared campus viewer, styles, runtime assets and Three.js (${optimizedCount} verified optimized models).`);

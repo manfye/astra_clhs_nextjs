@@ -61,7 +61,7 @@ for(const d of destinations){
 }
 select.value='wide';
 let disposed=false,renderer,scene,camera,controls,draco,atmosphere,lighting,vegetation,photoTrees,walker,interactions,penalty,basketball;
-let raf=0,lastFrame=0,lastSample=0,dirty=true,settleUntil=0,frameCount=0,drawCount=0,tourIndex=-1;
+let raf=0,lastFrame=0,lastSample=0,dirty=true,frameCount=0,drawCount=0,tourIndex=-1;
 let autoLow=false,slowFrames=0,quality='high',coreReady=false,navReady=false,lastVegetationPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
 const stats=$('render-stats'),statsSampler=createRenderSampler();
 const mirrorLocation=new THREE.Vector3(7,2,-100),courtLocation=new THREE.Vector3(-30,2,125);
@@ -88,7 +88,7 @@ function updateProjection(active=walker?.active??false){
  camera.fov=active?52:framing??52;
  camera.updateProjectionMatrix();
 }
-function view(d){updateProjection();camera.position.fromArray(d.position);controls.target.fromArray(d.target);controls.update();settleUntil=performance.now()+700;invalidate();}
+function view(d){updateProjection();camera.position.fromArray(d.position);controls.target.fromArray(d.target);controls.update();invalidate();}
 function endTour(){tourIndex=-1;$('tour-start').hidden=false;$('tour-step').hidden=true;$('tour-next').hidden=true;$('tour-end').hidden=true;}
 function setDestination(id){
  select.value=id;
@@ -150,7 +150,10 @@ listen(window,'keydown',event=>{
   (walker?.active?renderer.domElement:$('tools-toggle')).focus();
  }
 },{capture:true});
-function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
+function updateWalkHelp(active){
+ $('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
+}
+function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));updateWalkHelp(active);
  if(active)endTour();
  else if(document.activeElement===renderer.domElement)walkButton.focus({preventScroll:true});
  invalidate();}
@@ -186,9 +189,22 @@ function drawMap(data){
   $('map-shapes').append(shape);
  }
 }
+const viewportSize=new THREE.Vector2();
+function selectedQuality(){
+ const choice=$('quality').value;
+ return choice==='auto'?(coarse.matches||innerWidth<700||autoLow?'low':'high'):choice;
+}
+const pixelRatio=tier=>Math.min(devicePixelRatio,tier==='low'?1:1.5);
 function applyQuality(){
- quality=$('quality').value==='auto'?(coarse.matches||innerWidth<700||autoLow?'low':'high'):$('quality').value;
- if(!renderer)return;renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='low'?1:1.5));renderer.setSize(innerWidth,innerHeight);
+ quality=selectedQuality();
+ if(!renderer)return;
+ const ratio=pixelRatio(quality);
+ renderer.getSize(viewportSize);
+ if(viewportSize.x!==innerWidth||viewportSize.y!==innerHeight||renderer.getPixelRatio()!==ratio){
+  // Update physical size and density together to avoid reallocating the old phone viewport.
+  renderer.setDrawingBufferSize(innerWidth,innerHeight,ratio);
+  renderer.domElement.style.width=innerWidth+'px';renderer.domElement.style.height=innerHeight+'px';
+ }
  lighting?.setQuality(quality);interactions?.setQuality(quality);lastVegetationPosition.setScalar(Infinity);invalidate();
 }
 $('quality').onchange=()=>{autoLow=false;slowFrames=0;applyQuality();};
@@ -232,7 +248,9 @@ function updateGlazing(){
 }
 function frame(time){
  raf=0;if(disposed||document.hidden||!coreReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
- if(walker?.active)walker.update(dt);else if(controls.enabled&&controls.update())dirty=true;
+ // OrbitControls emits change for every damping step that moves the camera.
+ const orbitMoving=!walker?.active&&controls.enabled&&controls.update();
+ if(walker?.active)walker.update(dt);
  if(outbreak?.active)outbreak.update(dt);
  else {penalty?.update(dt);basketball?.update(dt);}
  if(!outbreak?.active&&interactions?.update(dt,time)){lighting?.invalidate();dirty=true;}
@@ -245,9 +263,9 @@ function frame(time){
  guestNotes?.update(Boolean(walker?.active&&!outbreak?.active&&!penalty?.active&&!basketball?.active));
  walkDetail?.updateRoomLight(camera);
  lighting?.update();
- if(dirty||active||time<settleUntil){renderer.info.reset();renderer.render(scene,camera);drawCount++;dirty=false;}
+ if(dirty||active||orbitMoving){renderer.info.reset();renderer.render(scene,camera);drawCount++;dirty=false;}
  frameCount++;
- const continuing=active||dirty||time<settleUntil;
+ const continuing=active||dirty||orbitMoving;
  if(statsSampler.due(time,continuing)){
  stats.textContent=`${quality} detail · ${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles · ${renderer.info.memory.geometries} geometries · ${drawCount} frames drawn · ${vegetation?.uploads??0} tree buffer uploads · ${interactions?.reflectionRenders??0} mirror passes`;
  // Read-only counters for repeatable local QA, kept on the visible diagnostic output.
@@ -277,7 +295,7 @@ try{
  renderer.info.autoReset=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);applyQuality();
  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive campus overview. Drag to orbit or use arrow keys to pan.');renderer.domElement.setAttribute('aria-describedby','full-help');
  const fill=new THREE.HemisphereLight();fill.name='Campus / sky and ground bounce';scene.add(fill);const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);atmosphere=addCampusAtmosphere(scene);atmosphere.setGoldenHour($('light-mode').value==='golden');scene.environment=atmosphere.environment(renderer);
- controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=!reducedMotion.matches;controls.maxDistance=750;controls.minDistance=1;controls.listenToKeyEvents(renderer.domElement);listen(controls,'change',invalidate);listen(controls,'start',()=>{settleUntil=performance.now()+1200;invalidate();});listen(controls,'end',()=>{settleUntil=performance.now()+700;invalidate();});
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=!reducedMotion.matches;controls.maxDistance=750;controls.minDistance=1;controls.listenToKeyEvents(renderer.domElement);listen(controls,'change',invalidate);
  listen(reducedMotion,'change',()=>{controls.enableDamping=!reducedMotion.matches;invalidate();});
  draco=new DRACOLoader();draco.setDecoderPath(new URL('../libs/draco/gltf/',import.meta.resolve('three/addons/loaders/DRACOLoader.js')).href);
  const loader=new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
@@ -479,7 +497,11 @@ try{
   navReady=true;maybeLoadNearby();outbreakButton.disabled=false;outbreakButton.onclick=startOutbreak;
   if(new URLSearchParams(location.search).get('mode')==='outbreak')void startOutbreak();
  });void navigationTask.load();
- listen(window,'resize',()=>{camera.aspect=innerWidth/innerHeight;updateProjection();applyQuality();if(walker)walkState(walker.active);});
+ listen(window,'resize',()=>{
+  renderer.getSize(viewportSize);
+  if(viewportSize.x===innerWidth&&viewportSize.y===innerHeight&&quality===selectedQuality()&&renderer.getPixelRatio()===pixelRatio(quality))return;
+  camera.aspect=innerWidth/innerHeight;updateProjection();applyQuality();updateWalkHelp(Boolean(walker?.active));
+ });
  listen(renderer.domElement,'webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(raf);raf=0;notice('Graphics paused. Reload the page to restore the campus.');$('retry').hidden=false;$('loading').hidden=false;status.textContent='Graphics connection lost. Your browser may be low on memory.';});
 }catch(error){if(!disposed){console.error(error);$('loading').hidden=false;status.textContent='The campus could not load. Try again or use the lightweight explorer.';$('retry').hidden=false;$('load-progress').hidden=true;}}
 
