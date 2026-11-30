@@ -39,30 +39,47 @@ body.outbreak>canvas{filter:saturate(.76) brightness(.9)}
 #outbreak-hud{position:fixed;z-index:6;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;margin:auto;max-width:540px;display:flex;align-items:center;gap:8px;padding:11px 14px;border:1px solid #bda16b;border-radius:5px;background:#192a26f5;color:#fffaf0;box-shadow:0 3px 18px #10231c35}
 #outbreak-hud>div{flex:1}#outbreak-hud strong{font:600 17px Georgia,serif}#outbreak-status{margin:4px 0 0;font-size:13px}#outbreak-guide{display:block;margin-top:4px;color:#f8d99e;font-size:12px;font-variant-numeric:tabular-nums}#outbreak-hud button{white-space:nowrap;font-size:13px}
 #outbreak-chime{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right));bottom:max(84px,env(safe-area-inset-bottom));background:#233b34;color:#fff6de;border:1px solid #edbd6b;min-width:142px;text-align:left;font-weight:bold}
-#outbreak-chime kbd{font:11px monospace;border:1px solid #b6c8bb;border-radius:3px;padding:1px 4px;margin-left:5px}
+#outbreak-chime kbd,.campus-interact kbd{font:11px monospace;border:1px solid #b6c8bb;border-radius:3px;padding:1px 4px;margin-left:5px}
 #outbreak-chime small{display:block;font-size:11px;font-weight:normal;margin-top:4px}
 #outbreak-chime:disabled{opacity:1;cursor:default;border-color:#829489;color:#dce4dc}
 #outbreak-hud[data-alert="near"]{border-color:#ff876f}
 #outbreak-hud[data-alert="close"]{border-color:#ff795c;background:#432b27}
 #outbreak-hud[data-alert="frozen"]{border-color:#7ddfe0}
-@media(pointer:coarse){#outbreak-chime kbd{display:none}}
+@media(pointer:coarse){#outbreak-chime kbd,.campus-interact kbd{display:none}}
 
 
 
-#notes-dialog{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:20px}
-#notes-dialog::backdrop{background:#192b2466}
-#notes-dialog header,.note-signature{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
-#notes-dialog h2{font:normal 26px Georgia,serif;margin:0}
-#notes-dialog h3{font-size:16px;margin:20px 0 8px}
-#notes-quota,#note-spot,#notes-read-status,#note-status,#note-list small{font-size:13px;color:var(--muted)}
-#notes-dialog fieldset{padding:0;border:0;margin:8px 0 12px;min-width:0}
-#notes-dialog label{font-size:14px;display:block;flex:1;min-width:0}
-#notes-dialog input,#notes-dialog textarea{box-sizing:border-box;width:100%;border-radius:4px;border:1px solid var(--line);background:white;color:var(--ink);font-family:inherit;font-size:16px;padding:10px;margin:5px 0 10px}
-#notes-dialog textarea{resize:vertical}
-#note-submit{background:var(--green);color:var(--paper)}
-#note-list{list-style:none;padding:0}
-#note-list li{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
-#note-list p{white-space:pre-wrap;margin:0 0 5px}
+/* A cloth exercise-book cover and a ruled page with a red writing margin. */
+#notes-dialog{--note-ink:#243f53;--note-rule:#b5c8cd;--gutter:clamp(24px,7vw,44px);box-sizing:border-box;width:min(462px,calc(100vw - 24px));max-height:88dvh;padding:0;border:1px solid #a29d81;border-radius:4px 9px 9px 4px;background:#fbf6e6;color:var(--note-ink);box-shadow:2px 3px 0 #d7cfb5,3px 5px 0 #827e68,0 15px 50px #162a2152;overflow:auto;overscroll-behavior:contain}
+#notes-dialog::backdrop{background:#17261e75}
+.notebook-cover{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:21px 14px 18px var(--gutter);background:linear-gradient(90deg,#253e34 7px,transparent 8px),#375847;color:#fff9e7;border-bottom:3px double #d2bf91}
+#notes-dialog h2{margin:0;font:italic 34px/1.12 Georgia,serif;letter-spacing:-.03em}
+#note-spot{margin:5px 0 0;font:13px/1.4 'Courier New',monospace;color:#f4e8c7}
+#notes-close{padding:0;width:44px;height:44px;background:none;border:0;color:inherit;font:29px/1 Georgia,serif}
+#notes-close:hover{background:#ffffff15}
+.notebook-page{padding:20px clamp(16px,5vw,28px) 22px var(--gutter);background:linear-gradient(to right,transparent calc(var(--gutter) - 14px),#d79c99 calc(var(--gutter) - 14px),#d79c99 calc(var(--gutter) - 13px),transparent calc(var(--gutter) - 13px))}
+#notes-dialog fieldset{padding:0;border:0;margin:0 0 14px;min-width:0}
+#notes-dialog .memory-label,#notes-dialog h3{font:600 18px/1.35 Georgia,serif}
+#notes-dialog textarea,#notes-dialog input{box-sizing:border-box;width:100%;border:0;border-radius:0;color:var(--note-ink);font:italic 18px/28px Georgia,serif;background:transparent}
+#notes-dialog textarea{display:block;margin:8px 0 15px;padding:0 4px;min-height:84px;resize:vertical;background:repeating-linear-gradient(transparent 0 27px,var(--note-rule) 27px 28px);background-attachment:local}
+#notes-dialog textarea:focus-visible,#notes-dialog input:focus-visible{outline:2px solid #476b86;outline-offset:2px}
+#notes-dialog ::placeholder{color:#66747b;opacity:1}
+.note-signature{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.note-signature label{font-size:13px;font-weight:bold}
+.note-signature small{font-size:12px;font-weight:normal;color:#535e61}
+#notes-dialog input{display:block;margin-top:6px;border-bottom:1px solid var(--note-rule);padding:3px 1px}
+.note-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
+#note-submit{border:0;border-radius:3px;background:var(--green);color:white;padding-inline:17px}
+#notes-quota,#note-status,#notes-read-status,#note-list small{font-size:13px;color:#4a5e60}
+#notes-quota{margin:0}
+.nearby-notes{margin-top:22px;padding-top:15px;border-top:1px dashed #aba38f}
+#notes-dialog h3{margin:0}
+#notes-read-status{margin:6px 0 0}
+#note-list{list-style:none;padding:0;margin:0}
+#note-list li{position:relative;background:#f3e9bb;margin:16px 1px 2px;padding:15px 14px 4px;box-shadow:1px 2px 3px #463e291f;overflow-wrap:anywhere}
+#note-list li:nth-child(even){background:#e5ebda}
+#note-list li::before{content:"";position:absolute;top:-5px;left:18px;width:35px;height:10px;background:#dbcea8b8;transform:rotate(-4deg);pointer-events:none}
+#note-list p{white-space:pre-wrap;margin:0 0 6px;font:italic 18px/1.5 Georgia,serif}
 #note-status:empty,#notes-read-status:empty{display:none}
 
 #note-list button{display:block;min-height:44px;margin-top:6px;color:var(--green);background:transparent;border:0;padding:0 4px;text-decoration:underline;text-underline-offset:3px}
