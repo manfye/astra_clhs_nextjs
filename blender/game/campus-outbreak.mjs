@@ -150,9 +150,30 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   bell??=bellInteraction(beacon,()=>{});
   bell.ring();showHint();invalidate();
  }
+ const canvas=document.querySelector('canvas');
+ let mouseLook=false;
+ function releaseMouse(){
+  mouseLook=false;
+  if(canvas&&document.pointerLockElement===canvas)document.exitPointerLock();
+ }
+ if(canvas){
+  on(canvas,'pointerdown',event=>{
+   if(phase!=='running'||event.pointerType!=='mouse'||event.button!==0)return;
+   if(document.pointerLockElement===canvas){ring();return;}
+   // Browsers require a fresh user gesture after loading the character model.
+   try{canvas.requestPointerLock?.()?.catch(()=>{});}catch{/* Drag and keyboard look remain available. */}
+  });
+  on(document,'pointerlockchange',()=>{
+   if(document.pointerLockElement===canvas){
+    if(phase!=='running'){releaseMouse();return;}
+    mouseLook=true;
+    $('walk-help').textContent='Mouse to look · Click to ring · WASD to move · Esc to leave';
+   }else if(mouseLook){mouseLook=false;exit();}
+  });
+ }
  function finish(won){
   if(won)award(250+Math.max(0,180-Math.floor(time)));
-  phase='finished';walker.stop();controls.enabled=false;
+  phase='finished';releaseMouse();walker.stop();controls.enabled=false;
   status.textContent=won?'Everyone made it! Evacuated in '+time.toFixed(1)+'s.':'Caught by the spores. '+rescued+' of '+rescueGoal+' rescued.';
   guide.textContent='';hud.dataset.alert='';chime.hidden=true;
   if(won){
@@ -196,7 +217,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  }
  function exit(){
   if(!snapshot)return;
-  const saved=snapshot;snapshot=null;phase='idle';walker.stop();group.removeFromParent();
+  const saved=snapshot;snapshot=null;phase='idle';releaseMouse();walker.stop();group.removeFromParent();
   scene.fog=saved.fog;hud.hidden=true;chime.hidden=true;document.body.classList.remove('outbreak');
   bell?.dispose();bell=null;
   if(saved.walking){
@@ -254,5 +275,5 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   }else if(event.code==='Enter'&&event.target.tagName==='CANVAS'){event.stopImmediatePropagation();}
  },{capture:true});
  return {start,update,get active(){return !!snapshot;},get running(){return phase==='running';},
-  dispose(){events.abort();bell?.dispose();group.removeFromParent();population.dispose();disposeObject(survivor);disposeObject(beacon);}};
+  dispose(){events.abort();releaseMouse();bell?.dispose();group.removeFromParent();population.dispose();disposeObject(survivor);disposeObject(beacon);}};
 }

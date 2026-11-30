@@ -35,8 +35,19 @@ export function installCampusWalk({camera,canvas,orbit,navigation,requestWalk,on
   listen(window.parent,'keyup',event=>keys.delete(event.code));
  }
  listen(window,'keyup',event=>keys.delete(event.code));listen(window,'blur',clear);listen(canvas,'blur',clear);listen(document,'visibilitychange',()=>{if(document.hidden)clear();});
- listen(canvas,'pointerdown',event=>{canvas.focus({preventScroll:true});if(!active||lookPointer!==null)return;lookPointer=event.pointerId;last=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);});
- listen(canvas,'pointermove',event=>{if(!active||event.pointerId!==lookPointer)return;camera.rotation.order='YXZ';camera.rotation.y-=(event.clientX-last[0])*.0035;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-(event.clientY-last[1])*.0035,-1.35,1.35);camera.rotation.z=0;last=[event.clientX,event.clientY];invalidate();});
+ listen(canvas,'pointerdown',event=>{canvas.focus({preventScroll:true});if(!active||document.pointerLockElement===canvas||lookPointer!==null)return;lookPointer=event.pointerId;last=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);});
+ function look(dx,dy){
+  camera.rotation.order='YXZ';camera.rotation.y-=dx*.0035;
+  camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-dy*.0035,-1.35,1.35);
+  camera.rotation.z=0;invalidate();
+ }
+ listen(canvas,'pointermove',event=>{
+  if(!active||document.pointerLockElement===canvas||event.pointerId!==lookPointer)return;
+  look(event.clientX-last[0],event.clientY-last[1]);last=[event.clientX,event.clientY];
+ });
+ listen(document,'mousemove',event=>{
+  if(active&&document.pointerLockElement===canvas)look(event.movementX,event.movementY);
+ });
  for(const event of ['pointerup','pointercancel','lostpointercapture'])listen(canvas,event,e=>{if(e.pointerId===lookPointer)lookPointer=null;});
  listen(zone,'pointerdown',event=>{if(!active||joystickPointer!==null)return;event.preventDefault();canvas.focus({preventScroll:true});joystickPointer=event.pointerId;center=[event.clientX,event.clientY];const rect=zone.getBoundingClientRect();base.style.left=`${center[0]-rect.left}px`;base.style.top=`${center[1]-rect.top}px`;zone.setPointerCapture(event.pointerId);invalidate();});
  listen(zone,'pointermove',event=>{if(event.pointerId!==joystickPointer)return;const dx=event.clientX-center[0],dy=event.clientY-center[1],distance=Math.hypot(dx,dy),scale=Math.min(45,distance)/(distance||1);knob.style.transform=`translate(calc(-50% + ${dx*scale}px),calc(-50% + ${dy*scale}px))`;const strength=Math.max(0,(Math.min(1,distance/45)-.12)/.88);analog.x=dx/(distance||1)*strength;analog.y=-dy/(distance||1)*strength;invalidate();});

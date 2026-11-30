@@ -1,4 +1,4 @@
-/** Browser regression for first-person entry, pulse, pointer lock, pause, return and touch. */
+/** Browser regression for in-campus first-person entry, mouse look, bell, return and touch. */
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
@@ -31,7 +31,13 @@ try{
  await explorer.getByRole('button',{name:'Campus zombie escape'}).click();
  await explorer.locator('body.walking.outbreak').waitFor();
  await explorer.locator('#outbreak-guide').filter({hasText:'Amber signal'}).waitFor();
- await desktop.keyboard.press('Space');
+ const canvas=explorer.locator('body > canvas');
+ await canvas.click({position:{x:480,y:350}});
+ await served.waitForFunction(()=>document.pointerLockElement===document.querySelector('body > canvas'));
+ const yaw=await served.evaluate(()=>document.querySelector('#render-stats').dataset.camera.split(',')[3]);
+ await desktop.mouse.move(570,370);
+ await served.waitForFunction(angle=>document.querySelector('#render-stats').dataset.camera.split(',')[3]!==angle,yaw);
+ await desktop.mouse.down();await desktop.mouse.up();
  await explorer.locator('#chime-state').filter({hasText:'Frozen'}).waitFor();
  assert(await explorer.locator('#outbreak-chime').isDisabled());
  const campusUrl=desktop.frames().find(frame=>frame.url().includes('/campus/')).url();
@@ -44,20 +50,10 @@ try{
  await explorer.locator('#campus-map').waitFor();
  await desktop.keyboard.press('Escape');
  await explorer.locator('#tools-panel').waitFor({state:'hidden'});
- await explorer.getByRole('button',{name:'Menu',exact:true}).click();
- await explorer.getByRole('link',{name:/Play Zombie FPS/}).click();
- await explorer.locator('#brief').filter({hasText:'Clear three waves'}).waitFor();
- await desktop.waitForFunction(()=>document.querySelector('iframe')?.contentDocument?.activeElement?.id==='arena');
- await explorer.locator('#arena').click({position:{x:480,y:320}});
- await desktop.waitForFunction(()=>document.querySelector('iframe')?.contentDocument?.querySelector('#score')?.textContent==='1');
- assert.equal(await explorer.locator('#remaining').textContent(),'3');
- assert.equal(await explorer.locator('#marks').textContent(),'100');
- await desktop.keyboard.press('Escape');
- await explorer.getByRole('heading',{name:'Paused'}).waitFor();
- await explorer.locator('#resume').click();
- await explorer.locator('#exit').click();
- await explorer.locator('#walk:enabled').waitFor({timeout:120000});
- assert.equal(await explorer.locator('#destination').inputValue(),'west-academic');
+ assert.equal(await explorer.locator('a[href*="zombie-arena"]').count(),0);
+ await desktop.goto(base+'/campus/zombie-arena.html?return=field-view');
+ await desktop.locator('body.walking.outbreak').waitFor({timeout:120000});
+ assert.equal(await desktop.locator('#destination').inputValue(),'field-view');
  await desktop.close();
 
  const mobile=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
@@ -80,13 +76,8 @@ try{
  await phone.locator('#outbreak-chime').tap();
  await phone.locator('#chime-state').filter({hasText:'Frozen'}).waitFor();
  await phone.getByRole('button',{name:'Exit game'}).tap();
- await phone.getByRole('button',{name:'Menu',exact:true}).tap();
- await phone.getByRole('link',{name:/Play Zombie FPS/}).tap();
- await phone.locator('#brief').filter({hasText:'Move with the pad'}).waitFor();
- await phone.locator('#pulse').tap();
- await phone.locator('#score').filter({hasText:/^1$/}).waitFor();
- await phone.locator('#pause').tap();await phone.locator('#resume').tap();
- assert.equal(await phone.locator('#overlay').isVisible(),false);
+ assert.equal(await phone.locator('#outbreak-hud').isVisible(),false);
+ assert.equal(await phone.locator('a[href*="zombie-arena"]').count(),0);
  assert.deepEqual(errors,[]);
- console.log('Campus outbreak entry and exit passed on desktop and touch. Arcade shooting, pause/resume and destination return passed.');
+ console.log('First-person campus rounds, mouse look, bell, touch controls and legacy bookmark return passed.');
 }finally{await browser.close();}

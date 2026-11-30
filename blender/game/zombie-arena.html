@@ -1,16 +1,9 @@
 <!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Zombie FPS · Spore Basin</title>
-<link rel="stylesheet" href="./zombie-arena.css">
-<script type="importmap">{"imports":{"three":"/campus/vendor/three/three.module.js","three/addons/":"/campus/vendor/addons/"}}</script>
-</head><body>
-<canvas id="arena" tabindex="0" aria-label="First-person zombie arena"></canvas>
-<header><div><span class="eyebrow">Zombie FPS</span><h1>Spore Basin</h1></div><nav><button id="pause" aria-label="Pause game">Pause</button><a id="exit" href="./index.html">Exit to campus</a></nav></header>
-<div id="reticle" aria-hidden="true"></div>
-<section id="hud" aria-label="Game status"><div><span>Shield</span><strong id="shield">100</strong><i><b id="bar"></b></i></div><div><span>Wave</span><strong id="wave">1 / 3</strong></div><div><span>Wave left</span><strong id="remaining">4</strong></div><div><span>Points</span><strong id="marks">0</strong></div><div><span>Cleared</span><strong id="score">0</strong></div></section>
-<p id="brief" role="status">Clear three waves of spore zombies.</p>
-<p id="controls">WASD move · Mouse or arrows look · Click or Space fires</p>
-<div id="pad" aria-label="Movement pad"><b></b></div><button id="pulse" aria-label="Fire pulse">Pulse</button>
-<div id="overlay" hidden><section role="dialog" aria-modal="true" aria-labelledby="heading"><span class="eyebrow">Spore Basin</span><h2 id="heading">Paused</h2><p id="result"></p><button id="resume">Resume</button><a id="leave" href="./index.html">Exit to campus</a></section></div>
-<script type="module" src="./zombie-arena.mjs"></script></body></html>
+<html lang="en"><head><meta charset="utf-8"><title>Campus zombie escape</title>
+<script>
+ const campus=new URL('./index.html',location.href);
+ campus.searchParams.set('mode','outbreak');
+ const view=new URLSearchParams(location.search).get('return');
+ if(view)campus.searchParams.set('view',view);
+ location.replace(campus.href);
+</script></head><body><a href="./index.html?mode=outbreak">Enter campus zombie escape</a></body></html>

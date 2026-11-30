@@ -121,7 +121,6 @@ body.outbreak>canvas{filter:saturate(.76) brightness(.9)}
 }
 
 #outbreak-points{display:inline-block;margin-left:.4em;font:600 13px system-ui;color:#f8d99e;font-variant-numeric:tabular-nums}
-#outbreak-arcade{display:inline-block;color:#b8ead4;margin-top:5px;font-size:12px;text-underline-offset:2px}
 
 #slip-targets{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
 .slip-target{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:48px;height:44px;border:0;background:transparent;padding:0;font-size:0;touch-action:manipulation}

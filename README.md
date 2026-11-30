@@ -110,15 +110,15 @@ The [compressed whole-school GLB](blender/exports/chung-ling-school.glb) include
 [Blender render](docs/reviews/2026-11-30-school-model.jpg) · [Roofs, walkways and trees before and after](docs/reviews/2026-11-30-campus-roofs-walkways-trees.jpg) · [Photographic references](data/references/online/2026-11-30-roofs-walkways-trees.md) · [Earlier campus comparisons](docs/reviews/2026-11-30-school-comparison.jpg) · [References, compression and reproduction](data/references/online/2026-11-30-whole-school.md)
 
 
-## Scanned finishes and Zombie FPS
+## Scanned finishes and campus zombie escape
 
 Painted galleries, sheltered concrete, classroom plaster, annex hoods and sills use real surface scans with separate colour, normal and roughness maps. The downloadable school GLB includes those maps. [Material sources](data/materials/poly-haven/README.md) · [Walking-height comparison](docs/reviews/2026-11-30-gallery-surface-scans.jpg)
 
 Select **Zombie escape** in the explorer toolbar to play at your current campus location. Follow the amber signals to rescue three survivors. Press **Space** or tap **Ring bell** to freeze the spores for three seconds. Each rescue restores the bell as the horde picks up speed. Reach the green beacon and spend two seconds inside its ring to evacuate. The game saves your fastest finish in this browser.
 
-Open **Menu → Play Zombie FPS** to enter Spore Basin. Move with WASD, look with the mouse or arrow keys, and fire with click or Space. On touchscreens, use the movement pad, swipe to aim and tap Pulse. Clear three waves to win. Escape pauses the game. Exiting returns to the previous campus destination. The fictional arena and its compressed Blender character load when selected.
+Click the campus scene to enable first-person mouse look. Move with WASD, hold Shift to run and click again to ring the bell. On a touchscreen, use the movement pad and drag to look. Exit game returns you to your previous campus view.
 
-With a local preview running, `npm run test:zombie` exercises entry, mouse and touch firing, pause, resume and returning to campus. Set `CAMPUS_TEST_URL` when using a port other than 3000.
+With a local preview running, `npm run test:zombie` checks campus entry, mouse look, bell actions, touch controls and returning to exploration. Set `CAMPUS_TEST_URL` when using a port other than 3000.
 
 ## Graphics review
 

@@ -93,7 +93,6 @@ function endTour(){tourIndex=-1;$('tour-start').hidden=false;$('tour-step').hidd
 function setDestination(id){
  select.value=id;
  $('destination-caption').textContent=select.selectedOptions[0].textContent;
- $('outbreak-arcade').href=$('zombie-fps').href='./zombie-arena.html?return='+encodeURIComponent(id);
 }
 function startDestinationWalk(d){
  const [x,z]=d.walkTarget??[d.target[0],d.target[2]];
@@ -151,7 +150,7 @@ listen(window,'keydown',event=>{
  }
 },{capture:true});
 function updateWalkHelp(active){
- $('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
+ $('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':(document.pointerLockElement?'Mouse to look · Click to ring · WASD to move · Esc to leave':'Click scene for mouse look · Drag to look · Space to ring · WASD to move');
 }
 function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));updateWalkHelp(active);
  if(active)endTour();

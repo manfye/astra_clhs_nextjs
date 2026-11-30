@@ -1,9 +1,11 @@
 /** Package the Blender explorer for Next.js public hosting. Source assets stay in blender/game. */
-import {cp,mkdir,readFile,writeFile,readdir} from 'node:fs/promises';
+import {cp,mkdir,readFile,writeFile,readdir,rm} from 'node:fs/promises';
 import path from 'node:path';
 import {build} from 'esbuild';
 import {selectWebAsset} from './select-web-asset.mjs';
 const root=process.cwd(),source=path.join(root,'blender/game'),dest=path.join(root,'public/campus');await mkdir(dest,{recursive:true});
+// An incremental local build may still contain the retired arena entry points.
+for(const name of ['zombie-arena.mjs','zombie-arena.css','spore-basin.mjs'])await rm(path.join(dest,name),{force:true});
 await mkdir(path.join(dest,'data'),{recursive:true});
 for(const name of ['campus-building-studies.mjs','gym-study.mjs','library-study.mjs','clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await cp(path.join(root,'data',name),path.join(dest,'data',name));
 await mkdir(path.join(dest,'references'),{recursive:true});
@@ -42,7 +44,7 @@ for(const file of (await readdir(source,{recursive:true})).filter(f=>f.endsWith(
 // Bundle after copying authoring modules. Existing entry URLs and named exports
 // remain usable by the offline exporter. Optional games keep their dynamic imports.
 await build({
- entryPoints:['campus-viewer','zombie-arena','library-study-viewer','gym-study-viewer','locker-study-viewer'].map(name=>path.join(source,name+'.mjs')),
+ entryPoints:['campus-viewer','library-study-viewer','gym-study-viewer','locker-study-viewer'].map(name=>path.join(source,name+'.mjs')),
  outdir:dest,format:'esm',platform:'browser',target:'es2022',bundle:true,splitting:true,minify:true,
  chunkNames:'modules/[name]-[hash]',outExtension:{'.js':'.mjs'},
  plugins:[{name:'shared-three',setup(build){
