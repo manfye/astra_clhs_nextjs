@@ -2,13 +2,13 @@
 
 Original generic student, approximately 1.71 m tall, facing glTF +Z. This is an anatomical modeling study, not a scan or a real person's likeness.
 
-- `student-character.blend`: editable 14 mesh batches, 16-bone skeleton, vertex weights, subtle breathing animation and studio camera.
-- `student-game.glb`: rigged game asset, approximately 1.2 MB / 32,779 triangles. Standard PBR materials and an embedded fabric normal texture.
+- `student-character.blend`: editable 14 mesh batches, 16-bone skeleton, vertex weights, breathing and head-and-arm idle animation and studio camera.
+- `student-game.glb`: rigged game asset, approximately 1.2 MB / 33,111 triangles. Standard PBR materials and an embedded fabric normal texture.
 - `student-preview.png`: Blender Cycles inspection render.
 - `validation.json`: structural checks of the actual exported GLB.
 - `integration-validation.json`: checks the character placed in the new detailed campus master, including full vertex weight coverage.
 
-White short-sleeved shirt, collar, chest pocket, placket, buttons and seams; green shorts and belt; shaped limbs, fingers, face and short hair; white socks and black school shoes. Skin volumes are joined and smoothed to remove separate limb caps. The body is rigged with segment weights; vigorous shoulder, knee and elbow deformation needs dedicated cleanup before action animation. This is not a production-finished photoreal character.
+White short-sleeved shirt, collar, chest pocket, placket, buttons and seams; green shorts and belt; shaped limbs, fingers, face and short hair; white socks and black school shoes. Swept hair locks, shaped eyelids and lips, pupil highlights, pocket stitching and a pen clip refine the close mirror view. Skin volumes are joined and smoothed to remove separate limb caps. The body is rigged with segment weights; vigorous shoulder, knee and elbow deformation needs dedicated cleanup before action animation. This is not a production-finished photoreal character.
 
 Rebuild with Blender background mode and `blender/scripts/build_student_character.py`. This regenerates the standalone assets. Then run `blender/scripts/integrate_student_character.py` to create `../../chung-ling-campus-character.blend` from the preserved surfaces master. The integration script refuses to replace that master unless `-- --replace-generated` is explicitly supplied; preserve any manual edits first.
 

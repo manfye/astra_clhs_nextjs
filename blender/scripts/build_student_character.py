@@ -6,6 +6,7 @@ from pathlib import Path
 from mathutils import Vector
 ROOT=Path(__file__).resolve().parents[2];OUT=ROOT/'blender/game/student';OUT.mkdir(exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.context.preferences.filepaths.save_version=0
 scene=bpy.context.scene;collection=bpy.data.collections.new('Student / shaped uniform and anatomy');scene.collection.children.link(collection)
 parts=[];bindings={}
 def material(name,color,rough=.6,metal=0):
@@ -51,29 +52,49 @@ for s in [-1,1]:
  ellipsoid('Nostril', (s*.009,-.089,1.554),(.004,.002,.002),lips,'head',16,8)
  ellipsoid('Eye opening',(s*.033,-.070,1.603),(.0155,.005,.0048),eye,'head')
  ellipsoid('Iris',(s*.033,-.0745,1.603),(.0044,.0016,.0044),iris,'head',20,10)
+ ellipsoid('Pupil',(s*.033,-.0760,1.603),(.0023,.0009,.0026),hair,'head',12,6)
+ ellipsoid('Catchlight',(s*.033-.0013,-.0769,1.6043),(.0008,.0004,.0008),eye,'head',8,4)
+ line('Lower eyelid',[(s*.019,-.0715,1.602),(s*.029,-.074,1.599),(s*.039,-.072,1.600),(s*.047,-.068,1.602)],.0012,skin,'head')
  line('Upper eyelid',[(s*.018,-.072,1.603),(s*.026,-.075,1.608),(s*.039,-.073,1.607),(s*.048,-.068,1.603)],.0018,skin,'head')
  line('Eyebrow',[(s*.018,-.072,1.619),(s*.028,-.075,1.622),(s*.04,-.072,1.621),(s*.05,-.067,1.617)],.0026,hair,'head')
  ellipsoid('Ear',(s*.081,.005,1.574),(.015,.013,.026),skin,'head')
  line('Ear helix',[(s*.087,-.006,1.553),(s*.094,-.007,1.567),(s*.094,-.005,1.591),(s*.085,-.007,1.597)],.003,skin,'head')
+ellipsoid('Lower lip',(0,-.0702,1.527),(.016,.0048,.0031),lips,'head',20,8)
 line('Closed lips',[(-.020,-.066,1.53),(-.009,-.073,1.531),(0,-.075,1.529),(.009,-.073,1.531),(.020,-.066,1.53)],.0026,lips,'head')
-# Close cropped scalp with an irregular but controlled hairline.
-verts=[];faces=[];n=48
-for row in range(9):
- for j in range(n):
-  t=2*math.pi*j/n;front=max(0,-math.sin(t));limit=1.76-.62*front+.08*math.cos(3*t);phi=.015+(limit-.015)*row/8
-  verts.append((.090*math.sin(phi)*math.cos(t),.012+.088*math.sin(phi)*math.sin(t),1.626+.095*math.cos(phi)))
-for row in range(8):
- for j in range(n):a=row*n+j;b=row*n+(j+1)%n;faces.append((a,b,b+n,a+n))
-mesh('Hair / fitted scalp',verts,faces,hair,'head')
-for i in range(22):
- x=-.065+i*.006;points=[]
- for j in range(8):
-  y=-.045+j*.014;z=1.626+.097*math.sqrt(max(.02,1-(x/.090)**2-((y-.012)/.088)**2));points.append((x,y,z+.001))
- line('Short combed hair strand',points,.0008,hairline,'head')
+# A swept crown shares its silhouette with the visible forehead fringe and sideburns.
+def scalp(t,f,offset=0):
+ front=max(0,-math.sin(t));part=math.cos(t+.38)
+ edge=1.92-.66*front+.115*part*front+.035*math.cos(5*t)
+ phi=.012+(edge-.012)*f
+ volume=.004*front*(1-f*.42)
+ return ((.087+offset)*math.sin(phi)*math.cos(t)-.003*(1-f),
+         .009+(.084+volume+offset)*math.sin(phi)*math.sin(t),
+         1.622+(.090+volume+offset)*math.cos(phi))
+n=60
+verts=[scalp(2*math.pi*j/n,row/10) for row in range(11) for j in range(n)]
+faces=[(row*n+j,(row+1)*n+j,(row+1)*n+(j+1)%n,row*n+(j+1)%n) for row in range(10) for j in range(n)]
+mesh('Side-parted crown',verts,faces,hair,'head')
+for j in range(42):
+ angle=2*math.pi*j/42
+ points=[];quads=[]
+ for k in range(11):
+  f=.17+.87*k/10
+  t=angle+.54*(1-f)
+  width=.047*math.sin(math.pi*(k+.15)/10.35)**.6
+  for dt,h in [(-width,.0008),(0,.0021),(width,.0008)]:
+   points.append(scalp(t+dt,f,h))
+  if k:
+   i=k*3
+   quads.extend([(i-3,i,i+1,i-2),(i-2,i+1,i+2,i-1)])
+ mesh('Swept locks',points,quads,hairline if j%5==0 else hair,'head')
 # Collar leaves, front placket, pocket, buttons, sleeves.
 for s in [-1,1]:
  mesh('Point collar',[(s*.008,-.057,1.42),(s*.045,-.042,1.444),(s*.087,-.064,1.397),(s*.042,-.091,1.351)],[(0,1,2,3)],shirt,'spine')
  line('Collar topstitch',[(s*.01,-.06,1.419),(s*.043,-.089,1.358),(s*.082,-.066,1.397)],.001,seam,'spine')
+# A raised pocket welt and a pen clip break up the flat white shirt front.
+line('Pocket welt',[(.048,-.089,1.294),(.081,-.092,1.295),(.114,-.083,1.294)],.0018,seam,'spine')
+line('Pocket pen',[(.092,-.086,1.292),(.093,-.085,1.310)],.0026,hair,'spine')
+line('Pocket clip',[(.093,-.088,1.308),(.093,-.090,1.284)],.0011,steel,'spine')
 line('Shirt placket',[(0,-.087,1.04),(0,-.089,1.20),(0,-.09,1.33),(0,-.079,1.40)],.007,shirt,'spine')
 for z in [1.07,1.135,1.20,1.265,1.33,1.393]:ellipsoid('Shirt button',(0,-.096,z),(.003,.0018,.003),white,'spine',12,6)
 mesh('Chest pocket',[(.048,-.087,1.295),(.115,-.081,1.295),(.111,-.088,1.223),(.082,-.092,1.212),(.05,-.092,1.223)],[(0,1,2,3,4)],shirt,'spine')
@@ -137,7 +158,11 @@ modifier=skin_object.modifiers.new('Student skeleton','ARMATURE');modifier.objec
 bpy.data.objects.remove(source_skin,do_unlink=True)
 for frame,amount in [(1,0),(31,1),(61,0),(91,-.5),(121,0)]:
  for name in ['spine','head']:
-  p=rig.pose.bones[name];p.rotation_mode='XYZ';p.rotation_euler.x=amount*(.006 if name=='spine' else -.004);p.keyframe_insert('rotation_euler',frame=frame)
+  p=rig.pose.bones[name];p.rotation_mode='XYZ';p.rotation_euler.x=amount*(.006 if name=='spine' else -.004);p.rotation_euler.z=amount*(.036 if name=='head' else .009)
+  p.keyframe_insert('rotation_euler',frame=frame)
+ for suffix,side in [('L',1),('R',-1)]:
+  p=rig.pose.bones['forearm.'+suffix];p.rotation_mode='XYZ'
+  p.rotation_euler.x=.050+side*.024+amount*.014;p.keyframe_insert('rotation_euler',frame=frame)
 scene.frame_start=1;scene.frame_end=121;scene.render.fps=30;scene.frame_set(1)
 # Packed tangent normal weave shared by cotton and twill materials. A 4 cm
 # repeating tile keeps fibres small; world-projected UVs avoid stretching.

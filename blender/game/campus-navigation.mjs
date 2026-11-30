@@ -1,3 +1,4 @@
+import {disciplineThreshold} from './campus-discipline-room.mjs';
 import {inBellPassage,bellPassage} from './campus-bell-passage-layout.mjs';
 import {comprehensiveStudy,inReplacementArea,isReplacedSolid,heritageObstacles,heritageFloorAt} from '../../data/comprehensive-building-study.mjs';
 import {moveWithCollision} from './campus/navigation.mjs';
@@ -12,7 +13,7 @@ export function createCampusNavigation(data,hall){
  const outside=indexedGroundValidator(data.boundary,[...data.solids.filter(p=>!isReplacedSolid(p)),comprehensiveStudy.outline],[...data.obstacles.filter(p=>!inReplacementArea(p.x,p.z)),...heritageObstacles,...frontagePoles,...courtyardObstacles,...entranceTreeObstacles,...walkwayObstacles]);
  const hallBoxes=hall.boxes.filter(b=>b.max[1]>.45&&b.min[1]<2.05);
  const valid=(x,z)=>{
-  if(inBellPassage(x,z,.22))return true;
+  if(disciplineThreshold(x,z,.22)||inBellPassage(x,z,.22))return true;
   if(!inCampusHall(x,z))return outside(x,z);
   const p=campusHallPosition(x,z);
   if(p.z>24.7){if(Math.abs(p.x)>=2.35)return false;}
@@ -20,6 +21,7 @@ export function createCampusNavigation(data,hall){
   return !hallBoxes.some(b=>x>b.min[0]-.22&&x<b.max[0]+.22&&z>b.min[2]-.22&&z<b.max[2]+.22);
  };
  const floorAt=(x,z)=>{
+  const passage=disciplineThreshold(x,z);if(passage)return passage.floor;
   if(inBellPassage(x,z))return bellPassage.floor;
   if(inCampusHall(x,z)){for(const floor of hall.floors)if(x>=floor.min[0]&&x<=floor.max[0]&&z>=floor.min[2]&&z<=floor.max[2])return floor.max[1];return .4;}
   if(x>-49&&x<63&&z>-202&&z<-127)return .48;

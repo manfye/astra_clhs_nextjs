@@ -35,6 +35,7 @@ export function addHallExterior(root){
   const face=side===-1?-5.85:20.49;
   for(let z=-92;z<=-56;z+=4){
    box('upper exterior plaster',plaster,[.045,7.68,3.66],[face,8.28,z]);
+   if(side===1&&z===-88)continue; // Fitted courtyard doorway below this upper wall.
    box('lower exterior plaster',plaster,[.045,.55,3.66],[face,.675,z]);
    // Deep reveals bridge the retained interior glass and the mapped outer face.
    const inner=7+side*11.97,depth=Math.abs(face-inner),middle=(face+inner)/2;

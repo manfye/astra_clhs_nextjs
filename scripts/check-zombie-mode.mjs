@@ -11,11 +11,12 @@ try{
  await desktop.goto(base);
  const explorer=desktop.frameLocator('iframe');
  await explorer.locator('#destination').selectOption('west-academic',{timeout:120000});
- await explorer.locator('#game-mode').selectOption('zombie');
+ await explorer.getByRole('link',{name:'Play Zombie FPS'}).click();
  await explorer.locator('#brief').filter({hasText:'Clear three waves'}).waitFor();
  await desktop.waitForFunction(()=>document.querySelector('iframe')?.contentDocument?.activeElement?.id==='arena');
  await explorer.locator('#arena').click({position:{x:480,y:320}});
  await desktop.waitForFunction(()=>document.querySelector('iframe')?.contentDocument?.querySelector('#score')?.textContent==='1');
+ assert.equal(await explorer.locator('#remaining').textContent(),'3');
  await desktop.keyboard.press('Escape');
  await explorer.getByRole('heading',{name:'Paused'}).waitFor();
  await explorer.locator('#resume').click();
@@ -26,12 +27,14 @@ try{
 
  const mobile=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
  mobile.on('pageerror',e=>errors.push(e.message));
- await mobile.goto(new URL('/campus/zombie-arena.html',base).href);
- await mobile.locator('#brief').filter({hasText:'Move with the pad'}).waitFor();
- await mobile.locator('#pulse').tap();
- await mobile.waitForFunction(()=>document.querySelector('#score').textContent==='1');
- await mobile.locator('#pause').tap();await mobile.locator('#resume').tap();
- assert.equal(await mobile.locator('#overlay').isVisible(),false);
+ await mobile.goto(base);
+ const phone=mobile.frameLocator('iframe');
+ await phone.getByRole('link',{name:'Play Zombie FPS'}).tap();
+ await phone.locator('#brief').filter({hasText:'Move with the pad'}).waitFor();
+ await phone.locator('#pulse').tap();
+ await phone.locator('#score').filter({hasText:/^1$/}).waitFor();
+ await phone.locator('#pause').tap();await phone.locator('#resume').tap();
+ assert.equal(await phone.locator('#overlay').isVisible(),false);
  assert.deepEqual(errors,[]);
  console.log('Zombie FPS entry, mouse shot, pause/resume, destination return and touch shot passed.');
 }finally{await browser.close();}

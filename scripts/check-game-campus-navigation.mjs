@@ -5,6 +5,11 @@ const data=JSON.parse(fs.readFileSync(new URL('../blender/game/campus/navigation
 const hall=JSON.parse(fs.readFileSync(new URL('../blender/game/dewan-collision.json',import.meta.url)));
 const {valid,floorAt}=createCampusNavigation(data,hall);
 function route(points){let current={x:points[0][0],z:points[0][1]};assert(valid(current.x,current.z),'valid route start');for(const [x,z] of points.slice(1)){current=moveWithCollision(current,x-current.x,z-current.z,valid);assert(Math.hypot(current.x-x,current.z-z)<.02,`route blocked: wanted ${x},${z}; reached ${current.x},${current.z}`);}return current;}
+// Walk the reconstructed office aisle, rear threshold and courtyard into the hall and back.
+const officeRoute=[[31,-104.6],[31,-100],[30.78,-99],[30.78,-91],[30.78,-88],[16.5,-88]];
+route(officeRoute);route(officeRoute.toReversed());
+assert(!valid(29.6,-92.7)&&!valid(19,-89.1),'adjacent masonry still blocks walking');
+assert.equal(floorAt(30.78,-92.7),.5);
 for(const side of [-1,1]){
  const path=[[7,-119],[7,-102],[7+side*3.75,-102],[7+side*3.75,-93],[7,-91]];
  route(path);route(path.toReversed());

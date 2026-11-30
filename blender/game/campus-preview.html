@@ -6,14 +6,14 @@
 <link rel="stylesheet" href="./campus-viewer.css">
 <link rel="stylesheet" href="./campus-games.css">
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
-<link rel="stylesheet" href="./campus-doodle.css"></head>
+</head>
 <body>
 <noscript><p>This interactive campus needs JavaScript. Map data is from OpenStreetMap; building details are approximate.</p></noscript>
 <header class="brand"><span class="seal" aria-hidden="true">鍾<br>靈</span><span><strong>CHUNG LING</strong><small>HIGH SCHOOL · PENANG</small></span></header>
 <nav class="explore" aria-label="Campus navigation">
 <label class="sr-only" for="destination">Explore a campus destination</label><select id="destination" disabled></select>
 <button id="walk" disabled>Walk around</button><button id="reset" disabled>Reset view</button>
-<div class="scene-style"><label for="game-mode">Mode</label><select id="game-mode"><option value="explore">Explore</option><option value="zombie">Zombie FPS</option></select><label for="render-style">Scene style</label><select id="render-style"><option value="realistic">Realistic</option><option value="doodle">Cute doodle</option></select></div>
+<a class="arcade-link" id="zombie-fps" href="./zombie-arena.html">Play Zombie FPS</a>
 </nav>
 <div class="tools">
 <details id="settings"><summary>Settings &amp; help</summary><div class="tool-content">

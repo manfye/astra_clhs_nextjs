@@ -27,6 +27,7 @@ function message(text,duration=3){
  el('brief').textContent=text;el('brief').hidden=false;messageUntil=time+duration;
 }
 function updateHud(){
+ el('remaining').textContent=String(waves[wave]-spawned+enemies.length);
  el('shield').textContent=String(shield);el('bar').style.width=shield+'%';
  el('wave').textContent=(wave+1)+' / '+waves.length;el('score').textContent=String(cleared);
 }

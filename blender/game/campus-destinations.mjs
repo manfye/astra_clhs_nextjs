@@ -9,6 +9,7 @@ export const destinations = [
  {id:'near',portraitFov:72,name:'Clock-tower frontage',position:[2.5,2.35,-174],target:[7,8.2,-105],spawn:[7,-119]},
  {id:'hills',portraitFov:68,name:'Penang hills from the field',position:[30,3.1,-166],target:[-85,15,-189],spawn:[30,-166]},
  {id:'entrance-detail',name:'Clock-tower entrance',portraitFov:76,position:[16,2,-124],target:[7,4.58,-108.5],spawn:[16,-124]},
+ {id:'discipline-room',name:'Discipline Room',position:[31,2.08,-100.4],target:[30.8,2.08,-92],spawn:[31,-100.4]},
  {id:'front-gallery',name:'Front classroom gallery',position:[46,1.95,-114],target:[34,2.7,-103.5],spawn:[46,-114]},
  {id:'middle',name:'Inside dewan',position:[7,2,-91],target:[7,4,-55],spawn:[7,-91]},
  {id:'mirror-view',name:'Mirror foyer',position:[7,2.08,-104],target:[7,2.15,-100.19],spawn:[7,-104]},

@@ -12,20 +12,15 @@ p{line-height:1.5}button,select,a,summary{touch-action:manipulation}.brand{posit
 /* Keep nearby activities above help and clear of the movement pad on phones. */
 @media(max-width:767px){.campus-interact{left:auto!important;right:12px;transform:none!important;bottom:142px!important;max-width:52vw;padding:12px!important;font-size:12px}body:has(#map-panel[open]) .visit{display:none}}
 
-/* Keep the visual style discoverable without opening Settings. */
-.scene-style{display:flex;align-items:center;gap:8px;margin-left:8px}
-.scene-style label{font-size:12px;white-space:nowrap}
-.explore .scene-style select{width:132px;flex:none}
+.arcade-link{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;border-radius:var(--radius);background:var(--ink);color:var(--paper);font-weight:600;text-decoration:none;white-space:nowrap}
+.arcade-link:hover{background:var(--green)}
 @media(max-width:700px){
  .explore{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
- .scene-style{grid-column:1/-1;justify-content:flex-end;margin-left:0}
- .explore .scene-style select{width:145px;min-height:44px}
+ .arcade-link{grid-column:1/-1}
  .walking .visit{top:200px}
  .tools>details[open]{top:184px}
  .tool-content{max-height:calc(100dvh - 245px)}
  #notice{top:244px}
 }
-@media(max-height:500px){.scene-style{margin-left:0}.scene-style label{display:none}.explore{flex-wrap:wrap}.walking .visit{top:126px}}
+@media(max-height:500px){.explore{flex-wrap:wrap}.walking .visit{top:126px}}
 @media(max-width:700px) and (max-height:500px){.tools>details[open]{top:48px}.tool-content{max-height:calc(100dvh - 110px)}}
-
-.scene-style #game-mode{width:115px}.scene-style label[for="render-style"]{margin-left:5px}@media(max-width:700px){.explore .scene-style{justify-content:space-between}.scene-style #game-mode,.scene-style #render-style{width:auto;flex:1}.scene-style label[for="render-style"]{margin-left:0}}

@@ -50,7 +50,7 @@ The user identified each front-corridor doorway as a classroom. Seventeen bays n
 The full hall is now physically placed behind the clock-tower entrance at local origin (7, -78), facing the front field. The mapped solid mass is cut away for the foyer and main hall, and campus collision follows the hall walls and furnishings. Entry and exit no longer switch scenes. The mirror reflects the actual front entrance. Interior dimensions, longitudinal placement and foyer remain interpretive; the separate hall overview is retained.
 
 ### Discipline Room
-The user identified front-corridor Classroom 10 as the Discipline Room. Its doorway is relabelled and its six student desks are replaced by a simple office desk, staff chair, two visitor chairs, filing cabinet and noticeboard. The office furnishings are interpretive.
+The user identified front-corridor Classroom 10 as the Discipline Room. Its doorway is relabelled and its six student desks are replaced by a simple office desk, staff chair, two visitor chairs, filing cabinet and noticeboard. The office furnishings are interpretive. The user also remembers access to the hall and the area behind the front block. The explorer represents this with a rear opening onto the courtyard and a ground-floor hall entrance. Their positions and widths are approximate.
 
 ## Web viewer appearance and navigation refinement — 23 September 2026
 The detailed web viewer now uses a rougher, less reflective hall-floor response, subdued plaster/roof environment reflections, small canopy colour variation and a muted ground/horizon treatment. These are presentation choices, not newly verified site details. They do not alter the source Blender file, mapped footprints, tree placement coordinates, collision model or existing ground-floor access limits. The north-up map and destination labels describe this approximate reconstruction; its paths are not a surveyed navigation plan.
@@ -103,7 +103,7 @@ The user explicitly requested online verification and instructed that these feat
 The [2010 classroom assessment](online/2026-10-03-historical-classrooms.md) records two directly inspected Nick Chan photographs: classroom furnishings/louvres and the 2TA4 door/transom. They support historical detail vocabulary but not current room locations. Existing fans and desks were checked in the generation scripts; no duplicate furnishings or arbitrary room labels were added.
 
 ## Gym equipment study — 3 October 2026
-The [gym source assessment](online/2026-10-03-gym.md) records the issue 37 page 35 photograph and a new standalone study of its exercise equipment and room finishes. Exact layout and current location remain unconfirmed. Open it from campus Settings & help; both Realistic and Cute doodle styles are available.
+The [gym source assessment](online/2026-10-03-gym.md) records the issue 37 page 35 photograph and a new standalone study of its exercise equipment and room finishes. Exact layout and current location remain unconfirmed. Open it from campus Settings & help.
 
 ## Comprehensive solar roof — 3 October 2026
 The [solar installation assessment](online/2026-10-03-solar-roof.md) combines an April 2023 handover report with directly inspected aerial roof arrays. The model now includes an approximate western roof cover and two panel banks; module layout and construction remain inferred.

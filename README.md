@@ -114,6 +114,6 @@ The [compressed whole-school GLB](blender/exports/chung-ling-school.glb) include
 
 Painted galleries, sheltered concrete, classroom plaster, annex hoods and sills use real surface scans with separate colour, normal and roughness maps. The downloadable school GLB includes those maps. [Material sources](data/materials/poly-haven/README.md) · [Walking-height comparison](docs/reviews/2026-11-30-gallery-surface-scans.jpg)
 
-Select **Mode → Zombie FPS** to enter Spore Basin. Move with WASD, look with the mouse or arrow keys, and fire with click or Space. On touchscreens, use the movement pad, swipe to aim and tap Pulse. Clear three waves to win. Escape pauses the game. Exiting returns to the previous campus destination. The fictional arena and its compressed Blender character load when selected.
+Select **Play Zombie FPS** in the main explorer toolbar to enter Spore Basin. Move with WASD, look with the mouse or arrow keys, and fire with click or Space. On touchscreens, use the movement pad, swipe to aim and tap Pulse. Clear three waves to win. Escape pauses the game. Exiting returns to the previous campus destination. The fictional arena and its compressed Blender character load when selected.
 
 With a local preview running, `npm run test:zombie` exercises entry, mouse and touch firing, pause, resume and returning to campus. Set `CAMPUS_TEST_URL` when using a port other than 3000.
