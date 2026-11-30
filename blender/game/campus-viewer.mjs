@@ -92,7 +92,7 @@ function endTour(){tourIndex=-1;$('tour-start').hidden=false;$('tour-step').hidd
 function setDestination(id){
  select.value=id;
  $('destination-caption').textContent=select.selectedOptions[0].textContent;
- $('zombie-fps').href='./zombie-arena.html?return='+encodeURIComponent(id);
+ $('outbreak-arcade').href=$('zombie-fps').href='./zombie-arena.html?return='+encodeURIComponent(id);
 }
 function startDestinationWalk(d){
  const [x,z]=d.walkTarget??[d.target[0],d.target[2]];
@@ -122,7 +122,7 @@ listen(window,'keydown',event=>{
   (walker?.active?renderer.domElement:$('tools-toggle')).focus();
  }
 },{capture:true});
-function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
+function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
  if(active)endTour();invalidate();}
 function updateMap(){
  if(!walker?.active&&!$('map-panel').open)return;
@@ -369,7 +369,10 @@ try{
    walkDetail=installWalkDetail(campus.scene,asset.scene,data.obstacles);
    includeShelterMaterials(campus.scene);lighting.invalidate();
   });loadOnApproach(furnishingTask,p=>p.y<45);
-  walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate});
+  walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate,
+   requestWalk(){
+    if(!document.body.matches('.playing,.outbreak')&&!toolsPanel.matches(':popover-open')&&!$('notes-dialog').open)walkButton.click();
+   }});
   walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else startDestinationWalk(d);};
   guestNotes=installCampusNotes({scene,camera,walker,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
   cleanup.push(guestNotes.dispose);

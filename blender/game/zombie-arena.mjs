@@ -16,6 +16,7 @@ camera.rotation.order='YXZ';
 let renderer,art,model,draco,raf=0,phase='loading',disposed=false;
 let yaw=0,pitch=0,time=0,previous=0,shotAt=-1,flashUntil=0,recoil=0,damageAt=-4;
 let shield=100,cleared=0,wave=0,spawned=0,nextSpawn=0,advanceAt=0,messageUntil=0;
+let marks=0,chain=0,lastHit=-Infinity,shots=0;
 let movePointer=null,lookPointer=null,lastX=0,lastY=0,stickX=0,stickY=0;
 const keys=new Set(),enemies=[],effects=[];
 const forward=new THREE.Vector3(),delta=new THREE.Vector3(),ray=new THREE.Ray();
@@ -27,6 +28,7 @@ function message(text,duration=3){
  el('brief').textContent=text;el('brief').hidden=false;messageUntil=time+duration;
 }
 function updateHud(){
+ el('marks').textContent=String(marks);
  el('remaining').textContent=String(waves[wave]-spawned+enemies.length);
  el('shield').textContent=String(shield);el('bar').style.width=shield+'%';
  el('wave').textContent=(wave+1)+' / '+waves.length;el('score').textContent=String(cleared);
@@ -47,6 +49,7 @@ function begin(){
  for(const enemy of enemies)scene.remove(enemy.root);
  enemies.length=0;for(const effect of effects)releaseEffect(effect);effects.length=0;
  time=0;shotAt=-1;damageAt=-4;flashUntil=0;wave=0;spawned=0;nextSpawn=0;advanceAt=0;cleared=0;shield=100;
+ marks=chain=shots=0;lastHit=-Infinity;recoil=0;
  yaw=pitch=0;camera.position.set(0,1.55,2);camera.rotation.set(0,0,0,'YXZ');
  phase='playing';clearInput();el('overlay').hidden=true;el('pause').disabled=false;updateHud();
  message(coarse?'Move with the pad. Swipe to look. Tap Pulse to fire.':'Clear three waves of spore zombies.');
@@ -63,10 +66,12 @@ function spawn(){
  const angle=spawned===0&&wave===0?0:((spawned*3+wave*2)%8)*Math.PI/4;
  const root=model.clone(true);root.position.set(Math.sin(angle)*10.7,0,-Math.cos(angle)*10.7);
  root.rotation.y=Math.atan2(camera.position.x-root.position.x,camera.position.z-root.position.z);
+ const runner=wave>0&&spawned%3===1;
+ if(runner)root.scale.set(.82,.82,.82);
  scene.add(root);
  const joint=s=>root.getObjectByName('Spore'+s);
  enemies.push({root,body:joint('Body'),head:joint('Head'),arms:[joint('ArmL'),joint('ArmR')],legs:[joint('LegL'),joint('LegR')],
-  step:spawned*1.7,speed:.64+.13*wave+.07*(spawned%3)});
+  step:spawned*1.7,speed:(.64+.13*wave+.07*(spawned%3))*(runner?1.85:1)});
  spawned++;nextSpawn=time+Math.max(.9,2.15-wave*.37);
 }
 function releaseEffect(effect){
@@ -88,11 +93,11 @@ function visualPulse(end,hit){
 }
 function fire(){
  if(phase!=='playing'||time-shotAt<.19)return;
- shotAt=time;recoil=.055;
+ shotAt=time;recoil=.055;shots++;
  ray.set(camera.position,camera.getWorldDirection(forward));let closest=36,which=-1;
  for(let i=0;i<enemies.length;i++){
   for(const [height,radius] of [[.92,.54],[1.58,.43]]){
-   aimSphere.center.copy(enemies[i].root.position);aimSphere.center.y=height;aimSphere.radius=radius;
+   aimSphere.center.copy(enemies[i].root.position);aimSphere.center.y=height*enemies[i].root.scale.y;aimSphere.radius=radius*enemies[i].root.scale.x;
    if(ray.intersectSphere(aimSphere,hitPoint)){
     const distance=hitPoint.distanceTo(camera.position);
     if(distance<closest){closest=distance;which=i;}
@@ -101,10 +106,17 @@ function fire(){
  }
  const target=ray.at(closest,new THREE.Vector3());
  if(which>=0){
-  const [enemy]=enemies.splice(which,1);scene.remove(enemy.root);cleared++;updateHud();
+  const [enemy]=enemies.splice(which,1);scene.remove(enemy.root);cleared++;
+  chain=time-lastHit<=4?Math.min(4,chain+1):1;lastHit=time;
+  const earned=100*chain;marks+=earned;updateHud();
+  message('+'+earned+(chain>1?' · '+chain+'× streak':''),.85);
   flashUntil=time+.17;el('reticle').classList.add('hit');
- }
+ }else{chain=0;}
  visualPulse(target,which>=0);
+}
+function resultLine(){
+ const accuracy=shots?Math.round(100*cleared/shots):0;
+ return marks+' points · '+accuracy+'% accuracy · '+cleared+' cleared';
 }
 function look(dx,dy){
  yaw-=dx;pitch=THREE.MathUtils.clamp(pitch-dy,-1.20,1.20);camera.rotation.set(pitch,yaw,0,'YXZ');
@@ -137,13 +149,13 @@ function update(dt){
   enemy.legs.forEach((leg,i)=>leg.rotation.x=gait*(i?-.32:.32));
   if(distance<1.16&&time-damageAt>1.05){
    shield=Math.max(0,shield-20);damageAt=time;updateHud();message('Shield hit',.7);
-   if(shield===0){panel('lost','Shield depleted',cleared+' zombies cleared.','Play again');return;}
+   if(shield===0){panel('lost','Shield depleted',resultLine(),'Play again');return;}
   }
  }
  if(spawned===waves[wave]&&!enemies.length){
-  if(wave===waves.length-1){panel('won','Basin cleared','All three waves cleared.','Play again');return;}
-  if(!advanceAt){advanceAt=time+1.8;message('Wave cleared',1.65);}
-  else if(time>=advanceAt){wave++;spawned=0;nextSpawn=time;advanceAt=0;updateHud();message('Wave '+(wave+1),2);}
+  if(wave===waves.length-1){panel('won','Basin cleared',resultLine(),'Play again');return;}
+  if(!advanceAt){advanceAt=time+1.8;shield=Math.min(100,shield+20);updateHud();message('Wave cleared · Shield recharged',1.65);}
+  else if(time>=advanceAt){wave++;spawned=0;nextSpawn=time;advanceAt=0;updateHud();message('Wave '+(wave+1)+' · Watch for small, fast runners',2);}
  }
  for(let i=effects.length-1;i>=0;i--){
   const e=effects[i],t=(time-e.start)/e.life;

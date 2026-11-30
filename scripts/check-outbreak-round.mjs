@@ -34,6 +34,7 @@ for(const destination of destinations){
  assert(game.running&&walker.active,destination.name);
  const chime=elements.get('outbreak-chime');
  assert(!chime.disabled&&!chime.hidden);
+ assert.equal(elements.get('outbreak-points').textContent,'0 pts');
  chime.dispatchEvent(new Event('click'));assert(chime.disabled);
  const crowd=scene.getObjectByProperty('isInstancedMesh',true);
  const poses=crowd.instanceMatrix.array.slice();
@@ -49,6 +50,7 @@ for(const destination of destinations){
   const origin=camera.position.clone(),steps=Math.ceil(Math.hypot(p.x-origin.x,p.z-origin.z)/.1);
   for(let j=1;j<=steps;j++)assert(navigation.valid(origin.x+(p.x-origin.x)*j/steps,origin.z+(p.z-origin.z)*j/steps),'Reachable signal at '+destination.name);
   camera.position.set(p.x,p.y+1.68,p.z);game.update(.016);
+  if(i<3)assert.equal(elements.get('outbreak-points').textContent,(i+1)*100+' pts');
   if(i===0)assert(!chime.disabled,destination.name+' · '+elements.get('outbreak-status').textContent+' · '+elements.get('chime-state').textContent);
   if(i===3){
    assert(game.running,'Entering the beacon starts evacuation');
@@ -62,6 +64,7 @@ for(const destination of destinations){
   }
  }
  assert(!game.running);assert.match(elements.get('outbreak-status').textContent,/Everyone made it/);
+ assert(Number.parseInt(elements.get('outbreak-points').textContent)>=550);
  assert.equal(records.size,1);assert(chime.hidden);
  elements.get('outbreak-again').dispatchEvent(new Event('click'));assert(game.running);
  elements.get('outbreak-exit').dispatchEvent(new Event('click'));

@@ -14,6 +14,17 @@ try{
  const served=desktop.frames().find(frame=>frame.url().includes('/campus/'));
  const carRequested=()=>performance.getEntriesByType('resource').some(r=>r.name.endsWith('/blue-kancil.glb'));
  assert.equal(await served.evaluate(carRequested),false,'Overview defers the parked car');
+ await desktop.keyboard.down('w');
+ try{
+  await explorer.locator('body.walking').waitFor();
+  await served.waitForFunction(()=>Number(document.querySelector('#render-stats').dataset.camera.split(',')[1])<10);
+  const start=await served.evaluate(()=>document.querySelector('#render-stats').dataset.camera.split(',').map(Number));
+  await served.waitForFunction(([x,,z])=>{
+   const current=document.querySelector('#render-stats').dataset.camera.split(',').map(Number);
+   return Math.hypot(current[0]-x,current[2]-z)>.12;
+  },start);
+ }finally{await desktop.keyboard.up('w');}
+ await desktop.keyboard.press('Escape');
  await explorer.locator('#destination').selectOption('cars-view');
  await served.waitForFunction(carRequested);
  await explorer.locator('#destination').selectOption('west-academic',{timeout:120000});
@@ -40,6 +51,7 @@ try{
  await explorer.locator('#arena').click({position:{x:480,y:320}});
  await desktop.waitForFunction(()=>document.querySelector('iframe')?.contentDocument?.querySelector('#score')?.textContent==='1');
  assert.equal(await explorer.locator('#remaining').textContent(),'3');
+ assert.equal(await explorer.locator('#marks').textContent(),'100');
  await desktop.keyboard.press('Escape');
  await explorer.getByRole('heading',{name:'Paused'}).waitFor();
  await explorer.locator('#resume').click();

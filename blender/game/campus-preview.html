@@ -36,7 +36,7 @@
 <p><a href="./library-study.html">Explore the library reading room · interior study</a></p>
 <p><a href="./gym-study.html">Explore the gym · unplaced equipment study</a></p>
 <p><a href="./locker-study.html">Explore the locker corridor · unplaced study</a></p>
-<p id="full-help">Drag to orbit, scroll or pinch to zoom. When walking: WASD or arrows move, Q / E turn, R / F look up / down. Press N for campus notes, Enter to interact and Escape to leave walking. On touch screens, use the left movement pad and drag the scene to look.</p>
+<p id="full-help">Drag to orbit, scroll or pinch to zoom. Press W, A, S or D to start walking. WASD or arrows move, Q / E turn, R / F look up / down. Press N for campus notes, Enter to interact and Escape to leave walking. On touch screens, use the left movement pad and drag the scene to look.</p>
 <details><summary>Model sources &amp; accuracy</summary><p>Footprints: OpenStreetMap. Heights, rooms, roofs and planting are approximate. The street outside the gates is a photo-informed approximation, not mapped road data. The Form 6 walkway is a photo-informed study fitted to the existing approximate corridor. The comprehensive building is an approximate exterior study based on 2022 photos and aerial placement; its interior is not open. Academic and Form 6 roof/window details are photo-informed studies, including historical photographs. Ground floor only. The amphitheatre is a historical photo study; its courtyard placement is interpretive. Bell-garden paths, hedges and the memorial relief use photos uploaded in 2025; capture dates are unverified. Dimensions and the memorial position behind the foyer mirror are approximate.</p>
 <p><a href="https://commons.wikimedia.org/wiki/File:CLHS_Amphitheatre.JPG" target="_blank" rel="noreferrer">Amphitheatre reference · 2006</a> · <a href="https://commons.wikimedia.org/wiki/File:Photo_6246609815967221662_y.jpg" target="_blank" rel="noreferrer">Memorial photo · Foryou42686, CC0</a></p>
 <p>Distant Penang hills use <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>, with global elevation data courtesy of the U.S. Geological Survey.</p></details>
@@ -58,11 +58,11 @@
  <h3>Notes left nearby</h3><p id="notes-read-status" role="status"></p><ul id="note-list"></ul><button id="notes-more" hidden>More notes</button>
 </dialog>
 <section id="outbreak-hud" aria-label="Campus zombie escape" hidden>
- <div><strong>Campus zombie escape</strong><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span></div>
+ <div><strong>Campus zombie escape</strong> <span id="outbreak-points">0 pts</span><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span><a id="outbreak-arcade" href="./zombie-arena.html">Play the Spore Basin FPS ↗</a></div>
  <button id="outbreak-again" hidden>Play again</button><button id="outbreak-exit">Exit game</button>
 </section>
 <button id="outbreak-chime" hidden aria-keyshortcuts="Space">Ring bell <kbd>Space</kbd><small id="chime-state">Freeze spores for 3s</small></button>
-<p id="walk-help">Drag to orbit · Scroll or pinch to zoom</p>
+<p id="walk-help">WASD to walk · Drag to orbit · Scroll to zoom</p>
 <div id="notice" role="status" hidden><span></span><button id="retry-extras" hidden>Retry extras</button></div>
 <footer>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></footer>
 <script type="module" src="./campus-viewer.mjs"></script>

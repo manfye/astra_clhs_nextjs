@@ -73,7 +73,9 @@ function makeSurvivor(){
 // Only nearby figures are submitted to the GPU, in one batch per mesh primitive.
 function makePopulation(model,capacity){
  const root=new THREE.Group(),parts=[];
- model.add(groundShadow());
+ const sporeMark=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,5,3),new THREE.MeshBasicMaterial({color:0xf79aa1,side:THREE.DoubleSide}));
+ sporeMark.name='Spore warning';sporeMark.position.y=2.25;sporeMark.rotation.z=-Math.PI/2;
+ model.add(groundShadow(),sporeMark);
  model.traverse(source=>{
   if(!source.isMesh)return;
   const batch=new THREE.InstancedMesh(source.geometry,source.material,capacity);
@@ -89,6 +91,7 @@ function makePopulation(model,capacity){
    if(Math.hypot(a.x-viewer.x,a.z-viewer.z)>65)continue;
    const gait=Math.sin(time*3.7+a.phase);
    limbs.forEach((limb,i)=>{limb.rotation.x=(i<2?.29:.18)*gait*(i%2?1:-1)-(i<2?0:.42);});
+   sporeMark.rotation.y=Math.atan2(viewer.x-a.x,viewer.z-a.z)-a.angle;
    model.updateMatrixWorld(true);
    pose.position.set(a.x,a.y+Math.abs(gait)*.022,a.z);pose.rotation.y=a.angle;
    pose.scale.setScalar(a.scale);pose.updateMatrix();
@@ -117,6 +120,8 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  const chargeRing=beacon.getObjectByName('Evacuation progress').geometry;
  let snapshot=null,phase='idle',actors=[],rescued=0,time=0,nextHint=0,roundStart;
  let charged=true,frozenUntil=0,gaitTime=0,evacuation=0,nearest=Infinity,bell;
+ let score=0;
+ function award(points){score+=points;$('outbreak-points').textContent=score+' pts';}
  const target=()=>rescued===rescueGoal?beacon:survivor;
  function heading(){camera.getWorldDirection(forward);return Math.atan2(forward.x,forward.z);}
  function placeSignal(){
@@ -146,6 +151,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   bell.ring();showHint();invalidate();
  }
  function finish(won){
+  if(won)award(250+Math.max(0,180-Math.floor(time)));
   phase='finished';walker.stop();controls.enabled=false;
   status.textContent=won?'Everyone made it! Evacuated in '+time.toFixed(1)+'s.':'Caught by the spores. '+rescued+' of '+rescueGoal+' rescued.';
   guide.textContent='';hud.dataset.alert='';chime.hidden=true;
@@ -161,6 +167,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  function begin(){
   const p=roundStart;
   if(!walker.start(p.x,p.z,p.x+p.dx,p.z+p.dz))return;
+  score=0;award(0);
   phase='running';time=0;nextHint=0;rescued=0;again.hidden=true;
   charged=true;frozenUntil=0;gaitTime=0;evacuation=0;nearest=Infinity;chime.hidden=false;beacon.visible=false;
   chargeRing.setDrawRange(0,0);
@@ -228,7 +235,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
     chargeRing.setDrawRange(0,6*Math.floor(fraction*chargeRing.index.count/6));
     if(evacuation>=evacuationSeconds){finish(true);return;}
    }else{
-    rescued++;charged=true;
+    rescued++;charged=true;award(100);
     beacon.visible=rescued===rescueGoal;survivor.visible=!beacon.visible;
     status.textContent=beacon.visible?'All three rescued! Hold the green beacon for 2s.':rescued+' of '+rescueGoal+' rescued. Bell recharged.';
     if(!placeSignal()){exit();return;}

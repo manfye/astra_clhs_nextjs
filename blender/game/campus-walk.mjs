@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import {moveWithCollision} from './campus-navigation.mjs';
 export const movementKeys=new Set(['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','KeyR','KeyF','ShiftLeft','ShiftRight']);
 /** Ground-level controller. Looking never changes the collision plane. */
-export function installCampusWalk({camera,canvas,orbit,navigation,onState=()=>{},invalidate=()=>{}}){
+export function installCampusWalk({camera,canvas,orbit,navigation,requestWalk,onState=()=>{},invalidate=()=>{}}){
  let active=false,settling=false,lookPointer=null,last=[0,0],joystickPointer=null,center=[0,0];
  const keys=new Set(),analog={x:0,y:0},cleanups=[];
  const forward=new THREE.Vector3(),right=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
@@ -14,7 +14,26 @@ export function installCampusWalk({camera,canvas,orbit,navigation,onState=()=>{}
  const clear=()=>{keys.clear();lookPointer=null;resetJoystick();};
  const stop=()=>{if(!active)return;active=false;settling=false;clear();zone.classList.remove('active');orbit.enabled=true;camera.getWorldDirection(forward);orbit.target.copy(camera.position).addScaledVector(forward,12);orbit.update();onState(false);invalidate();};
  const start=(x=7,z=-119,targetX=7,targetZ=-100)=>{if(!navigation.valid(x,z))return false;clear();active=true;settling=false;orbit.enabled=false;camera.position.set(x,navigation.floorAt(x,z)+1.68,z);camera.rotation.reorder('YXZ');camera.lookAt(targetX,camera.position.y,targetZ);zone.classList.add('active');canvas.focus({preventScroll:true});onState(true);invalidate();return true;};
- listen(window,'keydown',event=>{if(!active||event.ctrlKey||event.metaKey||event.altKey)return;if(event.code==='Escape'){stop();return;}if(document.activeElement!==canvas)return;if(movementKeys.has(event.code)){event.preventDefault();keys.add(event.code);invalidate();}});
+ function keydown(event){
+  if(event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
+  if(!active){
+   if(!requestWalk||event.repeat||!['KeyW','KeyA','KeyS','KeyD'].includes(event.code))return;
+   if(event.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),dialog,[popover]'))return;
+   requestWalk();
+  }
+  if(!active)return;
+  if(event.code==='Escape'){stop();return;}
+  if(document.activeElement!==canvas||!movementKeys.has(event.code))return;
+  event.preventDefault();keys.add(event.code);invalidate();
+ }
+ listen(window,'keydown',keydown);
+ // The first key may reach the embedding page before the campus has focus.
+ if(requestWalk&&window.parent!==window&&document.referrer&&new URL(document.referrer).origin===location.origin){
+  listen(window.parent,'keydown',event=>{
+   if(!active&&(event.target===window.parent.document.body||event.target===window.parent.document.documentElement))keydown(event);
+  });
+  listen(window.parent,'keyup',event=>keys.delete(event.code));
+ }
  listen(window,'keyup',event=>keys.delete(event.code));listen(window,'blur',clear);listen(canvas,'blur',clear);listen(document,'visibilitychange',()=>{if(document.hidden)clear();});
  listen(canvas,'pointerdown',event=>{canvas.focus({preventScroll:true});if(!active||lookPointer!==null)return;lookPointer=event.pointerId;last=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);});
  listen(canvas,'pointermove',event=>{if(!active||event.pointerId!==lookPointer)return;camera.rotation.order='YXZ';camera.rotation.y-=(event.clientX-last[0])*.0035;camera.rotation.x=THREE.MathUtils.clamp(camera.rotation.x-(event.clientY-last[1])*.0035,-1.35,1.35);camera.rotation.z=0;last=[event.clientX,event.clientY];invalidate();});
