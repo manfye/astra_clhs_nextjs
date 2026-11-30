@@ -5,11 +5,15 @@ const data=JSON.parse(fs.readFileSync(new URL('../blender/game/campus/navigation
 const hall=JSON.parse(fs.readFileSync(new URL('../blender/game/dewan-collision.json',import.meta.url)));
 const {valid,floorAt}=createCampusNavigation(data,hall);
 function route(points){let current={x:points[0][0],z:points[0][1]};assert(valid(current.x,current.z),'valid route start');for(const [x,z] of points.slice(1)){current=moveWithCollision(current,x-current.x,z-current.z,valid);assert(Math.hypot(current.x-x,current.z-z)<.02,`route blocked: wanted ${x},${z}; reached ${current.x},${current.z}`);}return current;}
-// Walk the reconstructed office aisle, rear threshold and courtyard into the hall and back.
-const officeRoute=[[31,-104.6],[31,-100],[30.78,-99],[30.78,-91],[30.78,-88],[16.5,-88]];
+// The courtyard door faces the grass, behind the front edge of the left recess.
+const officeRoute=[[31,-104.6],[31,-101.35],[23.91,-101.35],[23.91,-95],[23.91,-88],[16.5,-88]];
 route(officeRoute);route(officeRoute.toReversed());
-assert(!valid(29.6,-92.7)&&!valid(19,-89.1),'adjacent masonry still blocks walking');
-assert.equal(floorAt(30.78,-92.7),.5);
+assert(!valid(30.78,-92.7),'old rear doorway is solid');
+assert(!valid(23.0,-100.33)&&!valid(26.15,-100.33),'solid wall beside the recessed door');
+assert(!valid(22.55,-101.4)&&!valid(24.9,-102.3),'entry side and back walls are solid');
+assert(!valid(26.9,-99.9)&&!valid(19,-89.1),'office side wall and adjacent hall masonry are solid');
+assert.equal(floorAt(23.91,-101.35),.50);
+assert.equal(floorAt(23.91,-92.5),.40);
 for(const side of [-1,1]){
  const path=[[7,-119],[7,-102],[7+side*3.75,-102],[7+side*3.75,-93],[7,-91]];
  route(path);route(path.toReversed());

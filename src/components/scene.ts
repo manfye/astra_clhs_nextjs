@@ -1,4 +1,4 @@
-import {openDisciplineConnections,disciplineThreshold} from '../../blender/game/campus-discipline-room.mjs';
+import {openDisciplineConnections,disciplineThreshold,officeObstacles} from '../../blender/game/campus-discipline-room.mjs';
 import {MirrorDwell} from './mirror-dwell';
 import {FRONT_BUILDING_ID,frontageMassing} from './site-layout';
 import {nearBell} from './bell-proximity';
@@ -57,7 +57,7 @@ export function createScene(host:HTMLDivElement,onSelect:(id:string,walkingStart
  const campusHall=makeDewan();batchStatic(campusHall.root,[campusHall.root.getObjectByName('Dewan foyer mirror')!]);campusHall.root.position.set(7,.4,-78);campusHall.root.rotation.y=Math.PI;campusHall.root.visible=true;group.add(campusHall.root);
  const rooms={classroom:makeInterior('classroom'),hall:makeDewan()};scene.add(rooms.classroom.root,rooms.hall.root);
  let room:InteriorModel|null=null,walking=false,campusWalking=false;const input=new MovementInput();
- const detail=makeWalkableCampus();group.add(detail.root);const gate=makeFrontGate();gate.position.set(-48,.4,-215);gate.rotation.y=Math.PI;group.add(gate,makeFrontBoundary());const landmarks=makeLandmarks();group.add(landmarks.root);const sixth=makeFormSix();group.add(sixth);const groundObstacles:Rect[]=[...form6Obstacles,...detail.obstacles,...landmarkObstacles,{x:-30,z:-70,w:5,d:5}];
+ const detail=makeWalkableCampus();group.add(detail.root);const gate=makeFrontGate();gate.position.set(-48,.4,-215);gate.rotation.y=Math.PI;group.add(gate,makeFrontBoundary());const landmarks=makeLandmarks();group.add(landmarks.root);const sixth=makeFormSix();group.add(sixth);const groundObstacles:Rect[]=[...officeObstacles,...form6Obstacles,...detail.obstacles,...landmarkObstacles,{x:-30,z:-70,w:5,d:5}];
  const solidFootprints=data.features.filter(f=>f.building&&f.id!==COURT_ID&&!wingSpecs.some(w=>w.id===f.id)).map(f=>f.id===FRONT_BUILDING_ID?{...f,points:f.points.map(([x,z])=>[x,Math.max(z,-92.3)])}:f);
  const bell=makeBell();bell.position.set(-30,.3,-70);group.add(bell);const bellAction=bellInteraction(bell.getObjectByName('Bell swing pivot')!,onBell);
  function box(w:number,h:number,d:number,x:number,y:number,z:number,c:string,parent:THREE.Object3D=group){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat(c));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}

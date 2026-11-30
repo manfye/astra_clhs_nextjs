@@ -1,4 +1,4 @@
-import {disciplineThreshold} from './campus-discipline-room.mjs';
+import {disciplineThreshold,officeObstacles,onOfficeEntryFloor} from './campus-discipline-room.mjs';
 import {inBellPassage,bellPassage} from './campus-bell-passage-layout.mjs';
 import {comprehensiveStudy,inReplacementArea,isReplacedSolid,heritageObstacles,heritageFloorAt} from '../../data/comprehensive-building-study.mjs';
 import {moveWithCollision} from './campus/navigation.mjs';
@@ -10,7 +10,7 @@ import {walkwayObstacles,walkwayFloorAt} from '../../data/form6-walkway-study.mj
 import {inCampusHall,campusHallPosition} from './campus/dewan-layout.mjs';
 export {moveWithCollision};
 export function createCampusNavigation(data,hall){
- const outside=indexedGroundValidator(data.boundary,[...data.solids.filter(p=>!isReplacedSolid(p)),comprehensiveStudy.outline],[...data.obstacles.filter(p=>!inReplacementArea(p.x,p.z)),...heritageObstacles,...frontagePoles,...courtyardObstacles,...entranceTreeObstacles,...walkwayObstacles]);
+ const outside=indexedGroundValidator(data.boundary,[...data.solids.filter(p=>!isReplacedSolid(p)),comprehensiveStudy.outline],[...data.obstacles.filter(p=>!inReplacementArea(p.x,p.z)),...officeObstacles,...heritageObstacles,...frontagePoles,...courtyardObstacles,...entranceTreeObstacles,...walkwayObstacles]);
  const hallBoxes=hall.boxes.filter(b=>b.max[1]>.45&&b.min[1]<2.05);
  const valid=(x,z)=>{
   if(disciplineThreshold(x,z,.22)||inBellPassage(x,z,.22))return true;
@@ -22,6 +22,7 @@ export function createCampusNavigation(data,hall){
  };
  const floorAt=(x,z)=>{
   const passage=disciplineThreshold(x,z);if(passage)return passage.floor;
+  if(onOfficeEntryFloor(x,z))return .50;
   if(inBellPassage(x,z))return bellPassage.floor;
   if(inCampusHall(x,z)){for(const floor of hall.floors)if(x>=floor.min[0]&&x<=floor.max[0]&&z>=floor.min[2]&&z<=floor.max[2])return floor.max[1];return .4;}
   if(x>-49&&x<63&&z>-202&&z<-127)return .48;
