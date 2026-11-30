@@ -1,8 +1,9 @@
 import * as THREE from 'three';
+import {pickNoteWall} from './campus-wall-picking.mjs';
 import {installPaperSlips} from './campus-paper-slips.mjs';
 import {nearestDestination,noteLandmarks} from './campus-destinations.mjs';
 
-export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,loadModel,invalidate}){
+export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,floorAt,loadModel,invalidate}){
  const byId=id=>document.getElementById(id);
  const dialog=byId('notes-dialog'),form=byId('note-form'),status=byId('note-status');
  const list=byId('note-list'),more=byId('notes-more'),submit=byId('note-submit');
@@ -35,12 +36,12 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,l
    marker=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthWrite:false}));marker.scale.set(.44,.44,1);
    marker.name='Selected guest note';scene.add(marker);
   }
-  marker.position.set(note.x,note.y+.95,note.z);marker.visible=true;
+  marker.position.set(note.x,note.y+(note.wall ? .30 : .95),note.z);marker.visible=true;
   selectedNote=note;pin.removeAttribute('hidden');caption.hidden=false;
   pin.setAttribute('transform',`translate(${note.x} ${note.z})`);
   dialog.close('spot');invalidate();
  }
- let location,pendingId,cursor,loadRequest,saving=false,remaining=null,opening=0;
+ let wall,location,pendingId,cursor,loadRequest,saving=false,remaining=null,opening=0;
  const drafts=new Map();
  const quota=byId('notes-quota'),retry=byId('notes-retry'),title=byId('notes-title');
  function showAllowance(){
@@ -95,6 +96,7 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,l
    if(spot.area.id===area.id&&distance<nearest){nearest=distance;location=spot;}
   }
   const draft=drafts.get(location);
+  wall=draft?.wall;showSurface();
   byId('note-spot').textContent='Near '+location.area.name;
   pendingId=draft?.id??crypto.randomUUID();cursor=null;list.replaceChildren();form.reset();
   if(draft){
@@ -118,6 +120,33 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,l
    quota.textContent='Could not check your note allowance.';retry.hidden=false;
   }
  }
+ const wallButton=byId('note-choose-wall'),floorButton=byId('note-use-floor'),picker=byId('wall-picker');
+ function showSurface(){
+  byId('note-surface').textContent=wall?'On the selected wall':'On the floor here';
+  wallButton.textContent=wall?'Change wall spot':'Choose wall spot';
+  floorButton.hidden=!wall;
+ }
+ function endPick(){
+  dialog.classList.remove('choosing-wall');picker.hidden=true;
+  dialog.setAttribute('aria-labelledby','notes-title');wallButton.focus();
+ }
+ on(wallButton,'click',()=>{
+  byId('wall-pick-hint').textContent=matchMedia('(pointer: coarse)').matches
+   ?'Tap the wall where you want your note.'
+   :'Click a wall spot, or press Enter to choose the centre.';
+  dialog.setAttribute('aria-labelledby','wall-pick-hint');
+  picker.hidden=false;dialog.classList.add('choosing-wall');byId('wall-surface').focus();
+ });
+ on(byId('wall-cancel'),'click',endPick);
+ on(byId('wall-surface'),'click',event=>{
+  const rect=canvas.getBoundingClientRect();
+  const x=event.detail?event.clientX:rect.left+rect.width/2;
+  const y=event.detail?event.clientY:rect.top+rect.height/2;
+  const hit=pickNoteWall({scene,camera,canvas,valid,location,floor:floorAt(location.x,location.z)},x,y);
+  if(!hit){byId('wall-pick-hint').textContent='Choose a clear patch of wall within three metres. You can close the note to walk closer.';return;}
+  wall=hit;showSurface();saveDraft();endPick();
+ });
+ on(floorButton,'click',()=>{wall=undefined;showSurface();saveDraft();wallButton.focus();});
  on(byId('notes-open'),'click',()=>openNotes(false));
  on(retry,'click',refreshAllowance);
  function shortcut(event){
@@ -131,7 +160,7 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,l
  // The first key can land in the Next.js shell before the iframe receives focus.
  if(window.parent!==window&&document.referrer&&new URL(document.referrer).origin===window.location.origin)on(window.parent,'keydown',shortcut);
  on(more,'click',read);
- on(dialog,'cancel',event=>{if(saving)event.preventDefault();});
+ on(dialog,'cancel',event=>{if(!picker.hidden){event.preventDefault();endPick();}else if(saving)event.preventDefault();});
  on(byId('notes-close'),'click',()=>dialog.close());
  on(dialog,'close',()=>{
   loadRequest?.abort();
@@ -141,26 +170,27 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,l
   }else canvas.focus({preventScroll:true});
  });
  on(window,'keydown',event=>{
-  if(dialog.open&&event.code==='Escape'){event.stopImmediatePropagation();event.preventDefault();if(!saving)dialog.close();}
+  if(dialog.open&&event.code==='Escape'){event.stopImmediatePropagation();event.preventDefault();if(!picker.hidden)endPick();else if(!saving)dialog.close();}
  },true);
- on(form,'input',()=>{
+ function saveDraft(){
   pendingId=crypto.randomUUID();
   const {message,signature,batch}=form.elements;
-  if(message.value||signature.value||batch.value){
-   drafts.set(location,{id:pendingId,text:message.value,name:signature.value,year:batch.value});
+  if(wall||message.value||signature.value||batch.value){
+   drafts.set(location,{id:pendingId,text:message.value,name:signature.value,year:batch.value,wall});
   }else drafts.delete(location);
- });
+ }
+ on(form,'input',saveDraft);
  on(form,'submit',async event=>{
   event.preventDefault();if(saving||remaining===null||remaining===0)return;
   if(!form.elements.message.value.trim()){status.textContent='Write a note first.';form.elements.message.focus();return;}
-  const payload={id:pendingId,text:form.elements.message.value.trim(),name:form.elements.signature.value.trim(),year:form.elements.batch.value,x:location.x,z:location.z};
+  const payload={id:pendingId,text:form.elements.message.value.trim(),name:form.elements.signature.value.trim(),year:form.elements.batch.value,x:location.x,z:location.z,wall};
   saving=true;list.inert=true;byId('notes-fields').disabled=true;submit.disabled=true;byId('notes-close').disabled=true;status.textContent='Pinning your note…';
   try{
    const response=await fetch('/api/campus-notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:events.signal});
    const result=await response.json();if(Number.isInteger(result.remaining))remaining=result.remaining;
    if(!response.ok)throw Error(result.error||'Please try again.');
    slips.remember(result.note);
-   append(result.note,true);byId('notes-read-status').textContent='';drafts.delete(location);form.reset();pendingId=crypto.randomUUID();
+   append(result.note,true);byId('notes-read-status').textContent='';drafts.delete(location);form.reset();wall=undefined;showSurface();pendingId=crypto.randomUUID();
    status.textContent='Pinned here for other visitors.';
   }catch(error){if(!events.signal.aborted)status.textContent=error.message+' Your draft is still here.';}
   finally{saving=false;list.inert=false;showAllowance();byId('notes-close').disabled=false;}

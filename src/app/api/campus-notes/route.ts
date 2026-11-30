@@ -1,6 +1,7 @@
 import {publish, readPostedNote, readSession, sessionStatus} from './session';
 import {list} from '@vercel/blob';
 import {destinations, nearestDestination, noteLandmarks} from '../../../../blender/game/campus-destinations.mjs';
+import {withinWallReach} from '../../../../blender/game/note-wall-anchor.mjs';
 import {createCampusNavigation} from '../../../../blender/game/campus-navigation.mjs';
 import layout from '../../../../blender/game/campus/navigation.json';
 import hall from '../../../../blender/game/dewan-collision.json';
@@ -57,16 +58,19 @@ export async function POST(request: Request) {
     }
     input = JSON.parse(Buffer.concat(parts).toString('utf8'));
   } catch { return error('Invalid note.', 400); }
-  const {id, text, name = '', year = '', x, z} = input ?? {};
+  const {id, text, name = '', year = '', x, z, wall} = input ?? {};
   if (typeof id !== 'string' || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id) ||
       typeof text !== 'string' || !text.trim() || text.length > 300 ||
       typeof name !== 'string' || name.length > 48 ||
       typeof year !== 'string' || (year && !/^\d{4}$/.test(year)) ||
       !Number.isFinite(x) || !Number.isFinite(z) || !navigation.valid(x,z)) return error('Check the note, batch year and campus spot.', 400);
   if (!configured()) return unavailable();
-  const area = nearestDestination(x,z,noteLandmarks);
+  const floor = navigation.floorAt(x,z);
+  if (wall !== undefined && !withinWallReach(wall,x,floor,z)) return error('Choose a wall spot within reach.', 400);
+  const anchor = wall ? {x:wall.x, y:wall.y, z:wall.z, wall:{nx:wall.nx, nz:wall.nz}} : {x,y:floor,z};
+  const area = nearestDestination(anchor.x,anchor.z,noteLandmarks);
   const note = {id, text: text.trim(), name: name.trim(), year, date: new Date().toISOString(),
-    area: area.id, spot: area.name, x, y: navigation.floorAt(x,z), z};
+    area: area.id, spot: area.name, ...anchor};
   const key = readSession(request);
   if (!key) return error('Reopen campus notes to start your guest session.', 428);
   try { return await publish(key,note); } catch { return unavailable(); }

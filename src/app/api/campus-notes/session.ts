@@ -10,7 +10,7 @@ const signature=(id:string)=>createHmac('sha256',token()).update('campus-notes-s
 const sessionKey=(id:string)=>createHash('sha256').update(id).digest('hex');
 const slotPath=(key:string,slot:number)=>`guest-notes/v2/${key}/${slot}.json`;
 
-type Note={id:string,area:string,spot:string,date:string,text:string,name:string,year:string,x:number,y:number,z:number};
+type Note={id:string,area:string,spot:string,date:string,text:string,name:string,year:string,x:number,y:number,z:number,wall?:{nx:number,nz:number}};
 
 export function readSession(request:Request){
   const value=request.headers.get('cookie')?.split(';').map(v=>v.trim()).find(v=>v.startsWith(cookieName+'='))?.slice(cookieName.length+1);
@@ -45,7 +45,8 @@ export async function publish(key:string,note:Note){
     }));
     const duplicate=saved.find(n=>n.id===note.id);
     if(duplicate){
-      const same=duplicate.text===note.text&&duplicate.name===note.name&&duplicate.year===note.year&&duplicate.x===note.x&&duplicate.z===note.z;
+      const same=duplicate.text===note.text&&duplicate.name===note.name&&duplicate.year===note.year&&duplicate.x===note.x&&duplicate.z===note.z&&
+        duplicate.wall?.nx===note.wall?.nx&&duplicate.wall?.nz===note.wall?.nz&&(!note.wall||duplicate.y===note.y);
       return same?Response.json({note:duplicate,remaining:limit-slots.length}):Response.json({error:'This note has already been pinned.'},{status:409});
     }
     if(slots.length>=limit)return Response.json({remaining:0,error:'You’ve pinned all 3 notes for this session.'},{status:429});

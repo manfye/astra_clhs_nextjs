@@ -136,3 +136,16 @@ body.outbreak>canvas{filter:saturate(.76) brightness(.9)}
 .slip-pages:has(button:not([hidden])){margin-top:16px;border-top:1px dashed #b6ab90;padding-top:8px}
 #slip-targets:not(.paper-loaded) .slip-target:not(.at-feet)::after{content:"";display:block;width:22px;height:13px;margin:auto;background:linear-gradient(32deg,#e4cfab 49%,#fff4d3 50%);border:1px solid #8f795d;transform:rotate(-8deg)}
 @media(prefers-reduced-motion:no-preference){#slip-reader[open]{animation:paper-unfold .18s ease-out;transform-origin:center 70%}@keyframes paper-unfold{from{opacity:.4;transform:perspective(520px) rotateX(-16deg) scale(.98)}to{opacity:1;transform:none}}}
+
+.note-placement{display:flex;align-items:center;gap:4px 10px;flex-wrap:wrap;margin-top:12px}
+.note-placement button{background:transparent;border-color:#b6b6a5}
+#note-surface{color:#46594e}
+#notes-dialog.choosing-wall{inset:0;width:100%;max-width:none;height:100%;max-height:none;margin:0;padding:0;background:transparent;border:0;border-radius:0;box-shadow:none}
+#notes-dialog.choosing-wall::backdrop{background:transparent}
+#notes-dialog.choosing-wall > :not(#wall-picker){display:none}
+#wall-surface{position:absolute;inset:0;width:100%;height:100%;background:transparent;border:0;cursor:crosshair}
+#wall-surface::after{content:"";position:absolute;top:50%;left:50%;width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid white;box-shadow:0 0 0 1px #274539;border-radius:50%;pointer-events:none}
+.wall-pick-toolbar{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100% - 20px);padding:6px 8px 6px 14px;background:var(--paper);color:var(--ink);display:flex;align-items:center;gap:10px;border-radius:6px;box-shadow:0 2px 9px #192a2440}
+.wall-pick-toolbar p{margin:0}
+#wall-cancel{flex-shrink:0}
+body:has(.choosing-wall) :is(.campus-interact,.game-joystick-zone,.visit,.explore,.tools,#walk-help,#slip-targets){visibility:hidden}

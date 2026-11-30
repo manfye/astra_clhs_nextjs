@@ -95,7 +95,9 @@ export function installPaperSlips({scene,camera,canvas,valid,loadModel,invalidat
   function add(note){
    if(seen.has(note.id)||Math.hypot(note.x-camera.position.x,note.z-camera.position.z)>reach+.4)return;
    seen.add(note.id);
-   const key=[note.x,note.y,note.z].map(v=>v.toFixed(2)).join(',');
+   const coords=[note.x,note.y,note.z];
+   if(note.wall)coords.push(note.wall.nx,note.wall.nz);
+   const key=coords.map(v=>v.toFixed(2)).join(',');
    if(!groups.has(key))groups.set(key,[]);
    groups.get(key).push(note);
   }
@@ -109,8 +111,15 @@ export function installPaperSlips({scene,camera,canvas,valid,loadModel,invalidat
    if(!view){
     const note=notes[0],mesh=new THREE.Group();
     if(source)mesh.add(source.clone(true));
-    mesh.position.set(note.x,note.y+.035,note.z);
-    mesh.rotation.y=(parseInt(note.id.slice(0,4),16)||0)*.017;
+    mesh.position.set(note.x,note.y,note.z);
+    if(note.wall){
+     const {nx,nz}=note.wall;
+     mesh.position.x+=.012*nx;mesh.position.z+=.012*nz;
+     mesh.rotation.set(Math.PI/2,Math.atan2(nx,nz),0,'YXZ');
+    }else{
+     mesh.position.y+=.035;
+     mesh.rotation.y=(parseInt(note.id.slice(0,4),16)||0)*.017;
+    }
     const button=document.createElement('button');button.type='button';button.className='slip-target';
     button.textContent='Unfold note';button.hidden=true;
     view={mesh,button,notes};
@@ -119,15 +128,18 @@ export function installPaperSlips({scene,camera,canvas,valid,loadModel,invalidat
     layer.append(button);group.add(mesh);views.set(key,view);
    }
    view.notes=notes;
-   view.reachable=canReach(view.mesh.position,Math.hypot(view.mesh.position.x-camera.position.x,view.mesh.position.z-camera.position.z));
+   const point=view.mesh.position,wall=notes[0].wall;
+   // The walk collider has a body radius. End the sightline on the readable side of a wall.
+   const x=point.x+(wall?.nx??0)*.40,z=point.z+(wall?.nz??0)*.40;
+   view.reachable=canReach(x,z);
   }
   if(views.size)void prepareModel();
  }
- function canReach(p,distance){
-  const steps=Math.ceil(distance/.18);
+ function canReach(x,z){
+  const steps=Math.ceil(Math.hypot(x-camera.position.x,z-camera.position.z)/.18);
   for(let i=1;i<steps;i++){
    const t=i/steps;
-   if(!valid(camera.position.x+(p.x-camera.position.x)*t,camera.position.z+(p.z-camera.position.z)*t))return false;
+   if(!valid(camera.position.x+(x-camera.position.x)*t,camera.position.z+(z-camera.position.z)*t))return false;
   }
   return true;
  }
@@ -144,12 +156,14 @@ export function installPaperSlips({scene,camera,canvas,valid,loadModel,invalidat
   let atFeet=null,nearest=1.65;
   for(const view of views.values()){
    const {mesh,button}=view,distance=Math.hypot(mesh.position.x-p.x,mesh.position.z-p.z);
-   anchor.copy(mesh.position);anchor.y+=.05;anchor.project(camera);
-   view.onScreen=view.reachable&&distance<=reach&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1&&Math.abs(anchor.z)<1;
+   const wall=view.notes[0].wall;
+   view.frontFacing=!wall||(p.x-mesh.position.x)*wall.nx+(p.z-mesh.position.z)*wall.nz>0;
+   anchor.copy(mesh.position);if(!wall)anchor.y+=.05;anchor.project(camera);
+   view.onScreen=view.frontFacing&&view.reachable&&distance<=reach&&Math.abs(anchor.x)<1&&Math.abs(anchor.y)<1&&Math.abs(anchor.z)<1;
    if(view.onScreen){
     button.style.left=(50+anchor.x*50)+'%';button.style.top=(50-anchor.y*50)+'%';
     button.style.zIndex=String(Math.round((reach-distance)*10));
-   }else if(view.reachable&&distance<nearest){atFeet=view;nearest=distance;}
+   }else if(!wall&&view.reachable&&distance<nearest){atFeet=view;nearest=distance;}
   }
   for(const view of views.values()){
    view.button.classList.toggle('at-feet',view===atFeet);
@@ -174,7 +188,7 @@ export function installPaperSlips({scene,camera,canvas,valid,loadModel,invalidat
   for(const hit of ray.intersectObjects(group.children,true)){
    let parent=hit.object;while(parent&&parent.parent!==group)parent=parent.parent;
    const view=views.get(parent?.userData.spot);
-   if(view?.reachable){unfold(view.notes);return;}
+   if(view?.frontFacing&&view.reachable){unfold(view.notes);return;}
   }
  },{signal});
  return {update,remember,dispose(){

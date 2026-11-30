@@ -456,7 +456,7 @@ try{
     walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);
    }else startDestinationWalk(d);
   };
-  guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,loadModel:load,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
+  guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,floorAt:navigation.floorAt,loadModel:load,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
   schoolMemories=installSchoolMemories({canvas:renderer.domElement,camera,destinations,valid:navigation.valid});
   cleanup.push(guestNotes.dispose,schoolMemories.dispose);
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);

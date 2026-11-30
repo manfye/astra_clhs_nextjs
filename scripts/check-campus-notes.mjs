@@ -160,6 +160,12 @@ try{
     const response=await fetch('/api/campus-notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...note,id,text})});
     return {status:response.status,body:await response.json()};
    },{id,text,note:JSON.parse(notes()[0].body)});
+   const invalidWall=await page.evaluate(async note=>{
+    const r=await fetch('/api/campus-notes',{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({...note,id:crypto.randomUUID(),wall:{x:note.x+90,y:2,z:note.z,nx:-1,nz:0}})});
+    return r.status;
+   },JSON.parse(notes()[0].body));
+   assert.equal(invalidWall,400,'a wall outside reach does not consume a guest slot');
    const second=crypto.randomUUID();
    assert.equal((await submit(page,second,'Second note')).status,201);
    assert.equal((await submit(other,second,'Second note')).status,200,'Retry does not consume a slot');
@@ -189,6 +195,8 @@ try{
   const paper=page.locator('.paper-loaded .slip-target:not(.at-feet):visible');
   await page.keyboard.down('w');
   try{await paper.waitFor();}finally{await page.keyboard.up('w');}
+  // Look down so the pitch action at the bottom does not cover the folded paper.
+  await page.mouse.move(180,180);await page.mouse.down();await page.mouse.move(180,310);await page.mouse.up();
   if(touch)await paper.tap();else await paper.click();
   assert.equal(await page.locator('#slip-message').textContent(),memories[0]);
   assert.match(await page.locator('#slip-signature').textContent(),/Lin · Batch 2012/);
@@ -201,6 +209,45 @@ try{
   await page.locator('#slip-targets').waitFor({state:'hidden'});
   await page.close();
  }
+ // Pin to the shared classroom partition, then return from a fresh visitor session.
+ const wallText='See you by the classroom wall.';
+ for(const touch of [false,true]){
+  const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1000,height:680},hasTouch:touch,isMobile:touch});
+  await page.goto(base+'/campus/index.html?view=front-classroom');
+  await page.locator('#walk:enabled').click({timeout:120000});
+  const canvas=page.locator('canvas').first(), bounds=await canvas.boundingBox();
+  // Turn toward the side wall using the real walk control.
+  for(const drag of [220,225]){
+   await page.mouse.move(bounds.width*.8,bounds.height*.5);await page.mouse.down();
+   await page.mouse.move(bounds.width*.8-drag,bounds.height*.5);await page.mouse.up();
+  }
+  if(!touch){
+   await page.keyboard.press('n');await page.locator('#note-text').fill(wallText);
+   await page.locator('#note-choose-wall').click();await page.keyboard.press('Escape');
+   assert.equal(await page.locator('#note-text').inputValue(),wallText);
+   await page.locator('#note-choose-wall').click();await page.keyboard.press('Enter');
+   await page.getByText('On the selected wall',{exact:true}).waitFor({timeout:6000});
+   await page.keyboard.press('Escape');await page.keyboard.press('n');
+   await page.getByText('On the selected wall',{exact:true}).waitFor();
+   await page.locator('#note-submit').click();await page.getByText('Pinned here for other visitors.').waitFor();
+   const saved=notes().map(row=>JSON.parse(row.body)).find(note=>note.text===wallText);
+   assert.ok(saved.wall&&Math.abs(Math.hypot(saved.wall.nx,saved.wall.nz)-1)<.002);
+   assert.ok(saved.y>1&&saved.y<3,'note retains its wall height');
+   await page.keyboard.press('Escape');
+  }else{
+   await page.locator('#tools-toggle').tap();await page.locator('#notes-open').tap();
+   await page.locator('#note-choose-wall').tap();
+   await page.touchscreen.tap(bounds.width*.8,bounds.height*.34);
+   await page.getByText('On the selected wall',{exact:true}).waitFor();
+   await page.locator('#note-use-floor').tap();await page.getByText('On the floor here',{exact:true}).waitFor();
+   await page.locator('#notes-close').tap();
+  }
+  const paper=page.locator('.paper-loaded .slip-target:not(.at-feet):visible');
+  if(touch)await paper.tap();else await paper.click();
+  assert.equal(await page.locator('#slip-message').textContent(),wallText);
+  await page.close();
+ }
+ console.log('Wall height, orientation data, draft and floor fallback, touch placement and reading from a new session passed.');
  console.log('Freshly posted and historical folded notes open directly at their saved spots by mouse and touch. Stacked notes, signatures, closing and leaving walk mode passed.');
  console.log('Keyboard and touch notes, draft recovery, map pin and distance, idempotent writes, session limits and independent guest sessions passed.');
 }finally{
