@@ -7,7 +7,7 @@ export function addFrontStreet(root){
  const size=128,pixels=new Uint8Array(size*size*4);let seed=8341;
  for(let i=0;i<size*size;i++){
   seed=(Math.imul(seed,1664525)+1013904223)>>>0;
-  const grain=74+(seed>>>28);pixels.set([grain,grain+1,grain,255],i*4);
+  const grain=seed>>>28;pixels.set([138+grain,121+grain,99+grain,255],i*4);
  }
  const grain=new THREE.DataTexture(pixels,size,size);grain.colorSpace=THREE.SRGBColorSpace;grain.wrapS=grain.wrapT=THREE.RepeatWrapping;grain.repeat.set(112.5,8);grain.generateMipmaps=true;grain.minFilter=THREE.LinearMipmapLinearFilter;grain.magFilter=THREE.LinearFilter;grain.needsUpdate=true;
  const asphalt=new THREE.MeshStandardMaterial({map:grain,roughness:.96});
@@ -28,7 +28,7 @@ export function addFrontStreet(root){
   const geometry=new THREE.BufferGeometry();
   geometry.setAttribute('position',new THREE.Float32BufferAttribute([e.x-e.width/2,.49,-217.8,e.x+e.width/2,.49,-217.8,e.x+e.width/2,street.surfaceY+.006,-225.2,e.x-e.width/2,street.surfaceY+.006,-225.2],3));
   geometry.setIndex([0,1,2,0,2,3]);geometry.computeVertexNormals();
-  const ramp=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#555953',roughness:.96,side:THREE.DoubleSide}));ramp.name='Street / approximate entrance apron';group.add(ramp);
+  const ramp=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({color:'#92816b',roughness:.96,side:THREE.DoubleSide}));ramp.name='Street / approximate entrance apron';group.add(ramp);
  }
  const marks=[];for(const z of [-230.4,-235.7])for(let x=street.minX+4;x<street.maxX-4;x+=9)marks.push([x,street.surfaceY+.004,z]);
  const markings=new THREE.InstancedMesh(new THREE.BoxGeometry(3,.008,.11),paint,marks.length),matrix=new THREE.Matrix4();

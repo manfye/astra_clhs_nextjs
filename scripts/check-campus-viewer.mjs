@@ -38,7 +38,7 @@ assert(!walker.start(10000,10000,0,0),'invalid teleport rejected');key('keydown'
 const scene=new THREE.Scene(),farAsset={scene:new THREE.Group()};farAsset.scene.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
 for(const lod of [0,1]){
  const leaves=createCanopyLeaves(lod),repeat=createCanopyLeaves(lod);
- assert.equal(leaves.index.count/3,lod===0?14400:5760,'bounded leaf geometry');
+ assert.equal(leaves.index.count/3,lod===0?14400:3840,'bounded leaf geometry');
  const positions=leaves.getAttribute('position'),normals=leaves.getAttribute('normal');
  assert.deepEqual(positions.array,repeat.getAttribute('position').array,'stable foliage on reload');
  assert([...positions.array,...normals.array].every(Number.isFinite));
@@ -53,8 +53,16 @@ const matrix=new THREE.Matrix4().toArray();const trees=createVegetation({scene,d
  assert.equal(actual.roughness,m.pbrMetallicRoughness.roughnessFactor);assert.equal(actual.metalness,m.pbrMetallicRoughness.metallicFactor);
  assert.equal(actual.side,m.doubleSided?THREE.DoubleSide:THREE.FrontSide);assert(actual.vertexColors);assert.equal(actual.color.getHex(),0xffffff);
 }
-camera.position.set(0,2,3);assert(trees.update(camera));const uploads=trees.uploads;assert(!trees.update(camera));assert.equal(trees.uploads,uploads);assert(trees.batches.flat().every(b=>b.frustumCulled));camera.position.set(0,2,100);assert(trees.update(camera));trees.dispose();assert.equal(scene.children.length,0);
-let attempts=0,errors=0;const t=optionalTask(async()=>{attempts++;if(attempts===1)throw Error('offline');},()=>errors++);await Promise.all([t.load(),t.load()]);assert.equal(attempts,1);assert.equal(errors,1);assert(t.attempted,'proximity callers can avoid automatic retry loops');assert(!t.done);await t.load();assert(t.done);await t.load();assert.equal(attempts,2,'retry recovers and success is cached');
+camera.position.set(0,2,3);
+assert(trees.update(camera));
+const uploads=trees.uploads;
+assert.equal(uploads,trees.batches.flat().filter(b=>b.visible).length,'only occupied detail batches upload matrices');
+assert(!trees.update(camera));assert.equal(trees.uploads,uploads);
+assert(trees.batches.flat().every(b=>b.frustumCulled&&b.visible===(b.count>0)));
+camera.position.set(0,2,100);assert(trees.update(camera));
+assert(trees.batches[0].every(b=>!b.visible),'old near geometry must leave the render and shadow passes');
+assert.equal(trees.batches.flat().reduce((n,b)=>n+b.count,0),2,'changing cells or detail preserves every placement');
+trees.dispose();assert.equal(scene.children.length,0);
 console.log('PASS: safe destinations, tour IDs, keyboard look/move, focus isolation, blur release, invalid starts, Escape, tree culling and idle uploads, optional-load retry/deduplication.');
 
 const budget=createReflectionBudget(),reflectionMatrix=new THREE.Matrix4().elements;budget.setQuality('low');let passes=0;for(let i=0;i<60;i++)passes+=Number(budget.shouldRender(i*1000/60,reflectionMatrix));assert.equal(passes,30);reflectionMatrix[12]=.01;assert(budget.shouldRender(984,reflectionMatrix),'camera motion refreshes immediately, even within the budget');budget.setQuality('high');assert(budget.shouldRender(985,reflectionMatrix));assert(budget.shouldRender(986,reflectionMatrix),'high quality retains every reflection frame');console.log('PASS: stationary walking sleeps; held/released look and focus restore demand; Low mirror 60 callbacks -> 30 passes; camera changes and High refresh immediately.');

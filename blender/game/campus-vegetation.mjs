@@ -17,11 +17,14 @@ export function createVegetation({scene,data,farAsset,exclude=()=>false}){
   m.setPosition(crown.x,crown.height,-crown.north);matrices.push(m);
  });
  const positions=matrices.map(m=>new THREE.Vector3().setFromMatrixPosition(m));
+ // Compact cells keep distant rows outside the draw and shadow frusta at eye level.
+ const cellWidth=32;
+ const colours=matrices.map((_,i)=>new THREE.Color().setHSL(.24+(i%7)*.007,.12,.79+(i%5)*.035));
  const cells=new Map(),templates=[],batches=[[],[],[]],levels=new Int8Array(matrices.length).fill(-1);
- positions.forEach((p,i)=>{const key=`${Math.floor(p.x/65)},${Math.floor(p.z/65)}`;if(!cells.has(key))cells.set(key,{indices:[],batches:[[],[],[]]});cells.get(key).indices.push(i);});
+ positions.forEach((p,i)=>{const key=`${Math.floor(p.x/cellWidth)},${Math.floor(p.z/cellWidth)}`;if(!cells.has(key))cells.set(key,{indices:[],batches:[[],[],[]]});cells.get(key).indices.push(i);});
  function addTemplate(lod,geometry,material){
   material.transparent=false;templates.push({geometry,material});
-  for(const cell of cells.values()){const batch=new THREE.InstancedMesh(geometry,material,cell.indices.length);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.count=0;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);cell.batches[lod].push(batch);batches[lod].push(batch);}
+  for(const cell of cells.values()){const batch=new THREE.InstancedMesh(geometry,material,cell.indices.length);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.count=0;batch.visible=false;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);cell.batches[lod].push(batch);batches[lod].push(batch);}
  }
  const foliage=new THREE.MeshStandardMaterial({name:'Canopy / vertex-coloured leaves',color:0xffffff,
   map:createLeafSprayMap(),alphaTest:.28,roughness:0.8500000238418579,side:THREE.DoubleSide,vertexColors:true});
@@ -36,10 +39,27 @@ export function createVegetation({scene,data,farAsset,exclude=()=>false}){
  function update(camera,quality='high'){
   let changed=false;
   for(const cell of cells.values()){
-   let dirty=false;
-   for(const i of cell.indices){const raw=chooseCanopyLod(camera.position.distanceTo(positions[i]),levels[i]);const next=quality==='low'?Math.max(1,raw):raw;if(levels[i]!==next){levels[i]=next;dirty=true;}}
-   if(!dirty)continue;changed=true;
-   for(let lod=0;lod<3;lod++){const members=cell.indices.filter(i=>levels[i]===lod);for(const batch of cell.batches[lod]){batch.count=members.length;members.forEach((i,index)=>{batch.setMatrixAt(index,matrices[i]);const color=new THREE.Color().setHSL(.24+(i%7)*.007,.12,.79+(i%5)*.035);batch.setColorAt(index,color);});batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;if(batch.count){batch.computeBoundingSphere();batch.computeBoundingBox();}uploads++;}}
+   let dirtyLevels=0;
+   for(const i of cell.indices){
+    const previous=levels[i],raw=chooseCanopyLod(camera.position.distanceTo(positions[i]),previous);
+    const next=quality==='low'?Math.max(1,raw):raw;
+    if(previous===next)continue;
+    if(previous>=0)dirtyLevels|=1<<previous;
+    dirtyLevels|=1<<next;levels[i]=next;
+   }
+   if(!dirtyLevels)continue;
+   changed=true;
+   for(let lod=0;lod<3;lod++){
+    if(!(dirtyLevels&(1<<lod)))continue;
+    const members=cell.indices.filter(i=>levels[i]===lod);
+    for(const batch of cell.batches[lod]){
+     batch.count=members.length;batch.visible=members.length>0;
+     if(!batch.visible)continue;
+     members.forEach((i,index)=>{batch.setMatrixAt(index,matrices[i]);batch.setColorAt(index,colours[i]);});
+     batch.instanceMatrix.needsUpdate=true;batch.instanceColor.needsUpdate=true;
+     batch.computeBoundingSphere();batch.computeBoundingBox();uploads++;
+    }
+   }
   }return changed;
  }
  return {batches,update,get uploads(){return uploads;},dispose(){for(const list of batches)for(const b of list){scene.remove(b);b.dispose();}for(const t of templates)t.geometry.dispose();for(const m of new Set(templates.map(t=>t.material)))m.dispose();foliage.map.dispose();disposeObject(farAsset.scene);}};

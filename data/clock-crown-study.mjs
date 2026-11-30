@@ -9,3 +9,6 @@ export const clockCrown={
 export const towerWindows={xs:[4.15,9.85],ys:[7,10.8,14],width:1.1,height:2,recessZ:-107.35,frontZ:-107.8};
 // Existing photo-inspired ornament placement; profile and hardware are interpretive.
 export const towerBells={xs:[3.55,10.45],baseY:17.85,z:-108.14};
+
+// Approximate projecting strip carrying the four raised characters in the school photo.
+export const inscriptionPier={x:7,width:2.15,bottom:4.9,top:15.4,frontZ:-107.94,backZ:-107.67};

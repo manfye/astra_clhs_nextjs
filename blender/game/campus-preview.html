@@ -11,14 +11,22 @@
 <noscript><p>This interactive campus needs JavaScript. Map data is from OpenStreetMap; building details are approximate.</p></noscript>
 <header class="brand"><span class="seal" aria-hidden="true">鍾<br>靈</span><span><strong>CHUNG LING</strong><small>HIGH SCHOOL · PENANG</small></span></header>
 <nav class="explore" aria-label="Campus navigation">
-<label class="sr-only" for="destination">Explore a campus destination</label><select id="destination" disabled></select>
+<label class="sr-only" for="destination">Explore a campus destination</label>
+<div class="destination-picker"><select id="destination" disabled></select><span id="destination-caption" aria-hidden="true">Whole campus</span></div>
 <button id="walk" disabled>Walk around</button>
 <button class="arcade-link" id="outbreak-start" aria-label="Campus zombie escape" disabled>Zombie escape</button>
 </nav>
 <div class="tools">
 <button id="tools-toggle" popovertarget="tools-panel">Menu</button>
 <div id="tools-panel" popover>
-<details id="map-panel" name="campus-tools"><summary>Campus map</summary><div class="map-content"><svg id="campus-map" viewBox="-100 -240 230 460" role="img" aria-label="Approximate campus map, north at top"><g id="map-shapes"></g><path id="map-heading" d="M 0 -9 L -5 5 L 0 2 L 5 5 Z"/><text x="100" y="-220">N ↑</text></svg><p id="map-location">Whole campus</p><small>Approximate layout · north up</small></div></details>
+<details id="map-panel" name="campus-tools"><summary>Campus map</summary>
+ <div class="map-content">
+  <svg id="campus-map" role="img" aria-label="Approximate campus map with the current view marked">
+   <g id="map-shapes"></g><g id="map-note-pin" hidden><circle r="17"/></g><g id="map-heading"><path d="M0 -14 L-9 9 L0 5 L9 9 Z"/></g>
+  </svg>
+  <div class="map-caption"><p id="map-location">Whole campus</p><small>Approximate layout · north up</small><p id="map-note-caption" hidden></p><a id="place-photo" target="_blank" rel="noreferrer" hidden></a></div>
+ </div>
+</details>
 <button id="notes-open" class="menu-action" aria-keyshortcuts="N" disabled>Notes at this spot <kbd>N</kbd></button>
 <button id="reset" class="menu-action" disabled>Reset view</button>
 <a id="zombie-fps" class="menu-action" href="./zombie-arena.html" aria-label="Play Zombie FPS · Spore Basin arcade">Play Zombie FPS</a>
@@ -41,8 +49,8 @@
 <section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
 <dialog id="notes-dialog" aria-labelledby="notes-title">
- <header><div><h2 id="notes-title">Campus notes</h2><p id="note-spot"></p></div><button id="notes-close" type="button">Close</button></header>
- <p id="notes-quota" role="status"></p>
+ <header><div><h2 id="notes-title" tabindex="-1">Campus notes</h2><p id="note-spot"></p></div><button id="notes-close" type="button">Close</button></header>
+ <p id="notes-quota" role="status"></p><button id="notes-retry" type="button" hidden>Retry allowance</button>
  <form id="note-form"><fieldset id="notes-fields">
   <label for="note-text">Leave a memory here</label><textarea id="note-text" name="message" maxlength="300" rows="3" required></textarea>
   <div class="note-signature"><label>Name (optional)<input name="signature" maxlength="48" autocomplete="off"></label><label>Batch year (optional)<input name="batch" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="2012"></label></div>

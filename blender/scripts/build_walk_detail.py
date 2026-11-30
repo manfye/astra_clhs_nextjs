@@ -1,4 +1,4 @@
-"""Build a classroom furniture kit and two metric ground finishes for the school."""
+"""Build a classroom furniture kit and metric ground finishes for the school."""
 import math
 import tempfile
 from pathlib import Path
@@ -23,7 +23,7 @@ def material(name, color, roughness, metal=0):
 
 blue = material('Moulded ocean-blue polypropylene', (.022, .215, .34), .43)
 frame = material('Graphite powder-coated tubing', (.075, .083, .083), .44, .3)
-top = material('Grey high-pressure laminate', (.18, .19, .184), .48)
+top = material('Grey high-pressure laminate', (.060, .065, .069), .60)
 edge = material('Charcoal desk edge band', (.065, .068, .061), .6)
 nickel = material('Brushed fixture aluminium', (.45, .48, .47), .34, .75)
 fabric = material('Projection fabric, warm white', (.76, .79, .75), .92)
@@ -193,9 +193,10 @@ def noise(cells):
             + v*((1-u)*coarse[(j+1)%cells,i]+u*coarse[(j+1)%cells,(i+1)%cells]))
 
 def image_node(mat, folder, label, rgb, color, ext='PNG'):
-    image = bpy.data.images.new(label, n, n, alpha=False, is_data=not color)
-    rgb = np.broadcast_to(np.asarray(rgb), (n,n,3))
-    rgba = np.ones((n,n,4), dtype=np.float32)
+    height,width = rgb.shape[:2]
+    image = bpy.data.images.new(label, width, height, alpha=False, is_data=not color)
+    rgb = np.broadcast_to(rgb, (height,width,3))
+    rgba = np.ones((height,width,4), dtype=np.float32)
     rgba[:,:,:3] = np.clip(rgb,0,1)
     image.pixels.foreach_set(rgba.ravel())
     image.file_format = ext
@@ -245,6 +246,39 @@ with tempfile.TemporaryDirectory() as tmp:
         bpy.ops.mesh.primitive_plane_add(size=1,location=(5+index,0,0))
         bpy.context.object.name=label+' sample'
         bpy.context.object.data.materials.append(mat)
+        if label == 'Weathered road aggregate':
+            # Sun-exposed street aggregate in the 2022 gate photo is lighter than the
+            # internal drives. Both finishes share the relief and roughness textures.
+            street = mat.copy()
+            street.name = 'Faded street aggregate'
+            shader = street.node_tree.nodes.get('Principled BSDF')
+            previous = shader.inputs['Base Color'].links[0].from_node
+            street.node_tree.nodes.remove(previous)
+            fade = .95 + .13*(broad-.5) + .26*(granules-.5) + .13*(grit-.5)
+            # The colour field needs less resolution than the shared stone relief.
+            fade = fade.reshape(n//2,2,n//2,2).mean(axis=(1,3))
+            color = fade[:,:,None] * [.58, .52, .42]
+            street.node_tree.links.new(image_node(street,folder,'Faded street albedo',color,True,'JPEG'),
+                                       shader.inputs['Base Color'])
+            bpy.ops.mesh.primitive_plane_add(size=1,location=(7,0,0))
+            bpy.context.object.name = street.name+' sample'
+            bpy.context.object.data.materials.append(street)
+    # Short-cut grass in the school's frontage photograph varies across handfuls
+    # of blades as well as across the field. All noise wraps at the tile edges.
+    grass = material('Mown field grass', (1, 1, 1), .98)
+    dry = .62*noise(5) + .38*noise(17)
+    clumps = noise(70) - .5
+    blades = rng.random((n, n)) - .5
+    blades = (blades + np.roll(blades, (1, 1), axis=(0, 1))) / 2
+    shade = 1 + .47*clumps + .44*(noise(155)-.5) + .46*blades
+    green = np.array([.415, .466, .181])
+    straw = np.array([.585, .498, .192])
+    grass_color = (green + (straw-green)*dry[:,:,None]) * shade[:,:,None]
+    grass.node_tree.links.new(image_node(grass, Path(tmp), 'Mown grass albedo', grass_color, True, 'JPEG'),
+                              grass.node_tree.nodes.get('Principled BSDF').inputs['Base Color'])
+    bpy.ops.mesh.primitive_plane_add(size=1, location=(8,0,0))
+    bpy.context.object.name = grass.name+' sample'
+    bpy.context.object.data.materials.append(grass)
     output=ROOT/'blender/game/school/walk-detail.glb'
     bpy.ops.export_scene.gltf(filepath=str(output),export_format='GLB',export_animations=False,
                               export_draco_mesh_compression_enable=True,export_draco_position_quantization=16)

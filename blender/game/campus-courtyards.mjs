@@ -24,11 +24,46 @@ function soilTexture(){
  for(let i=0;i<bytes.length;i+=4){seed=(1664525*seed+1013904223)>>>0;const v=205+(seed%35);bytes[i]=v;bytes[i+1]=v;bytes[i+2]=v;bytes[i+3]=255;}
  const texture=new THREE.DataTexture(bytes,128,128);texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.repeat.set(12,12);texture.magFilter=THREE.LinearFilter;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.generateMipmaps=true;texture.needsUpdate=true;return texture;
 }
+function addPlanterBrickwork(group){
+ // Keep the six existing courses inside the curved planter's collision footprint.
+ const first=amphitheatrePlanters[0],last=amphitheatrePlanters.at(-1);
+ const radius=court.radius,depth=first.depth,bottom=.45,course=.105,rows=6;
+ const arcStart=first.angle-first.length/(2*radius),arcEnd=last.angle+last.length/(2*radius);
+ const span=arcEnd-arcStart,columns=Math.round(span*radius/.265);
+ const inner=radius-depth/2+.008,outer=radius+depth/2-.008;
+ const section=[[inner,bottom],[inner,bottom+rows*course-.008],[outer,bottom+rows*course-.008],[outer,bottom]];
+ const bed=new THREE.Mesh(new THREE.LatheGeometry(section.map(([r,y])=>new THREE.Vector2(r,y)),columns,arcStart,span),
+  new THREE.MeshStandardMaterial({name:'Planter / recessed mortar',color:'#9c826c',roughness:1,side:THREE.DoubleSide}));
+ bed.name='Amphitheatre / recessed mortar bed';bed.position.set(court.x,0,court.z);bed.receiveShadow=true;group.add(bed);
+
+ const face=new THREE.BoxGeometry(1,course-.009,depth),positions=face.attributes.position;
+ for(let i=0;i<positions.count;i++)positions.setX(i,positions.getX(i)*(1+positions.getZ(i)/radius));
+ face.computeVertexNormals();
+ const clay=new THREE.MeshStandardMaterial({name:'Planter / fired clay',roughness:.96});
+ const bricks=new THREE.InstancedMesh(face,clay,rows*columns+Math.floor(rows/2));
+ const dummy=new THREE.Object3D(),shade=new THREE.Color();let index=0,seed=41;
+ for(let row=0;row<rows;row++){
+  // Half bricks at both ends of odd courses keep the joint stagger through the bend.
+  const offset=(row%2)*.5;
+  for(let col=0;col<columns+offset;col++){
+   const start=Math.max(0,col-offset),end=Math.min(columns,col+1-offset);
+   const a=arcStart+span*(start+end)/(2*columns);
+   dummy.position.set(court.x+radius*Math.sin(a),bottom+(row+.5)*course,court.z+radius*Math.cos(a));
+   dummy.rotation.y=a;dummy.scale.x=2*radius*Math.tan(span*(end-start)/(2*columns))-.009;
+   dummy.updateMatrix();bricks.setMatrixAt(index,dummy.matrix);
+   seed=(1664525*seed+1013904223)>>>0;
+   const tone=seed/4294967296;
+   shade.setRGB((158+27*tone)/255,(85+24*tone)/255,(65+16*tone)/255,THREE.SRGBColorSpace);
+   bricks.setColorAt(index++,shade);
+  }
+ }
+ bricks.name='Amphitheatre / staggered brick planter';bricks.castShadow=bricks.receiveShadow=true;
+ bricks.computeBoundingSphere();group.add(bricks);
+}
 export function addCourtyardStudies(root){
  const group=new THREE.Group();group.name='Photo studies / amphitheatre and bell garden (approximate)';
  const paving=new THREE.MeshStandardMaterial({color:'#e5dfd2',roughness:.96,map:pavingTexture()});
  const stone=new THREE.MeshStandardMaterial({color:'#b4ac95',roughness:.93});
- const brick=new THREE.MeshStandardMaterial({color:'#ffffff',roughness:.95});
  const leaf=new THREE.MeshStandardMaterial({color:'#657942',roughness:1});
  const wood=new THREE.MeshStandardMaterial({color:'#665747',roughness:.85});
  const earthTexture=soilTexture();
@@ -44,17 +79,8 @@ export function addCourtyardStudies(root){
  const crossing=mesh(new THREE.ShapeGeometry(pathShape),paving,bellGarden.x,bellGarden.floor+.001,bellGarden.z);crossing.rotation.x=-Math.PI/2;crossing.castShadow=false;
  // Match world paving scale despite ShapeGeometry's world-unit UVs.
  const crossUV=crossing.geometry.getAttribute('uv');for(let i=0;i<crossUV.count;i++)crossUV.setXY(i,crossUV.getX(i)/(2*bellGarden.outerRadius)+.5,crossUV.getY(i)/(2*bellGarden.outerRadius)+.5);
- // All bricks share one draw batch, with staggered courses and warm colour variation.
- const bricks=new THREE.InstancedMesh(new THREE.BoxGeometry(.39,.095,.62),brick,amphitheatrePlanters.length*12);
- const matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(1,1,1),up=new THREE.Vector3(0,1,0);let index=0;
- for(const segment of amphitheatrePlanters){
-  for(let row=0;row<6;row++)for(let col=0;col<2;col++){
-   const a=segment.angle+(col-.5+(row%2)*.22)*.05;
-   p.set(court.x+Math.sin(a)*court.radius,.45+(row+.5)*.105,court.z+Math.cos(a)*court.radius);q.setFromAxisAngle(up,a);
-   bricks.setMatrixAt(index,matrix.compose(p,q,s));bricks.setColorAt(index,new THREE.Color().setRGB((160+(index*3%23))/255,(75+(index*7%19))/255,(53+(index*5%17))/255,THREE.SRGBColorSpace));index++;
-  }
- }
- bricks.name='Amphitheatre / staggered brick planter';bricks.castShadow=true;bricks.receiveShadow=true;bricks.computeBoundingSphere();group.add(bricks);
+ addPlanterBrickwork(group);
+ const matrix=new THREE.Matrix4(),q=new THREE.Quaternion(),p=new THREE.Vector3(),s=new THREE.Vector3(),up=new THREE.Vector3();let index=0;
  // The curved hedge is a low, irregular clipped mass like the historical reference.
  const hedges=new THREE.InstancedMesh(createCanopyLeaves(2),new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.92}),amphitheatrePlanters.length*3);index=0;
  for(const segment of amphitheatrePlanters)for(let i=0;i<3;i++){

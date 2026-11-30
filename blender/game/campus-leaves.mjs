@@ -59,9 +59,10 @@ export function createLeafSprayMap(){
  tex.anisotropy=4;tex.needsUpdate=true;return tex;
 }
 
-/** Curved sprays follow arching branch tips; all distances retain six triangles per card. */
+/** Curved sprays follow arching branch tips; close sprays retain three curved sections; smaller sprays use two. */
 export function createCanopyLeaves(lod){
  const count=[2400,960,320,128][lod],positions=[],colors=[],indices=[],uv=[],normals=[];
+ const sections=lod===0?3:2;
  let seed=80926;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
  const up=new THREE.Vector3(0,1,0),direction=new THREE.Vector3(),across=new THREE.Vector3();
@@ -85,19 +86,20 @@ export function createCanopyLeaves(lod){
   const rgb=[.080+.235*exposure**1.7+.051*tint+(young?.065:0),
    .135+.267*exposure**1.4+.032*tint,.043+.062*exposure+.022*tint];
   const tile=Math.floor(random()*4),start=positions.length/3,camber=.06+.11*random();
-  for(let k=0;k<=3;k++)for(const side of [-1,1]){
-   const t=k/3,span=width*(.65+.35*Math.sin(t*Math.PI));
+  const depthShade=.65+.35*THREE.MathUtils.smoothstep(Math.hypot(center.x,center.z)+center.y*.45,.13,.72);
+  for(let k=0;k<=sections;k++)for(const side of [-1,1]){
+   const t=k/sections,span=width*(.65+.35*Math.sin(t*Math.PI));
    point.copy(center).addScaledVector(direction,(t-.50)*length).addScaledVector(across,side*span);
    point.y+=length*(.10*Math.sin(t*Math.PI)-camber*t*t);
    positions.push(point.x,point.y,point.z);
    // Broad crown normals soften the papery faceting of individually lit cards.
    normal.set(center.x*.76+direction.x*.20, .72+center.y*.66+side*across.y*.15,center.z*.76+direction.z*.20).normalize();
    normals.push(normal.x,normal.y,normal.z);
-   const lit=.84+.20*t+.04*side;
+   const lit=(.84+.20*t+.04*side)*depthShade;
    colors.push(...rgb.map(v=>v*lit));
    uv.push((tile%2+(side+1)/2)/2,(Math.floor(tile/2)+t)/2);
   }
-  for(let k=0;k<3;k++){const a=start+2*k;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
+  for(let k=0;k<sections;k++){const a=start+2*k;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
  const geometry=new THREE.BufferGeometry();
  geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));

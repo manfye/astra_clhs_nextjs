@@ -11,3 +11,7 @@ Shared placement, floor and collision inputs: `data/form6-walkway-study.mjs`. Ge
 ## Follow-up material and canopy pass
 
 Direct comparison with the same photograph prompted shallow transverse canopy ribs, narrow edge supports, and individually shaded rectangular cement panels. A small deterministic procedural texture supplies restrained cement grain and surface variation; it is not sampled from the photograph. Rib spacing, panel count, panel dimensions and texture appearance remain interpretive. No visible cracks or specific damage are claimed to reproduce the site. Paving remains effectively level with the existing walking floor.
+
+## November 2026 daylight comparison
+
+The long axis of each strip light crosses the path in the photograph. The revised housings and paired diffusers follow that direction. The reference's shaded foreground paving is close to neutral grey. A 16 × 16 pixel sample centred halfway across the image and 82% down it had median red, green and blue values of 66, 70 and 71. At the corresponding screen position in the saved phone view, the original concrete measured 48, 59 and 74. The revised material measured 64, 70 and 70. The sample checks the appearance of the finished render under the saved daylight preset. Exposure and white balance at the school may differ. [Matched phone views](../../../docs/reviews/2026-11-30-form6-corridor.jpg)

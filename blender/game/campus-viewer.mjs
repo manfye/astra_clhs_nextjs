@@ -21,7 +21,7 @@ import {createCampusNavigation} from './campus-navigation.mjs';
 import {installCampusWalk} from './campus-walk.mjs';
 import {installCampusLighting} from './campus-lighting.mjs';
 import {installCampusInteractions} from './campus-interactions.mjs';
-import {destinations,tourStops,nearestDestination} from './campus-destinations.mjs';
+import {destinations,tourStops,nearestDestination,referencePhotos} from './campus-destinations.mjs';
 import {refineCampusMaterials,addCampusAtmosphere} from './campus-appearance.mjs';
 import {refinePhotoClock,addPhotoWindowDivisions,addPhotoFlagpoles,addPhotoClockDial} from './campus-photo-details.mjs';
 import {refineClockCrown,refineTowerBells} from './campus-clock-crown.mjs';
@@ -42,9 +42,25 @@ import {createRenderSampler} from './render-sampling.mjs';
 const $=id=>document.getElementById(id),coarse=matchMedia('(pointer: coarse)'),small=matchMedia('(max-width: 767px)');
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const select=$('destination'),walkButton=$('walk'),status=$('status');
-for(const d of destinations){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;select.append(o);}
+const destinationGroups=[
+ ['Entrance & frontage',['gate','near','entrance-detail','front-gallery','front-classroom','discipline-room']],
+ ['Hall & courtyards',['middle','mirror-view','memorial-view','hall-roof','hall-side','west-academic','east-academic','academic-roofs','bell-passage','bell-view','amphitheatre-view']],
+ ['Form 6 & comprehensive block',['form6-walkway','form6-roof','cars-view','comprehensive-facade','comprehensive-court','heritage-walkway','comprehensive-view']],
+ ['Field & courts',['field-view','hills','court-view']]
+];
+const optionParents=new Map();
+for(const [label,ids] of destinationGroups){
+ const group=document.createElement('optgroup');group.label=label;select.append(group);
+ for(const id of ids)optionParents.set(id,group);
+}
+for(const d of destinations){
+ const option=new Option(d.name,d.id);
+ const parent=optionParents.get(d.id);
+ if(parent)parent.append(option);else select.insertBefore(option,select.firstChild);
+}
+select.value='wide';
 let disposed=false,renderer,scene,camera,controls,draco,atmosphere,lighting,vegetation,photoTrees,walker,interactions,penalty,basketball;
-let raf=0,lastFrame=0,lastSample=0,dirty=true,settleUntil=0,frameCount=0,drawCount=0,lastLocation='',tourIndex=-1;
+let raf=0,lastFrame=0,lastSample=0,dirty=true,settleUntil=0,frameCount=0,drawCount=0,tourIndex=-1;
 let autoLow=false,slowFrames=0,quality='high',coreReady=false,navReady=false,lastVegetationPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
 const stats=$('render-stats'),statsSampler=createRenderSampler();
 const mirrorLocation=new THREE.Vector3(7,2,-100),courtLocation=new THREE.Vector3(-30,2,125);
@@ -65,15 +81,25 @@ $('retry-extras').onclick=()=>{const retry=[...failed.values()];notice('Retrying
 $('retry').onclick=()=>location.reload();
 async function json(path){const r=await fetch(path);if(!r.ok)throw new Error(`${path}: ${r.status}`);return r.json();}
 function invalidate(){dirty=true;if(!disposed&&!document.hidden&&!raf)raf=requestAnimationFrame(frame);}
-function updateProjection(active=walker?.active??false){camera.fov=!active&&innerWidth<700?(destinations.find(d=>d.id===select.value)?.portraitFov??52):52;camera.updateProjectionMatrix();}
+function updateProjection(active=walker?.active??false){
+ const destination=destinations.find(d=>d.id===select.value);
+ const framing=innerWidth<700?destination?.portraitFov:destination?.landscapeFov;
+ camera.fov=active?52:framing??52;
+ camera.updateProjectionMatrix();
+}
 function view(d){updateProjection();camera.position.fromArray(d.position);controls.target.fromArray(d.target);controls.update();settleUntil=performance.now()+700;invalidate();}
 function endTour(){tourIndex=-1;$('tour-start').hidden=false;$('tour-step').hidden=true;$('tour-next').hidden=true;$('tour-end').hidden=true;}
 function setDestination(id){
  select.value=id;
+ $('destination-caption').textContent=select.selectedOptions[0].textContent;
  $('zombie-fps').href='./zombie-arena.html?return='+encodeURIComponent(id);
 }
+function startDestinationWalk(d){
+ const [x,z]=d.walkTarget??[d.target[0],d.target[2]];
+ return walker.start(...d.spawn,x,z);
+}
 function choose(id){if(!coreReady)return;const d=destinations.find(d=>d.id===id)??destinations[0];setDestination(d.id);
- if(walker?.active){if(!walker.start(...d.spawn,d.target[0],d.target[2])){notice('This walking start is unavailable. Choose another destination.');return;}}
+ if(walker?.active){if(!startDestinationWalk(d)){notice('This walking start is unavailable. Choose another destination.');return;}}
  else view(d);
  $('location').textContent=d.name;invalidate();
 }
@@ -96,16 +122,40 @@ listen(window,'keydown',event=>{
   (walker?.active?renderer.domElement:$('tools-toggle')).focus();
  }
 },{capture:true});
-function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
+function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
  if(active)endTour();invalidate();}
 function updateMap(){
  if(!walker?.active&&!$('map-panel').open)return;
  const point=walker?.active?camera.position:controls.target;camera.getWorldDirection(direction);
  if($('map-panel').open)$('map-heading').setAttribute('transform',`translate(${point.x} ${point.z}) rotate(${Math.atan2(direction.x,-direction.z)*180/Math.PI})`);
- const name=walker?.active?`Near ${nearestDestination(point.x,point.z).name}`:destinations.find(d=>d.id===select.value)?.name??'Campus';
- if($('map-panel').open&&$('map-location').textContent!==name)$('map-location').textContent=name;if(walker?.active&&name!==lastLocation){$('location').textContent=name;lastLocation=name;}
+ const place=walker?.active?nearestDestination(point.x,point.z):destinations.find(d=>d.id===select.value);
+ const name=walker?.active?`Near ${place.name}`:place?.name??'Campus';
+ if($('map-panel').open&&$('map-location').dataset.place!==place?.id){
+  $('map-location').dataset.place=place?.id??'';
+  const photo=referencePhotos.find(ref=>ref.places.includes(place?.id)),link=$('place-photo');
+  link.hidden=!photo;
+  if(photo){link.href=photo.url;link.textContent=photo.label;}
+  else{link.removeAttribute('href');link.textContent='';}
+ }
+ if($('map-panel').open&&$('map-location').textContent!==name)$('map-location').textContent=name;
+ if(walker?.active){
+  const label=$('location');
+  if(label.textContent!==name)label.textContent=name;
+  label.toggleAttribute('data-at-destination',place.id===select.value);
+ }
+
 }
-function drawMap(data){const ns='http://www.w3.org/2000/svg';for(const [i,p] of [data.boundary,...data.solids].entries()){const shape=document.createElementNS(ns,'polygon');shape.setAttribute('points',p.map(v=>v.join(',')).join(' '));if(i===0)shape.classList.add('boundary');$('map-shapes').append(shape);}}
+function drawMap(data){
+ const x=data.boundary.map(point=>point[0]),z=data.boundary.map(point=>point[1]);
+ const left=Math.min(...x)-12,top=Math.min(...z)-12;
+ $('campus-map').setAttribute('viewBox',[left,top,Math.max(...x)+12-left,Math.max(...z)+12-top].join(' '));
+ for(const [i,points] of [data.boundary,...data.solids].entries()){
+  const shape=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+  shape.setAttribute('points',points.map(point=>point.join(',')).join(' '));
+  if(i===0)shape.classList.add('boundary');
+  $('map-shapes').append(shape);
+ }
+}
 function applyQuality(){
  quality=$('quality').value==='auto'?(coarse.matches||innerWidth<700||autoLow?'low':'high'):$('quality').value;
  if(!renderer)return;renderer.setPixelRatio(Math.min(devicePixelRatio,quality==='low'?1:1.5));renderer.setSize(innerWidth,innerHeight);
@@ -113,7 +163,43 @@ function applyQuality(){
 }
 $('quality').onchange=()=>{autoLow=false;slowFrames=0;applyQuality();};
 $('light-mode').onchange=()=>{if(!scene)return;const golden=$('light-mode').value==='golden';lighting?.setGoldenHour(golden);atmosphere?.setGoldenHour(golden);if(atmosphere)scene.environment=atmosphere.environment(renderer);invalidate();};
-function updateGlazing(){for(const entry of glazing){const near=quality!=='low'&&entry.spheres.some(s=>camera.position.distanceTo(s.center)-s.radius<55);const v=near?entry.strength:0;if(entry.material.transmission!==v){entry.material.transmission=v;entry.material.needsUpdate=true;}}}
+function registerGlazing(root,tintedFallback=false){
+ const materials=new Map();
+ root.updateWorldMatrix(true,true);
+ root.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  const material=mesh.material;
+  if(!material.transmission)return;
+  let entry=materials.get(material);
+  if(!entry){
+   entry={material,strength:material.transmission,opacity:material.opacity,transparent:material.transparent,tintedFallback,bounds:[]};
+   if(material.name==='Game / Exterior / subtle green clear glass'){
+    entry.originalTint=material.color.clone();
+    // Reflected daylight on the frontage panes when refraction is out of range.
+    entry.distantTint=new THREE.Color(.215,.37,.25);
+   }
+   materials.set(material,entry);glazing.push(entry);
+  }
+  mesh.geometry.computeBoundingBox();
+  entry.bounds.push(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
+ });
+}
+function setGlazingDetail(entry,full){
+ const {material,strength,tintedFallback}=entry;
+ const transmission=full?strength:0;
+ const transparent=entry.transparent||(!full&&tintedFallback);
+ if(material.transmission===transmission&&material.transparent===transparent)return;
+ material.transmission=transmission;material.transparent=transparent;
+ if(entry.distantTint)material.color.copy(full?entry.originalTint:entry.distantTint);
+ material.opacity=!full&&tintedFallback?entry.opacity*(1-strength):entry.opacity;
+ material.needsUpdate=true;
+}
+function updateGlazing(){
+ for(const entry of glazing){
+  const near=quality!=='low'&&entry.bounds.some(box=>box.distanceToPoint(camera.position)<55);
+  setGlazingDetail(entry,near);
+ }
+}
 function frame(time){
  raf=0;if(disposed||document.hidden||!coreReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
  if(walker?.active)walker.update(dt);else if(controls.enabled&&controls.update())dirty=true;
@@ -174,7 +260,7 @@ try{
  openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);const comprehensive=addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);
  const fallbackLetters=refineEntranceLettering(campus.scene);
  refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
- const materials=new Map();campus.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material;if(!m.transmission)return;if(!materials.has(m)){const entry={material:m,strength:m.transmission,spheres:[]};materials.set(m,entry);glazing.push(entry);}o.geometry.computeBoundingSphere();materials.get(m).spheres.push(o.geometry.boundingSphere.clone().applyMatrix4(o.matrixWorld));});
+ registerGlazing(campus.scene);
  for(const z of [-92,-80,-68,-56]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(7,8,z);scene.add(light);}
  const walkerProxy={get active(){return walker?.active??false;}};
  lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker:walkerProxy,canopyBatches:[]});lighting.setGoldenHour($('light-mode').value==='golden');applyQuality();
@@ -284,7 +370,7 @@ try{
    includeShelterMaterials(campus.scene);lighting.invalidate();
   });loadOnApproach(furnishingTask,p=>p.y<45);
   walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate});
-  walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else walker.start(...d.spawn,d.target[0],d.target[2]);};
+  walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else startDestinationWalk(d);};
   guestNotes=installCampusNotes({scene,camera,walker,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
   cleanup.push(guestNotes.dispose);
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
@@ -299,7 +385,16 @@ try{
    if(disposed){disposeObject(asset.scene);return;}
    penalty.installFinish(asset.scene);
   });void pitchTask.load();
-  const carTask=task('Car detail',async()=>{const asset=await load('./kancil/blue-kancil.glb');if(disposed)return;const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;car.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transmission;o.receiveShadow=true;}});campus.scene.add(car);lighting.invalidate();});
+  const carTask=task('Car detail',async()=>{
+   const asset=await load('./kancil/blue-kancil.glb');
+   if(disposed)return;
+   const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;
+   car.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=!mesh.material.transmission;mesh.receiveShadow=true;}});
+   campus.scene.add(car);
+   // A loaded windscreen can trigger a second render of the whole campus.
+   // Use ordinary tinted glass on Low and beyond the close-up range on High.
+   registerGlazing(car,true);updateGlazing();lighting.invalidate();
+  });
   const carLocation=new THREE.Vector3(...placement.position);
   loadOnApproach(carTask,p=>p.distanceTo(carLocation)<90);
   const outbreakButton=$('outbreak-start');
@@ -332,7 +427,7 @@ export async function getSchoolExportScene(){
  await Promise.all(tasks.filter(t=>t.attempted).map(t=>t.load()));
  if(basketballTask)await basketballTask.load();
  if(failed.size)throw new Error('Missing school assets: '+[...failed.keys()].join(', '));
- for(const entry of glazing)entry.material.transmission=entry.strength;
+ for(const entry of glazing)setGlazingDetail(entry,true);
  walkDetail?.showForExport();
  return scene;
 }

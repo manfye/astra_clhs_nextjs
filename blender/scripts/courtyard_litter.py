@@ -23,7 +23,7 @@ def model_leaf_litter(trees):
     cloud = noise(6)*.61+noise(14)*.39
     grain = rng.random((n,n))
     dirt = .68+.46*cloud+.17*grain+.14*noise(65)
-    rgb = np.array([.35,.28,.18])*dirt[:,:,None]
+    rgb = np.array([.40,.34,.25])*dirt[:,:,None]
     radius = np.hypot((x-n/2)/(n*.48),(y-n/2)/(n*.44))
     density = np.clip((.95-radius+.67*(cloud-.5))*2.5,0,1)
     # The outer band breaks into scattered flecks and admits the existing turf.
@@ -31,7 +31,7 @@ def model_leaf_litter(trees):
     for _ in range(1450):
         cx, cy = rng.integers(12,n-12,2)
         if rng.random() > density[cy,cx]*.88+.02:continue
-        size = rng.uniform(2.4,8.7)
+        size = rng.uniform(2.2,7.1)
         angle = rng.uniform(0,math.tau)
         half = math.ceil(size)+2
         sy,sx = np.s_[cy-half:cy+half+1],np.s_[cx-half:cx+half+1]
@@ -71,6 +71,11 @@ def model_leaf_litter(trees):
     for idx,(tx,ty,seed) in enumerate(trees):
         r=random.Random(seed+117);angle=r.random()*math.tau
         w,h=r.uniform(2.4,3.65),r.uniform(2.0,3.18)
+        # In the bell garden the soil beds extend out under the lateral branches.
+        # Keep the litter below the existing raised path and masonry.
+        if tx < 0:
+            w *= 1.65
+            h *= 1.50
         for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]:
             verts.append((tx+w*u*math.cos(angle)-h*v*math.sin(angle),
                           ty+w*u*math.sin(angle)+h*v*math.cos(angle),.263+.0004*idx))

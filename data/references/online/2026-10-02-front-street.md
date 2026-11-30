@@ -7,3 +7,11 @@ The saved OSM extract `data/osm-campus.json` provides campus/building informatio
 The surface is aligned to the existing approximate gates. Pavement and kerbs omit both gate openings; low aprons join their current platform levels. The existing school walking boundary remains authoritative, so the exterior road is visual context, not newly accessible ground. OSM attribution and all original IDs/data remain intact.
 
 The procedural asphalt uses deterministic grain and mipmapping. Browser review corrected initial aliasing and a grass gap at the apron join. Further context work requires evidence for the real roadside trees, buildings and pavement arrangement.
+
+## November 2026 daylight and walking review
+
+The July 2022 photograph shows a faded warm-grey street outside the gate. The Blender kit now includes a separate street colour texture. The 384 × 384 map supplies the faded base colour and reuses the driveway's 768 × 768 relief and roughness images. The material covers the exterior road and both adjoining aprons. The campus driveways keep their original finish.
+
+On a copy of the photograph scaled to 1100 × 825, the sunlit road crop starting at (570, 707), 45 × 23 pixels, had median RGB (146, 137, 119). The 45 × 20 pixel road crop at (450, 556) in the fixed 1000 × 680 daylight render changed from (68, 71, 76) to (148, 136, 118). The different lighting and camera exposures make these values visual references, not measured pavement reflectance.
+
+The gate overview faces the entrance from outside. Entering walking mode now starts at the same saved location facing the clock tower. The map links directly to the gate photograph. [Matched explorer views](../../../docs/reviews/2026-11-30-gate-arrival.jpg)

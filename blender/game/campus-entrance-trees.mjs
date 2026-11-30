@@ -14,12 +14,12 @@ export function addEntranceTrees(root){
  const leafMaterial=new THREE.MeshStandardMaterial({map:createLeafSprayMap(),alphaTest:.28,vertexColors:true,side:THREE.DoubleSide,roughness:.88});
  lightLeafSprays(leafMaterial);
  const clustersPerTree=24;
- const foliageLevels=[1,2].map(lod=>new THREE.InstancedMesh(createCanopyLeaves(lod),leafMaterial,entranceTrees.length*clustersPerTree));
- for(const [i,mesh] of foliageLevels.entries()){mesh.name=`Photo trees / ${i?'distant':'near'} crown clusters`;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);}
- const crownMatrices=[],crownColors=[];
- const segments=[],matrix=new THREE.Matrix4(),quaternion=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
- function branch(a,b,r0,r1){segments.push({a,b,r0,r1});}
+ const leafGeometry=[1,2].map(createCanopyLeaves);
+ const trees=[];
+ const matrix=new THREE.Matrix4(),quaternion=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
  for(const tree of entranceTrees){
+  const crownMatrices=[],crownColors=[],segments=[];
+  function branch(a,b,r0,r1){segments.push({a,b,r0,r1});}
   let seed=tree.seed;const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
   const phase=random()*Math.PI*2,base=new THREE.Vector3(tree.x,.4,tree.z);
   const fork=base.clone().add(new THREE.Vector3(.48*Math.cos(phase),tree.height*(.28+.11*random()),.48*Math.sin(phase)));
@@ -61,9 +61,37 @@ export function addEntranceTrees(root){
    matrix.compose(center,quaternion,new THREE.Vector3(width,2.2+random()*.9,width*(.8+random()*.25)));
    crownMatrices.push(matrix.clone());crownColors.push(new THREE.Color().setHSL(.24+random()*.035,.15,.76+random()*.14));
   }
+  const wood=new THREE.Mesh(treeBranches(segments),bark);
+  wood.name='Entrance trees / tapered branching';group.add(wood);
+  const crowns=leafGeometry.map((geometry,lod)=>{
+   const batch=new THREE.InstancedMesh(geometry,leafMaterial,clustersPerTree);
+   batch.name='Photo trees / '+(lod?'distant':'near')+' crown clusters';
+   for(let i=0;i<clustersPerTree;i++){
+    batch.setMatrixAt(i,crownMatrices[i]);batch.setColorAt(i,crownColors[i]);
+   }
+   batch.computeBoundingSphere();group.add(batch);return batch;
+  });
+  trees.push({tree,crowns,level:-1});
  }
- // Tapered branches share one material and are merged into one draw batch.
- const geometries=[];
+ root.add(group);
+ group.update=(camera,quality='high')=>{
+  let changed=false;
+  for(const entry of trees){
+   const {tree,crowns,level}=entry;
+   const distance=Math.hypot(camera.position.x-tree.x,camera.position.y-tree.height*.7,camera.position.z-tree.z);
+   const next=quality==='low'?1:distance<(level===0?42:34)?0:1;
+   if(next===level)continue;
+   crowns[0].visible=next===0;crowns[1].visible=next===1;entry.level=next;changed=true;
+  }
+  return changed;
+ };
+ group.update({position:new THREE.Vector3(230,230,-330)});return group;
+}
+
+// Branches within a tree share vertex buffers and a local bounding sphere.
+// Keeping the index preserves the tube's UV seam without expanding every triangle.
+function treeBranches(segments){
+ const attributes={position:[],normal:[],uv:[]},indices=[];
  for(const {a,b,r0,r1} of segments){
   const control=a.clone().lerp(b,.42);control.y=a.y+(b.y-a.y)*.57;
   const curve=new THREE.CatmullRomCurve3([a,control,b]),rings=r0<.08?4:8,sides=r0<.08?5:10,geometry=new THREE.TubeGeometry(curve,rings,1,sides,false);
@@ -72,32 +100,13 @@ export function addEntranceTrees(root){
    const t=ring/rings,center=curve.getPointAt(t),radius=r0+(r1-r0)*t;
    for(let j=0;j<=sides;j++){const index=ring*(sides+1)+j;point.fromBufferAttribute(position,index).sub(center).multiplyScalar(radius).add(center);position.setXYZ(index,point.x,point.y,point.z);geometry.attributes.uv.setXY(index,j/sides*2*Math.PI*r0,t*curve.getLength());}
   }
-  geometry.computeVertexNormals();geometries.push(geometry);
+  geometry.computeVertexNormals();
+  const first=attributes.position.length/3;
+  for(const name of Object.keys(attributes))attributes[name].push(...geometry.getAttribute(name).array);
+  for(const index of geometry.index.array)indices.push(first+index);
+  geometry.dispose();
  }
- // Merge directly to keep the branch library independent of the UI/runtime.
- const attributes={position:[],normal:[],uv:[]};
- for(const geometry of geometries){const expanded=geometry.toNonIndexed();for(const name of Object.keys(attributes))attributes[name].push(...expanded.getAttribute(name).array);expanded.dispose();geometry.dispose();}
- const branches=new THREE.BufferGeometry();for(const [name,values] of Object.entries(attributes))branches.setAttribute(name,new THREE.Float32BufferAttribute(values,name==='uv'?2:3));branches.computeBoundingSphere();
- const wood=new THREE.Mesh(branches,bark);wood.name='Entrance trees / tapered branching';group.add(wood);
- group.add(...foliageLevels);root.add(group);
- const levels=new Int8Array(entranceTrees.length).fill(-1);
- group.update=(camera,quality='high')=>{
-  let changed=false;
-  entranceTrees.forEach((tree,i)=>{
-   const distance=Math.hypot(camera.position.x-tree.x,camera.position.y-tree.height*.7,camera.position.z-tree.z);
-   const next=quality==='low'?1:distance<(levels[i]===0?42:34)?0:1;
-   if(levels[i]!==next){levels[i]=next;changed=true;}
-  });
-  if(!changed)return false;
-  for(let lod=0;lod<2;lod++){
-   const batch=foliageLevels[lod];let count=0;
-   for(let tree=0;tree<levels.length;tree++)if(levels[tree]===lod)for(let cluster=0;cluster<clustersPerTree;cluster++){
-    const i=tree*clustersPerTree+cluster;batch.setMatrixAt(count,crownMatrices[i]);batch.setColorAt(count++,crownColors[i]);
-   }
-   batch.count=count;batch.instanceMatrix.needsUpdate=true;if(batch.instanceColor)batch.instanceColor.needsUpdate=true;
-   if(count){batch.computeBoundingSphere();batch.computeBoundingBox();}
-  }
-  return true;
- };
- group.update({position:new THREE.Vector3(230,230,-330)});return group;
+ const merged=new THREE.BufferGeometry();
+ for(const [name,values] of Object.entries(attributes))merged.setAttribute(name,new THREE.Float32BufferAttribute(values,name==='uv'?2:3));
+ merged.setIndex(indices);merged.computeBoundingSphere();return merged;
 }

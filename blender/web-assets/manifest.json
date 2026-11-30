@@ -24,10 +24,10 @@
     },
     {
       "source": "school/walk-detail.glb",
-      "source_sha256": "8c532c43f97997c830d7d1e1d6023ec78cf4753bb6f269c62f1af5ecd38153b8",
-      "optimized_sha256": "157e07afbd28ac1374e30cd76cb1d5f127b8b976baedccc45d80dd5cbf4cd8c0",
-      "original_bytes": 2917480,
-      "optimized_bytes": 1986916,
+      "source_sha256": "59e68a60eceab6beffb1ba872ba2942a2b03a13166ae6d2462fc0c10ef1fe4ee",
+      "optimized_sha256": "cd4c8b8e0bcc55b8529e9ec6bc3854938c1b04aed40222cc25699e21d01e4b8e",
+      "original_bytes": 3214536,
+      "optimized_bytes": 2283696,
       "converted_images": 4,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
@@ -114,10 +114,10 @@
     },
     {
       "source": "academic/courtyard-branches.glb",
-      "source_sha256": "e5fc72f94c89a5585edf8b2a8f3c10fe34716548fa882911870b985f1e556557",
-      "optimized_sha256": "5b2e3c0b020c24953f80f3fd75bf930cff3e4bfb130af72478183303a2408874",
-      "original_bytes": 1349980,
-      "optimized_bytes": 1271708,
+      "source_sha256": "7a21b3ad0fe878a451f5c41872eb7fa100a0ad4fd0c84061b07a8cdc1fc14f9e",
+      "optimized_sha256": "92b3d82013d583de56b540972dd7efaa61890a0b861d6bec7794303e724a4398",
+      "original_bytes": 1371192,
+      "optimized_bytes": 1275872,
       "converted_images": 1,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

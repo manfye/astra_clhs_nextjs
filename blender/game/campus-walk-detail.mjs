@@ -7,23 +7,38 @@ function fitGroundFinishes(root,kit){
  const finishes=new Map();
  kit.traverse(o=>{if(o.isMesh)finishes.set(o.material.name,o.material);});
  const slabs=finishes.get('Cast promenade slabs'),asphalt=finishes.get('Weathered road aggregate');
- for(const mat of [slabs,asphalt]){
+ const street=finishes.get('Faded street aggregate')??asphalt;
+ for(const mat of [slabs,asphalt,street]){
   for(const map of [mat.map,mat.roughnessMap,mat.normalMap]){
    map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=8;map.needsUpdate=true;
   }
  }
  // Some legacy apron quads were authored from the reverse side.
- asphalt.side=THREE.DoubleSide;
+ asphalt.side=street.side=THREE.DoubleSide;
  const geometries=new Set(),oldMaterials=new Set(),textures=new Set();
+ const grass=finishes.get('Mown field grass');
+ if(grass){
+  // The original terrain UVs span 16 m. Each grass tile covers five metres.
+  grass.map.wrapS=grass.map.wrapT=THREE.RepeatWrapping;
+  grass.map.repeat.set(3.2,3.2);grass.map.anisotropy=8;grass.map.needsUpdate=true;
+  oldMaterials.add(grass);
+ }
  root.updateWorldMatrix(true,true);
  root.traverse(mesh=>{
   if(!mesh.isMesh||mesh.isInstancedMesh)return;
   const mat=mesh.material;
+  if(grass&&mat.name==='Game / Landscape / mixed tropical turf'&&mat.map!==grass.map){
+   if(mat.map)textures.add(mat.map);
+   mat.map=grass.map;mat.needsUpdate=true;
+  }
   const paved=mat.name==='Game / Landscape / aged concrete paving'||mesh.name==='Street / pavement';
-  const road=mat.name==='Game / Landscape / aggregate asphalt'||mesh.name==='Street / approximate asphalt extent'||mesh.name==='Street / approximate entrance apron';
+  const outside=mesh.name==='Street / approximate asphalt extent'||mesh.name==='Street / approximate entrance apron';
+  const road=outside||mat.name==='Game / Landscape / aggregate asphalt';
   if(!paved&&!road)return;
   geometries.add(projectSurface(mesh,paved?6:2.65));
-  oldMaterials.add(mat);mesh.material=paved?slabs:asphalt;
+  oldMaterials.add(mat);
+  if(paved)mesh.material=slabs;
+  else mesh.material=outside?street:asphalt;
  });
  for(const mat of oldMaterials)for(const tex of Object.values(mat))if(tex?.isTexture)textures.add(tex);
  root.traverse(o=>{
@@ -51,6 +66,34 @@ function instanceKit(group,kit,name,placements){
  });
 }
 
+function deskContactShadows(stations){
+ const size=96,width=1.5,depth=1.84,centreZ=-.30;
+ const pixels=new Uint8Array(size*size*4);
+ // A soft footprint under the top and seat, with shorter shadows at each steel foot.
+ const feet=[];
+ for(const side of [-1,1])for(const end of [-1,1]){
+  feet.push([side*.395,end*.235],[side*.193,-.65+end*.174]);
+ }
+ const shade=(dx,dz,rx,rz)=>Math.max(0,1-(dx/rx)**2-(dz/rz)**2)**2;
+ for(let row=0;row<size;row++)for(let col=0;col<size;col++){
+  const x=((col+.5)/size-.5)*width,z=centreZ+(.5-(row+.5)/size)*depth;
+  let alpha=.16*shade(x,z,.74,.58)+.12*shade(x,z+.65,.44,.44);
+  for(const [fx,fz] of feet)alpha+=.34*shade(x-fx,z-fz,.105,.12);
+  pixels.set([32,29,26,Math.round(255*alpha)],4*(row*size+col));
+ }
+ const map=new THREE.DataTexture(pixels,size,size);
+ map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;
+ map.generateMipmaps=true;map.needsUpdate=true;
+ const geometry=new THREE.PlaneGeometry(width,depth).rotateX(-Math.PI/2);
+ const material=new THREE.MeshBasicMaterial({map,transparent:true,depthWrite:false});
+ material.name='Classroom furniture / contact shade';
+ const batch=new THREE.InstancedMesh(geometry,material,stations.length);
+ batch.name=material.name;
+ const matrix=new THREE.Matrix4();
+ stations.forEach(({x,z},i)=>batch.setMatrixAt(i,matrix.makeTranslation(x,.507,z+centreZ)));
+ return batch;
+}
+
 export function installWalkDetail(root,kit,obstacles){
  // Reuse the established furniture envelopes and leave the through-passage clear.
  const desks=obstacles.filter(o=>o.z>-101&&o.z<-94&&o.w===1.05&&o.d===1.45);
@@ -60,7 +103,11 @@ export function installWalkDetail(root,kit,obstacles){
  const boards=rooms.filter(x=>x+1.65<bellPassage.minX||x-1.65>bellPassage.maxX).map(x=>({x,z:-92.88}));
  const group=new THREE.Group();group.name='Photo study / front classroom furnishings';
  kit.updateWorldMatrix(true,true);
- instanceKit(group,kit,'Classroom desk and chair',stations);
+ // Keep neighbouring rooms together. A single wing-wide bounding sphere submitted every
+ // chair even when the camera could see only the furniture directly in front of it.
+ const bays=Map.groupBy(stations,station=>Math.floor(station.x/12));
+ for(const bay of bays.values())instanceKit(group,kit,'Classroom desk and chair',bay);
+ group.add(deskContactShadows(stations));
  instanceKit(group,kit,'Classroom board fittings',boards);
  instanceKit(group,kit,'Projected geometry lesson',boards.filter((_,i)=>i%5===2));
  const box=(xMin,xMax)=>new THREE.Box3(new THREE.Vector3(xMin,.39,-101),new THREE.Vector3(xMax,1.42,-94.8));

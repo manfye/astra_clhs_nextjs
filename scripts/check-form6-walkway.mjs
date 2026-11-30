@@ -15,6 +15,11 @@ assert.equal(panels.geometry.index.count/6,98,'alternate rows close with half-le
 assert.equal(ribs.count,13);
 const lamps=group.getObjectByName('Walkway / paired opal diffusers');
 assert.equal(lamps.count,14);
+const battenMatrix=new THREE.Matrix4();
+lamps.getMatrixAt(0,battenMatrix);
+lamps.geometry.computeBoundingBox();
+const diffuserSize=lamps.geometry.boundingBox.clone().applyMatrix4(battenMatrix).getSize(new THREE.Vector3());
+assert(diffuserSize.x>1&&diffuserSize.z<.05,'each diffuser runs across the walkway in its local frame');
 const extent=new THREE.Box3().setFromObject(lamps);
 assert(extent.min.y>3.4,'fixtures preserve headroom');
 const transform=new THREE.Matrix4();ribs.getMatrixAt(0,transform);assert(transform.elements[13]-.0325>3.4,'canopy ribs leave ample head clearance');

@@ -18,7 +18,7 @@ export function refineForm6Walkway(root){
  for(const mesh of [columns,bases]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);}
  // A continuous UV field crosses staggered panel joints, so adjacent pieces
  // read as a laid screed floor even before the optional concrete scan loads.
- const paving=new THREE.MeshStandardMaterial({name:'Walkway screed',color:'#c0b8a9',roughness:.83,vertexColors:true});
+ const paving=new THREE.MeshStandardMaterial({name:'Walkway screed',color:'#e5ce9f',roughness:.83,vertexColors:true});
  const jointMaterial=new THREE.MeshStandardMaterial({color:'#8a8880',roughness:.96});
  const slab=new THREE.Mesh(new THREE.PlaneGeometry(3.4,42),jointMaterial);
  slab.rotation.x=-Math.PI/2;slab.position.set(7.65,form6Walkway.floor,0);
@@ -50,8 +50,8 @@ export function refineForm6Walkway(root){
  for(let i=0;i<13;i++)ribs.setMatrixAt(i,matrix.makeTranslation(7.65,3.5525,-18+i*3));
  const edgeRails=new THREE.InstancedMesh(new THREE.BoxGeometry(.05,.05,42),metal,2);edgeRails.name='Walkway / canopy edge supports';
  for(let i=0;i<2;i++)edgeRails.setMatrixAt(i,matrix.makeTranslation(i?9:6.3,3.575,0));
- // Slim weatherproof housings and paired diffusers run along the ceiling.
- const fittings=7,fixture=new THREE.InstancedMesh(new THREE.BoxGeometry(.20,.055,1.26),
+ // The reference shows the batten across the path, between the two rows of posts.
+ const fittings=7,fixture=new THREE.InstancedMesh(new THREE.BoxGeometry(1.26,.055,.20),
   new THREE.MeshStandardMaterial({color:'#b6b9ae',metalness:.2,roughness:.64}),fittings);
  const diffuser=new THREE.InstancedMesh(new THREE.CylinderGeometry(.022,.022,1.16,8),
   new THREE.MeshStandardMaterial({color:'#efeee5',roughness:.4}),fittings*2);
@@ -59,7 +59,7 @@ export function refineForm6Walkway(root){
  for(let i=0;i<fittings;i++){
   const z=-18+i*6;
   fixture.setMatrixAt(i,matrix.makeTranslation(7.65,3.493,z));
-  for(let j=0;j<2;j++)diffuser.setMatrixAt(i*2+j,matrix.makeRotationX(Math.PI/2).setPosition(7.65+(j-.5)*.086,3.456,z));
+  for(let j=0;j<2;j++)diffuser.setMatrixAt(i*2+j,matrix.makeRotationZ(Math.PI/2).setPosition(7.65,3.456,z+(j-.5)*.086));
  }
  for(const mesh of [ribs,edgeRails,fixture,diffuser]){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();group.add(mesh);}
  root.add(group);return group;

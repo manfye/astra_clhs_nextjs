@@ -43,31 +43,81 @@ try{
  for(const writer of [true,false]){
   const context=await browser.newContext({viewport:writer?{width:1000,height:680}:{width:390,height:844},hasTouch:!writer,isMobile:!writer});
   const page=await context.newPage();
-  await page.goto(base+'/campus/index.html?view=bell-view');
-  await page.locator('#walk:enabled').waitFor({timeout:120000});
-  if(writer)await page.keyboard.press('n');
-  else{await page.locator('#tools-toggle').click();await page.locator('#notes-open').click();}
-  await page.locator('#notes-dialog[open]').waitFor();
-  await page.getByText('3 of 3 notes left this session.').waitFor();
+  await page.goto(writer?base+'/campus/index.html?view=bell-view':base);
+  const view=writer?page:await (await page.locator('iframe').elementHandle()).contentFrame();
+
+  await view.locator('#walk:enabled').waitFor({timeout:120000});
+  if(!writer)await view.selectOption('#destination','bell-view');
   if(writer){
-   await page.keyboard.press('n');assert.equal(await page.locator('#note-text').inputValue(),'n');
-   await page.getByLabel('Leave a memory here').fill('Meeting the class beside the bell.');
-   await page.getByLabel('Batch year').fill('2012');
-   await page.locator('#note-submit').click();
-   await page.getByText('Pinned here for other visitors.').waitFor();
+   await page.route('**/api/campus-notes?session=1',route=>route.fulfill({status:503,body:'{}'}),{times:1});
+   await page.keyboard.press('n');
+  }
+  else{await view.locator('#tools-toggle').click();await view.locator('#notes-open').click();}
+  await view.locator('#notes-dialog[open]').waitFor();
+  if(writer){
+   await view.getByLabel('Leave a memory here').fill('Keep my draft');
+   const retry=view.getByRole('button',{name:'Retry allowance'});
+   await retry.waitFor({timeout:4000});
+   assert(await view.locator('#note-submit').isDisabled());
+   await retry.click();
+   await view.getByText('3 of 3 notes left this session.').waitFor();
+   assert.equal(await view.locator('#note-text').inputValue(),'Keep my draft');
+   await view.locator('#note-text').fill('');
+  }else{
+   await view.getByText('3 of 3 notes left this session.').waitFor();
+   assert(await view.locator('#notes-title').evaluate(el=>el===document.activeElement),'opening from the menu starts in reading mode');
+  }
+  if(writer){
+   await page.keyboard.press('n');assert.equal(await view.locator('#note-text').inputValue(),'n');
+   await view.getByLabel('Leave a memory here').fill('Meeting the class beside the bell.');
+   await view.getByLabel('Batch year').fill('2012');
+   await view.locator('#note-submit').click();
+   await view.getByText('Pinned here for other visitors.').waitFor();
    assert.equal(notes().length,1);
    const note=JSON.parse(notes()[0].body);
    assert.equal(note.name,'');assert.equal(note.year,'2012');assert(Number.isFinite(note.y)&&Number.isFinite(Date.parse(note.date)));
   }else{
-   await page.getByText('Meeting the class beside the bell.').waitFor();
-   assert.match(await page.locator('#note-list').textContent(),/2012.*Right here/s);
-   await page.getByLabel('Leave a memory here').fill('One more memory.');
-   await page.locator('#note-submit').click();await page.getByText('Pinned here for other visitors.').waitFor();
-   assert.match(await page.locator('#note-list').textContent(),/Anonymous/);
+   await view.getByText('Meeting the class beside the bell.').waitFor();
+   assert.match(await view.locator('#note-list').textContent(),/2012.*Right here/s);
+   await view.getByLabel('Leave a memory here').fill('One more memory.');
+   await view.locator('#note-submit').click();await view.getByText('Pinned here for other visitors.').waitFor();
+   assert.match(await view.locator('#note-list').textContent(),/Anonymous/);
   }
-  if(writer)await page.keyboard.press('Escape');else await page.getByRole('button',{name:'Show spot'}).first().click();
-  assert(!await page.locator('#notes-dialog').isVisible());
-  assert(await page.locator('body.walking').count());
+  if(writer)await page.keyboard.press('Escape');
+  else{
+   const row=view.locator('#note-list li').filter({hasText:'Meeting the class beside the bell.'});
+   await row.getByRole('button',{name:'Show spot'}).click();
+   await view.locator('#map-panel[open] #map-note-caption:visible').waitFor();
+   assert.match(await view.locator('#map-note-caption').textContent(),/right here/i);
+   const note=JSON.parse(notes()[0].body);
+   assert.equal(await view.locator('#map-note-pin').getAttribute('transform'),`translate(${note.x} ${note.z})`);
+   assert(await view.locator('#map-note-pin').isVisible());
+   for(const [width,height] of [[390,844],[568,320]]){
+    await page.setViewportSize({width,height});
+    const fits=await view.locator('#map-note-caption').evaluate(el=>{
+     const caption=el.getBoundingClientRect(),panel=el.closest('[popover]').getBoundingClientRect();
+     return caption.top>=panel.top&&caption.bottom<=panel.bottom&&caption.right<=panel.right;
+    });
+    assert(fits,'saved spot caption fits the open map');
+   }
+   assert(await view.locator('#map-panel summary').evaluate(e=>e===document.activeElement));
+   await page.keyboard.press('Escape');
+   assert(await view.locator('canvas:focus').count());
+   await view.selectOption('#destination','field-view');
+   await view.locator('#tools-toggle').tap();await view.locator('#map-panel summary').tap();
+   await view.waitForFunction(()=>/\d+ m away/.test(document.querySelector('#map-note-caption').textContent));
+   const metres=parseInt((await view.locator('#map-note-caption').textContent()).match(/\d+/)[0]);
+   const pose=(await view.locator('#render-stats').getAttribute('data-camera')).split(',').map(Number);
+   assert.equal(metres,Math.round(Math.hypot(note.x-pose[0],note.z-pose[2])),'distance follows the walking position');
+   await page.keyboard.press('Escape');
+  }
+  assert(!await view.locator('#notes-dialog').isVisible());
+  assert(await view.locator('body.walking').count());
+  if(!writer){
+   await view.locator('#walk').tap();await view.locator('#tools-toggle').tap();await view.locator('#map-panel summary').tap();
+   assert(await view.locator('#map-note-caption').isHidden());
+   assert(await view.locator('#map-note-pin').isHidden());
+  }
   if(writer){
    const other=await context.newPage();await other.goto(base+'/api/campus-notes?area=bell-view');
    const submit=(target,id,text)=>target.evaluate(async({id,text,note})=>{
@@ -80,15 +130,16 @@ try{
    const competing=await Promise.all([submit(page,crypto.randomUUID(),'Final spot A'),submit(other,crypto.randomUUID(),'Final spot B')]);
    assert.deepEqual(competing.map(r=>r.status).sort(),[201,429]);
    await other.close();await page.bringToFront();
-   await page.reload({waitUntil:'domcontentloaded'});await page.locator('#walk:enabled').waitFor({timeout:120000});await page.keyboard.press('n');
-   await page.getByText('All 3 notes pinned for this session.').waitFor();
-   assert(await page.locator('#note-submit').isDisabled());
+   await page.reload({waitUntil:'domcontentloaded'});await view.locator('#walk:enabled').waitFor({timeout:120000});await page.keyboard.press('n');
+   await view.getByText('All 3 notes pinned for this session.').waitFor();
+   assert(await view.locator('#note-submit').isDisabled());
+   assert(await view.locator('#notes-title').evaluate(el=>el===document.activeElement),'after all notes are pinned, keyboard visitors can read the dialog');
    assert.equal(notes().length,3);
   }
   await context.close();
  }
  assert.equal(notes().length,4);
- console.log('N shortcut, touch entry, anonymous reading, idempotent retries, cross-tab three-note cap, refresh and independent sessions passed.');
+ console.log('Keyboard and touch notes, draft recovery, map pin and distance, idempotent writes, session limits and independent guest sessions passed.');
 }finally{
  await browser?.close();app.kill();fixture.closeAllConnections();fixture.close();
 }

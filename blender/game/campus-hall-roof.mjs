@@ -15,7 +15,14 @@ function foldedSheets(run,width,thickness){
  section.lineTo(width/2,thickness/2);section.lineTo(width/2,-thickness/2);section.closePath();
  const g=new THREE.ExtrudeGeometry(section,{depth:run,bevelEnabled:false});
  g.translate(0,0,-run/2);g.rotateY(-Math.PI/2);
- const {position,uv}=g.attributes;
+ // Subpixel rib faces otherwise alternate between dark and bright pixels in the aerial view.
+ // Preserve the folded edge silhouette and soften only the upward-facing rib normals.
+ const {position,uv,normal}=g.attributes;
+ const n=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
+ for(let i=0;i<normal.count;i++){
+  n.fromBufferAttribute(normal,i);
+  if(n.y>0&&n.y<.99){n.lerp(up,.68).normalize();normal.setXYZ(i,n.x,n.y,n.z);}
+ }
  for(let i=0;i<position.count;i++)uv.setXY(i,position.getX(i)/6,position.getZ(i)/(step*8));
  return g;
 }
@@ -89,6 +96,7 @@ function addFrontageRoofFinish(root,hallMaterial){
   const width=span.maxX-span.minX,depth=span.maxZ-span.minZ;
   const sheet=new THREE.Mesh(foldedSheets(depth,width,.036),hallMaterial);
   sheet.rotation.y=Math.PI/2;
+  sheet.userData.noCastShadow=true;sheet.receiveShadow=true;
   sheet.name='Front roof / pale sheet finish';sheet.position.set((span.minX+span.maxX)/2,span.surfaceY,(span.minZ+span.maxZ)/2);group.add(sheet);
  }
  root.add(group);return group;

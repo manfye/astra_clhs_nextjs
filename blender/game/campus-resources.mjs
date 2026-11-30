@@ -1,7 +1,7 @@
 /** Dispose shared scene resources once, including nested material textures. */
 export function disposeObject(root){
  const geometries=new Set(),materials=new Set(),textures=new Set();
- root.traverse(o=>{if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])materials.add(m);});
+ root.traverse(o=>{if(o.isInstancedMesh)o.dispose();if(o.geometry)geometries.add(o.geometry);for(const m of o.material?(Array.isArray(o.material)?o.material:[o.material]):[])materials.add(m);});
  for(const m of materials){for(const v of Object.values(m))if(v?.isTexture)textures.add(v);m.dispose();}
  for(const g of geometries)g.dispose();for(const t of textures)t.dispose();
 }

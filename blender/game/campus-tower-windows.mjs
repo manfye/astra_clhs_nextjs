@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {towerWindows as study} from '../../data/clock-crown-study.mjs';
+import {towerWindows as study,inscriptionPier as pier} from '../../data/clock-crown-study.mjs';
 import {subtractGeometryBox} from './geometry-cutout.mjs';
 
 /** Shallow window reveals, not reconstructed rooms or surveyed openings. */
@@ -29,6 +29,9 @@ export function refineTowerWindows(root){
   if(!batches.has(name))batches.set(name,{material,size:[w,h,d],matrices:[]});
   batches.get(name).matrices.push(new THREE.Matrix4().makeTranslation(x,y,z));
  }
+ const spine=new THREE.Mesh(new THREE.BoxGeometry(pier.width,pier.top-pier.bottom,pier.backZ-pier.frontZ),plaster);
+ spine.name='Tower / school-name pier';spine.position.set(pier.x,(pier.top+pier.bottom)/2,(pier.frontZ+pier.backZ)/2);
+ spine.castShadow=spine.receiveShadow=true;group.add(spine);
  const depth=study.recessZ-study.frontZ;
  for(const x of study.xs)for(const y of study.ys){
   const upper=y===14;

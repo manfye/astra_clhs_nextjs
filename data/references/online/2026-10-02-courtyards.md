@@ -20,3 +20,5 @@ School: SMJK Chung Ling, Air Itam, Penang (National Type). No private-school or 
 ## Verification
 
 See `docs/reviews/2026-10-02-courtyard-studies.md` for the local verification record. None of these checks establish a surveyed reconstruction, physical-device performance or deployment.
+
+The November courtyard pass uses staggered fired-clay courses with recessed mortar on the curved planter. The eastern approach frames the paving, hedge and galleries together, as in the archival photograph. The campus map links directly to the photograph at the amphitheatre and east academic courtyard stops.
