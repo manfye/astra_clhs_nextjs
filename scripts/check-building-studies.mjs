@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {academicRoofStudies,form6RoofStudy} from '../data/campus-building-studies.mjs';
-import {addAcademicWingRoofs,refineForm6Roof} from '../blender/game/campus-building-roofs.mjs';
+import {addAcademicWingRoofs,refineForm6Roof,updateAcademicRoofDetail} from '../blender/game/campus-building-roofs.mjs';
 import {form6FrontageBays,addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from '../blender/game/campus-building-windows.mjs';
 import {disposeObject} from '../blender/game/campus-resources.mjs';
 const root=new THREE.Group(),legacyRoofGeometry=new THREE.BoxGeometry(8,1,8),legacyRoofMaterial=new THREE.MeshStandardMaterial({name:'Game / Material_584'});
@@ -12,6 +12,16 @@ const roofs=addAcademicWingRoofs(root);roofs.updateMatrixWorld(true);
 assert.equal(legacyAcademic.geometry.attributes.position.count,0,'smooth source gable cannot conceal new tiles');assert.equal(remoteRoof.geometry,legacyRoofGeometry);assert(!legacyFreed,'shared remote roof remains live');
 let roofTriangles=0;for(const mesh of roofs.children){const positions=mesh.geometry.attributes.position;assert([...positions.array].every(Number.isFinite));roofTriangles+=(mesh.geometry.index?.count??positions.count)/3*(mesh.count??1);}
 assert(roofTriangles<220000,'ceramic courses have a bounded campus geometry cost');
+const slopes=roofs.children.filter(m=>m.name.endsWith('tiled slope'));
+const camera=new THREE.PerspectiveCamera(52,1,.1,15000);
+camera.position.set(0,400,0);
+assert(updateAcademicRoofDetail(roofs,camera,680));
+for(const mesh of slopes)assert.equal(mesh.geometry.drawRange.count,mesh.geometry.index.count/2,'Far roofs retain every top face');
+camera.position.set(academicRoofStudies[0].x,academicRoofStudies[0].ridgeY+1,academicRoofStudies[0].minZ);
+assert(updateAcademicRoofDetail(roofs,camera,680));
+assert.equal(slopes[0].geometry.drawRange.count,Infinity,'Restore close tile edges');
+updateAcademicRoofDetail(roofs,null);
+assert(slopes.every(mesh=>mesh.geometry.drawRange.count===Infinity),'The portable export retains the full roof');
 for(const r of academicRoofStudies){
  const ray=new THREE.Raycaster(new THREE.Vector3(r.x+3,30,(r.minZ+r.maxZ)/2),new THREE.Vector3(0,-1,0));
  const hit=ray.intersectObject(roofs,true)[0],expected=r.ridgeY-(r.ridgeY-r.eaveY)*3/r.halfWidth;

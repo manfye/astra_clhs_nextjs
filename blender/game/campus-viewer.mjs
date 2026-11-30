@@ -5,7 +5,7 @@ import {fitSportsCourt,fitSiteTrees} from './campus-school-finish.mjs';
 import {installSchoolShelter,schoolShelterSurfaces} from './campus-shelter.mjs';
 import {installGalleryLight} from './campus-gallery-light.mjs';
 import {finishPenangTerrain} from './campus-landscape.mjs';
-import {addAcademicWingRoofs,refineForm6Roof} from './campus-building-roofs.mjs';
+import {addAcademicWingRoofs,refineForm6Roof,updateAcademicRoofDetail} from './campus-building-roofs.mjs';
 import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from './campus-building-windows.mjs';
 import {openBellPassage} from './campus-bell-passage.mjs';
 import {addHeritageWalkway} from './campus-heritage-walkway.mjs';
@@ -60,7 +60,7 @@ for(const d of destinations){
  if(parent)parent.append(option);else select.insertBefore(option,select.firstChild);
 }
 select.value='wide';
-let disposed=false,renderer,scene,camera,controls,draco,atmosphere,lighting,vegetation,photoTrees,walker,interactions,penalty,basketball;
+let disposed=false,renderer,scene,camera,controls,academicRoofs,draco,atmosphere,lighting,vegetation,photoTrees,walker,interactions,penalty,basketball;
 let raf=0,lastFrame=0,lastSample=0,dirty=true,frameCount=0,drawCount=0,tourIndex=-1;
 let autoLow=false,slowFrames=0,quality='high',coreReady=false,navReady=false,lastVegetationPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
 const stats=$('render-stats'),statsSampler=createRenderSampler();
@@ -261,6 +261,7 @@ function frame(time){
  }
  guestNotes?.update(Boolean(walker?.active&&!outbreak?.active&&!penalty?.active&&!basketball?.active));
  walkDetail?.updateRoomLight(camera);
+ if(updateAcademicRoofDetail(academicRoofs,camera,renderer.domElement.height))lighting?.invalidate();
  lighting?.update();
  if(dirty||active||orbitMoving){renderer.info.reset();renderer.render(scene,camera);drawCount++;dirty=false;}
  frameCount++;
@@ -306,7 +307,7 @@ try{
  const campus=await load('./campus/campus-game.glb',event=>{if(event.total){$('load-progress').value=event.loaded/event.total;status.textContent=`Loading campus architecture · ${Math.round(event.loaded/event.total*100)}%`;}else status.textContent=`Loading campus architecture · ${(event.loaded/1e6).toFixed(1)} MB`;});
  openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);const comprehensive=addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);
  const fallbackLetters=refineEntranceLettering(campus.scene);
- refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);const hallFloor=refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
+ refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);academicRoofs=addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);const hallFloor=refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
  registerGlazing(campus.scene);
  // The hall photo shows an even wash from the two long side galleries.
  for(const z of [-87,-61])for(const x of [1,13]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(x,7,z);scene.add(light);}
@@ -513,6 +514,7 @@ export async function getSchoolExportScene(){
  if(basketballTask)await basketballTask.load();
  if(failed.size)throw new Error('Missing school assets: '+[...failed.keys()].join(', '));
  for(const entry of glazing)setGlazingDetail(entry,true);
+ updateAcademicRoofDetail(academicRoofs,null);
  walkDetail?.showForExport();
  return scene;
 }

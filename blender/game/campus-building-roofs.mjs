@@ -31,6 +31,23 @@ function kilnVariation(x,y,seed){
   THREE.MathUtils.lerp(grain(ix,iy+1),grain(ix+1,iy+1),u),v);
 }
 
+const roofDrawRanges=new WeakMap(),localEye=new THREE.Vector3();
+
+/** Omit the 18 mm tile edges when they project to less than half a pixel. */
+export function updateAcademicRoofDetail(group,camera,pixelHeight){
+ const ranges=roofDrawRanges.get(group);
+ if(!ranges)return false;
+ const focalPixels=camera?pixelHeight/(2*Math.tan(THREE.MathUtils.degToRad(camera.fov*.5))):Infinity;
+ if(camera)group.worldToLocal(camera.getWorldPosition(localEye));
+ let changed=false;
+ for(const {geometry,topCount} of ranges){
+  const full=!camera||geometry.boundingBox.distanceToPoint(localEye)<=.018*focalPixels/.5;
+  const count=full?Infinity:topCount;
+  if(geometry.drawRange.count!==count){geometry.setDrawRange(0,count);changed=true;}
+ }
+ return changed;
+}
+
 export function addAcademicWingRoofs(root){
  // Served GLB retains smooth generic gables above its roof slabs. Replace only
  // those elevated roof batches, otherwise they conceal the new ceramic surface.
@@ -47,12 +64,12 @@ export function addAcademicWingRoofs(root){
  const tiles=tileTexture(),clay=new THREE.MeshStandardMaterial({name:'Photo study / academic ceramic tiles',color:'#785b4c',map:tiles,bumpMap:tiles,bumpScale:.008,roughness:.9,vertexColors:true});
  const plaster=new THREE.MeshStandardMaterial({name:'Photo study / academic gable plaster',color:'#e2dfcf',roughness:.9});
  const metal=new THREE.MeshStandardMaterial({color:'#727871',roughness:.75,metalness:.12});
- const gutters=[],caps=[],matrix=new THREE.Matrix4();
+ const gutters=[],caps=[],ranges=[],matrix=new THREE.Matrix4();
  for(const r of academicRoofStudies){
   const length=r.maxZ-r.minZ,rise=r.ridgeY-r.eaveY,z=(r.minZ+r.maxZ)/2;
   for(const sign of [-1,1]){
    // Shallow overlapping courses give close views a real ceramic silhouette.
-   const positions=[],uvs=[],colors=[],indices=[];
+   const positions=[],uvs=[],colors=[],indices=[],lips=[];
    const rows=Math.ceil(r.halfWidth/.42),columns=Math.ceil(length/.48),rowStep=r.halfWidth/rows,columnStep=length/columns;
    for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
     const start=positions.length/3,near=row*rowStep,far=Math.min(r.halfWidth,near+rowStep+.022),baseZ=r.minZ+col*columnStep;
@@ -75,11 +92,13 @@ export function addAcademicWingRoofs(root){
      const i=(start+5+sample)*3;positions.push(positions[i],positions[i+1]-.018,positions[i+2]);
      const j=(start+5+sample)*2;uvs.push(uvs[j],uvs[j+1]);colors.push(...rgb.map(c=>c*.84));
     }
-    for(let sample=0;sample<4;sample++)indices.push(start+5+sample,start+6+sample,start+11+sample,start+5+sample,start+11+sample,start+10+sample);
+    for(let sample=0;sample<4;sample++)lips.push(start+5+sample,start+6+sample,start+11+sample,start+5+sample,start+11+sample,start+10+sample);
    }
+   const topCount=indices.length;
+   for(const index of lips)indices.push(index);
    if(sign<0)for(let i=0;i<indices.length;i+=3)[indices[i],indices[i+1]]=[indices[i+1],indices[i]];
    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setIndex(indices);
-   geometry.computeVertexNormals();const material=clay;material.side=THREE.DoubleSide;
+   geometry.computeVertexNormals();geometry.computeBoundingBox();ranges.push({geometry,topCount});const material=clay;material.side=THREE.DoubleSide;
    const mesh=new THREE.Mesh(geometry,material);mesh.name=`Academic roof / OSM ${r.osmId} tiled slope`;group.add(mesh);
    gutters.push(matrix.clone().makeTranslation(r.x+sign*r.halfWidth,r.eaveY-.06,z));
   }
@@ -96,7 +115,7 @@ export function addAcademicWingRoofs(root){
  const gutter=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.13,1),metal,gutters.length);
  gutters.forEach((m,i)=>{const length=academicRoofStudies[Math.floor(i/2)].maxZ-academicRoofStudies[Math.floor(i/2)].minZ;m.scale(new THREE.Vector3(1,1,length));gutter.setMatrixAt(i,m);});gutter.name='Academic roofs / slim eave gutters';group.add(gutter);
  for(const mesh of group.children){mesh.castShadow=mesh.receiveShadow=true;if(mesh.isInstancedMesh){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}}
- root.add(group);return group;
+ roofDrawRanges.set(group,ranges);root.add(group);return group;
 }
 
 export function refineForm6Roof(root){
