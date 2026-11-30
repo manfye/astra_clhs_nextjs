@@ -73,7 +73,8 @@ function advanceTour(){choose(tourStops[tourIndex]);$('tour-start').hidden=true;
 $('tour-next').onclick=()=>{if(++tourIndex>=tourStops.length){endTour();return;}advanceTour();};$('tour-end').onclick=endTour;
 // One disclosure at a time keeps narrow screens usable.
 for(const id of ['settings','map-panel'])listen($(id),'toggle',()=>{if($(id).open)$(id==='settings'?'map-panel':'settings').open=false;if(coreReady)updateMap();invalidate();});
-function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active)endTour();invalidate();}
+function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
+ if(active)endTour();invalidate();}
 function updateMap(){
  const point=walker?.active?camera.position:controls.target;camera.getWorldDirection(direction);
  if($('map-panel').open)$('map-heading').setAttribute('transform',`translate(${point.x} ${point.z}) rotate(${Math.atan2(direction.x,-direction.z)*180/Math.PI})`);
@@ -92,8 +93,10 @@ function updateGlazing(){for(const entry of glazing){const near=quality!=='low'&
 function frame(time){
  raf=0;if(disposed||document.hidden||!coreReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
  if(walker?.active)walker.update(dt);else if(controls.enabled&&controls.update())dirty=true;
- penalty?.update(dt);basketball?.update(dt);if(interactions?.update(dt,time)){lighting?.invalidate();dirty=true;}
- const active=walker?.moving||interactions?.animating||penalty?.active||basketball?.active;
+ if(outbreak?.active)outbreak.update(dt);
+ else {penalty?.update(dt);basketball?.update(dt);}
+ if(!outbreak?.active&&interactions?.update(dt,time)){lighting?.invalidate();dirty=true;}
+ const active=outbreak?.active?outbreak.running:walker?.moving||interactions?.animating||penalty?.active||basketball?.active;
  if(active&&$('quality').value==='auto'&&quality==='high'){slowFrames=dt>.028?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>90){autoLow=true;applyQuality();}}
  if(time-lastSample>180||!active){
   if(camera.position.distanceToSquared(lastVegetationPosition)>.04){if(vegetation?.update(camera,quality))lighting?.invalidate();if(photoTrees?.update(camera,quality))lighting?.invalidate();lastVegetationPosition.copy(camera.position);updateGlazing();}
@@ -110,9 +113,9 @@ function frame(time){
  }
  if(continuing)invalidate();
 }
-let studentTask,basketballTask;
+let studentTask,basketballTask,outbreak;
 function maybeLoadNearby(){if(!navReady)return;if(studentTask&&!studentTask.attempted&&camera.position.distanceTo(mirrorLocation)<22)void studentTask?.load();if(basketballTask&&!basketballTask.attempted&&camera.position.distanceTo(courtLocation)<35)void basketballTask?.load();}
-function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);for(const f of cleanup)f();basketball?.dispose();penalty?.dispose();interactions?.dispose();walker?.dispose();lighting?.dispose();vegetation?.dispose();controls?.dispose();controls?.stopListenToKeyEvents();if(scene)disposeObject(scene);atmosphere?.dispose();draco?.dispose();renderer?.dispose();renderer?.forceContextLoss();}
+function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);for(const f of cleanup)f();outbreak?.dispose();basketball?.dispose();penalty?.dispose();interactions?.dispose();walker?.dispose();lighting?.dispose();vegetation?.dispose();controls?.dispose();controls?.stopListenToKeyEvents();if(scene)disposeObject(scene);atmosphere?.dispose();draco?.dispose();renderer?.dispose();renderer?.forceContextLoss();}
 listen(window,'pagehide',event=>{if(!event.persisted)dispose();else{cancelAnimationFrame(raf);raf=0;}});
 listen(window,'pageshow',()=>{raf=0;lastFrame=0;invalidate();});
 listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;lastFrame=0;}else invalidate();});
@@ -252,7 +255,23 @@ try{
    penalty.installFinish(asset.scene);
   });void pitchTask.load();
   const carTask=task('Car detail',async()=>{const asset=await load('./kancil/blue-kancil.glb');if(disposed)return;const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;car.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transmission;o.receiveShadow=true;}});campus.scene.add(car);lighting.invalidate();});void carTask.load();
-  navReady=true;maybeLoadNearby();
+  const outbreakButton=$('outbreak-start');
+  const startOutbreak=async()=>{
+   if(outbreakButton.disabled||penalty?.active||basketball?.active)return;
+   outbreakButton.disabled=true;outbreakButton.textContent='Opening outbreak…';endTour();
+   try{
+    if(!outbreak){
+     const {createOutbreak}=await import('./campus-outbreak.mjs');
+     const asset=await load('./arcade/spore-zombie.glb');
+     if(disposed)return;
+     outbreak=createOutbreak({scene,camera,walker,controls,navigation,boundary:data.boundary,model:asset.scene,destinations,invalidate});
+    }
+    if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value));
+   }catch(error){if(!disposed){console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Campus zombie escape to retry.');}}
+   finally{outbreakButton.disabled=false;outbreakButton.textContent='Campus zombie escape';}
+  };
+  navReady=true;maybeLoadNearby();outbreakButton.disabled=false;outbreakButton.onclick=startOutbreak;
+  if(new URLSearchParams(location.search).get('mode')==='outbreak')void startOutbreak();
  });void navigationTask.load();
  listen(window,'resize',()=>{camera.aspect=innerWidth/innerHeight;updateProjection();applyQuality();if(walker)walkState(walker.active);});
  listen(renderer.domElement,'webglcontextlost',event=>{event.preventDefault();cancelAnimationFrame(raf);raf=0;notice('Graphics paused. Reload the page to restore the campus.');$('retry').hidden=false;$('loading').hidden=false;status.textContent='Graphics connection lost. Your browser may be low on memory.';});

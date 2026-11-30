@@ -21,18 +21,7 @@ function paving(){
 }
 
 // A soft contact print anchors each moving figure without a second scene render.
-export function groundShadow(){
- const n=64,rgba=new Uint8Array(n*n*4);
- for(let v=0;v<n;v++)for(let u=0;u<n;u++){
-  const r=((u+.5)/n-.5)**2+((v+.5)/n-.5)**2;
-  const a=Math.max(0,1-4*r);
-  rgba.set([14,20,28,Math.round(170*a*a)],(v*n+u)*4);
- }
- const t=new THREE.DataTexture(rgba,n,n);t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
- const mesh=new THREE.Mesh(new THREE.PlaneGeometry(1.25,.89),
-  new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}));
- mesh.rotation.x=-Math.PI/2;mesh.position.set(.035,.021,.035);return mesh;
-}
+export {groundShadow} from './ground-shadow.mjs';
 
 function twilight(){
  const dome=new THREE.Mesh(new THREE.SphereGeometry(145,40,24),new THREE.ShaderMaterial({

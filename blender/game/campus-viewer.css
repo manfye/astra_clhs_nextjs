@@ -24,3 +24,8 @@ p{line-height:1.5}button,select,a,summary{touch-action:manipulation}.brand{posit
 }
 @media(max-height:500px){.explore{flex-wrap:wrap}.walking .visit{top:126px}}
 @media(max-width:700px) and (max-height:500px){.tools>details[open]{top:48px}.tool-content{max-height:calc(100dvh - 110px)}}
+
+body.outbreak .explore,body.outbreak .tools,body.outbreak .visit,body.outbreak .campus-interact,body.outbreak .mirror-memory,body.outbreak .brand,.playing #outbreak-start{display:none}
+body.outbreak>canvas{filter:saturate(.76) brightness(.9)}
+#outbreak-hud{position:fixed;z-index:6;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;margin:auto;max-width:540px;display:flex;align-items:center;gap:8px;padding:11px 14px;border-left:3px solid #f1b661;border-radius:5px;background:#192a26f5;color:#fffaf0;box-shadow:0 3px 18px #10231c35}
+#outbreak-hud>div{flex:1}#outbreak-hud strong{font:600 17px Georgia,serif}#outbreak-status{margin:4px 0 0;font-size:13px}#outbreak-guide{display:block;margin-top:4px;color:#f8d99e;font-size:12px;font-variant-numeric:tabular-nums}#outbreak-hud button{white-space:nowrap;font-size:13px}

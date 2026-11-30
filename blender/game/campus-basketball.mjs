@@ -25,7 +25,7 @@ export function installCampusBasketball({scene,campus,camera,controls,walker,man
  }
  function stop(){if(!active)return;active=false;controller.stop();panel.hidden=true;document.body.classList.remove('playing');if(aside)aside.hidden=false;controls.enabled=true;const forward=new THREE.Vector3(0,0,-1).applyQuaternion(snapshot.quaternion);walker.start(snapshot.position.x,snapshot.position.z,snapshot.position.x+forward.x,snapshot.position.z+forward.z);camera.quaternion.copy(snapshot.quaternion);invalidateShadow();}
  function kick(){if(!active)return;if(controller.state.phase==='finished'){controller.start();aim();invalidateShadow();}else controller.shoot();}
- function key(event){if(event.ctrlKey||event.metaKey||event.altKey)return;if(event.code!=='Escape'&&event.target?.tagName!=='CANVAS')return;
+ function key(event){if(document.body.classList.contains('outbreak'))return;if(event.ctrlKey||event.metaKey||event.altKey)return;if(event.code!=='Escape'&&event.target?.tagName!=='CANVAS')return;
   if(active&&event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();stop();}
   else if(active&&event.code==='Space'&&!event.repeat){event.preventDefault();kick();}
   else if(!active&&near&&event.code==='Enter'&&!event.repeat){event.preventDefault();start();}
