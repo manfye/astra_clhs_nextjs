@@ -1,3 +1,4 @@
+import {loadCampusRelief} from './campus-surface-stream.mjs';
 import {installWalkDetail} from './campus-walk-detail.mjs';
 import {openDisciplineConnections} from './campus-discipline-room.mjs';
 import {createScanApplicator} from './campus-scanned-finishes.mjs';
@@ -287,7 +288,7 @@ function maybeLoadNearby(){
   if(!resource.attempted&&inView(camera.position))void resource.load();
  }
  if(studentTask&&!studentTask.attempted&&camera.position.distanceTo(mirrorLocation)<22)void studentTask?.load();if(basketballTask&&!basketballTask.attempted&&camera.position.distanceTo(courtLocation)<35)void basketballTask?.load();}
-function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);for(const f of cleanup)f();outbreak?.dispose();basketball?.dispose();penalty?.dispose();interactions?.dispose();walker?.dispose();lighting?.dispose();vegetation?.dispose();controls?.dispose();controls?.stopListenToKeyEvents();if(scene)disposeObject(scene);atmosphere?.dispose();draco?.dispose();renderer?.dispose();renderer?.forceContextLoss();}
+function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);for(const f of cleanup)f();outbreak?.dispose();basketball?.dispose();penalty?.dispose();interactions?.dispose();walker?.dispose();lighting?.dispose();const releasedTextures=new Set();vegetation?.dispose(releasedTextures);controls?.dispose();controls?.stopListenToKeyEvents();if(scene)disposeObject(scene,releasedTextures);atmosphere?.dispose();draco?.dispose();renderer?.dispose();renderer?.forceContextLoss();}
 listen(window,'pagehide',event=>{if(!event.persisted)dispose();else{cancelAnimationFrame(raf);raf=0;}});
 listen(window,'pageshow',()=>{raf=0;lastFrame=0;invalidate();});
 listen(document,'visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(raf);raf=0;lastFrame=0;}else invalidate();});
@@ -306,8 +307,25 @@ try{
  // Collision metadata starts alongside the only required visual asset.
  const navigationPromise=Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]);
  void navigationPromise.catch(()=>{});
- status.textContent='Loading campus architecture…';
- const campus=await load('./campus/campus-game.glb',event=>{if(event.total){$('load-progress').value=event.loaded/event.total;status.textContent=`Loading campus architecture · ${Math.round(event.loaded/event.total*100)}%`;}else status.textContent=`Loading campus architecture · ${(event.loaded/1e6).toFixed(1)} MB`;});
+ status.textContent='Loading campus buildings…';
+ const preload=document.querySelector('link[data-campus-architecture]'),coreUrl=preload.href;
+ const progress=$('load-progress'),amount=$('load-amount');
+ const campus=await load(coreUrl,event=>{
+  const total=Number(preload.dataset.bytes)||event.total;
+  if(total){
+   const percent=Math.min(100,Math.floor(event.loaded/total*100));
+   progress.value=percent/100;amount.textContent=percent+'%';
+   if(percent===100){status.textContent='Preparing the 3D view…';progress.removeAttribute('value');amount.textContent='';}
+  }else amount.textContent=(event.loaded/1e6).toFixed(1)+' MB';
+ });
+ const detail=campus.parser.json.asset.extras;
+ if(detail?.campusReliefPack){
+  const relief=task('Campus surface detail',async()=>{
+   await loadCampusRelief(scene,new URL(detail.campusReliefPack,coreUrl),detail.campusReliefBytes,()=>disposed);
+   if(!disposed)invalidate();
+  });
+  loadOnApproach(relief,p=>p.y<90);
+ }
  openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);const comprehensive=addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);
  const fallbackLetters=refineEntranceLettering(campus.scene);
  refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);academicRoofs=addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);const hallFloor=refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
@@ -329,7 +347,7 @@ try{
  }
  coreReady=true;select.disabled=false;$('reset').disabled=false;$('tour-start').disabled=false;$('loading').hidden=true;invalidate();
  // Enrich the already usable overview. Failures never tear down core architecture.
- const treesTask=task('Trees',async()=>{const results=await Promise.allSettled([json('./vegetation/placements.json'),load('./vegetation/canopy-far.glb')]);const failure=results.find(r=>r.status==='rejected');if(failure){for(const r of results.slice(1))if(r.status==='fulfilled')disposeObject(r.value.scene);throw failure.reason;}const [data,farAsset]=results.map(r=>r.value);if(disposed){disposeObject(farAsset.scene);return;}vegetation=createVegetation({scene,data,farAsset,exclude:inReplacementArea});lastVegetationPosition.setScalar(Infinity);vegetation.update(camera,quality);lighting.invalidate();});
+ const treesTask=task('Trees',async()=>{const results=await Promise.allSettled([json('./vegetation/placements.json'),load('./vegetation/canopy-far.glb')]);const failure=results.find(r=>r.status==='rejected');if(failure){for(const r of results.slice(1))if(r.status==='fulfilled')disposeObject(r.value.scene);throw failure.reason;}const [data,farAsset]=results.map(r=>r.value);if(disposed){disposeObject(farAsset.scene);return;}vegetation=createVegetation({scene,data,farAsset,entranceTrees:photoTrees,exclude:inReplacementArea});lastVegetationPosition.setScalar(Infinity);vegetation.update(camera,quality);lighting.invalidate();});
  void treesTask.load();
  const shelterSurfaces=schoolShelterSurfaces(campus.scene);
  let applyShelter;
@@ -463,14 +481,13 @@ try{
   studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb');if(disposed)return;interactions.setStudent(asset);});
   basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await Promise.all([import('./campus-basketball.mjs'),load('./basketball/basketball-game.glb')]);if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
   const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
-  void penaltyTask.load();
   const pitchTask=task('Football field detail',async()=>{
    await penaltyTask.load();
    if(!penalty)throw new Error('Football controls unavailable');
    const asset=await load('./school/football.glb');
    if(disposed){disposeObject(asset.scene);return;}
    penalty.installFinish(asset.scene);
-  });void pitchTask.load();
+  });loadOnApproach(pitchTask,p=>p.y<80&&Math.abs(p.x)<130&&Math.abs(p.z+156)<105);
   const carTask=task('Car detail',async()=>{
    const asset=await load('./kancil/blue-kancil.glb');
    if(disposed)return;

@@ -3,13 +3,16 @@ import {readFile,mkdtemp,mkdir,writeFile,rm} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
-import {decodedView} from './meshopt-glb.mjs';
+import {packageCampusOverview} from './package-campus-overview.mjs';
+import {unpackGlb,decodedView} from './meshopt-glb.mjs';
 import {selectWebAsset} from './select-web-asset.mjs';
 import {createRenderSampler} from '../blender/game/render-sampling.mjs';
 const root=process.cwd(),source=path.join(root,'blender/game'),optimized=path.join(root,'blender/web-assets');
 const manifest=JSON.parse(await readFile(path.join(optimized,'manifest.json')));
 const hash=b=>createHash('sha256').update(b).digest('hex');
-const assets=JSON.parse(await readFile(new URL('./campus-runtime-assets.json',import.meta.url)));
+const registry=JSON.parse(await readFile(new URL('./campus-runtime-assets.json',import.meta.url)));
+const coreAsset=registry.find(entry=>entry.overview);
+const assets=registry.map(entry=>entry.source??entry);
 assert.deepEqual(manifest.assets.map(e=>e.source).sort(),assets.filter(p=>p.endsWith('.glb')).sort());
 let before=0,after=0;
 for(const entry of manifest.assets){
@@ -25,6 +28,22 @@ for(const entry of manifest.assets){
 }
 const temp=await mkdtemp(path.join(tmpdir(),'campus-cache-check-'));
 try{
+ const full=await selectWebAsset(source,optimized,coreAsset.source,manifest);
+ const complete=await readFile(full.path);
+ await writeFile(path.join(temp,path.basename(coreAsset.source)),complete);
+ const opening=await readFile(path.join(temp,await packageCampusOverview(temp,coreAsset)));
+ const original=unpackGlb(complete),overview=unpackGlb(opening);
+ assert(opening.length<complete.length*.83,'The opening campus must defer at least 17% of the model');
+ const detail=await readFile(path.join(temp,overview.doc.asset.extras.campusReliefPack));
+ assert.equal(detail.length,overview.doc.asset.extras.campusReliefBytes);
+ const deferred=new Map(overview.doc.images.filter(i=>i.extras?.campusRelief).map(i=>[i.bufferView,i.extras.campusRelief]));
+ for(const [index,v] of original.doc.bufferViews.entries()){
+  const expected=original.bin.subarray(v.byteOffset??0,(v.byteOffset??0)+v.byteLength);
+  const next=overview.doc.bufferViews[index],range=deferred.get(index);
+  const actual=range?detail.subarray(range[0],range[0]+range[1]):overview.bin.subarray(next.byteOffset,next.byteOffset+next.byteLength);
+  assert(actual.equals(expected),'Opening view / surface pack lost source buffer '+index);
+ }
+ for(const key of ['nodes','meshes','accessors','materials','textures','scenes'])assert.deepEqual(original.doc[key],overview.doc[key]);
  const src=path.join(temp,'source'),opt=path.join(temp,'optimized');await mkdir(src);await mkdir(opt);
  await writeFile(path.join(src,'test.glb'),'original');await writeFile(path.join(opt,'test.glb'),'short');
  const record={assets:[{source:'test.glb',original_bytes:8,optimized_bytes:5,source_sha256:hash('original'),optimized_sha256:hash('short')}]};

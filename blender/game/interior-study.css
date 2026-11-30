@@ -30,3 +30,7 @@ canvas:focus-visible{outline:3px solid #315b48;outline-offset:-3px}
  summary{max-width:100%}
  button{position:static;margin-top:2px}
 }
+
+#study-status{position:absolute;z-index:1;top:50%;left:50%;transform:translate(-50%,-50%);width:max-content;max-width:calc(100% - 32px);padding:12px 16px;border-radius:5px;background:#fbfaf1;color:#233b30;text-align:center}
+#study-status button{position:static;margin:6px auto 0}
+#study-status button:not([hidden]){display:block}

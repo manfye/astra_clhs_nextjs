@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chung Ling · Campus explorer</title>
-<link rel="preload" as="fetch" href="./campus/campus-game.glb" crossorigin>
+<link data-campus-architecture rel="preload" as="fetch" href="./campus/campus-game.glb" crossorigin>
 <link rel="stylesheet" href="./campus-viewer.css">
 <link rel="stylesheet" href="./campus-games.css">
 <link rel="stylesheet" href="./campus-school-memories.css">
@@ -47,7 +47,7 @@
 </div></details>
 </div>
 </div>
-<section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
+<section id="loading" aria-labelledby="loading-title"><div class="arrival-panel"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><div class="arrival-progress"><progress id="load-progress" aria-label="Campus download progress"></progress><span id="load-amount" aria-hidden="true"></span></div><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></div></section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
 <div id="slip-targets" hidden></div>
 <button id="memory-discover" class="campus-interact" aria-keyshortcuts="Enter" aria-haspopup="dialog" hidden><span></span> <kbd aria-hidden="true">Enter</kbd></button>
@@ -115,5 +115,12 @@
 <p id="walk-help">WASD to walk · Drag to orbit · Scroll to zoom</p>
 <div id="notice" role="status" hidden><span></span><button id="retry-extras" hidden>Retry extras</button></div>
 <footer>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></footer>
-<script type="module" src="./campus-viewer.mjs"></script>
+<link rel="modulepreload" href="./campus-viewer.mjs">
+<script type="module">
+import('./campus-viewer.mjs').catch(()=>{
+ document.getElementById('status').textContent='The explorer could not start. Check your connection and try again.';
+ document.getElementById('load-progress').hidden=true;
+ const retry=document.getElementById('retry');retry.hidden=false;retry.onclick=()=>location.reload();
+});
+</script>
 </body></html>

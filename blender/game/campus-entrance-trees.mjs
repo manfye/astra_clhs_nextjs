@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {entranceTrees} from '../../data/entrance-tree-study.mjs';
-import {createCanopyLeaves,createLeafSprayMap,lightLeafSprays} from './campus-leaves.mjs';
+import {applyLeafScans,createCanopyLeaves,createLeafSprayMap,lightLeafSprays} from './campus-leaves.mjs';
 
 export function addEntranceTrees(root){
  const group=new THREE.Group();group.name='Photo study / mature entrance trees';
@@ -12,9 +12,11 @@ export function addEntranceTrees(root){
  const texture=new THREE.DataTexture(pixels,64,256);texture.colorSpace=THREE.SRGBColorSpace;texture.wrapS=texture.wrapT=THREE.RepeatWrapping;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.needsUpdate=true;
  const bark=new THREE.MeshStandardMaterial({map:texture,bumpMap:texture,bumpScale:.035,roughness:.94});
  const leafMaterial=new THREE.MeshStandardMaterial({map:createLeafSprayMap(),alphaTest:.28,vertexColors:true,side:THREE.DoubleSide,roughness:.88});
+ leafMaterial.map.flipY=true;
  lightLeafSprays(leafMaterial);
+ group.applyLeafScans=packed=>{const fallback=leafMaterial.map;if(applyLeafScans(leafMaterial,packed))fallback.dispose();};
  const clustersPerTree=24;
- const leafGeometry=[1,2].map(createCanopyLeaves);
+ const leafGeometry=[1,2].map(lod=>createCanopyLeaves(lod,true));
  const trees=[];
  const matrix=new THREE.Matrix4(),quaternion=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
  for(const tree of entranceTrees){
@@ -33,7 +35,10 @@ export function addEntranceTrees(root){
    const angle=phase+i*Math.PI/3+random()*.49,reach=tree.spread*(.41+random()*.27);
    const elbow=base.clone().add(new THREE.Vector3(Math.cos(angle)*reach,tree.height*(.47+.13*random()),Math.sin(angle)*reach));
    const attachment=base.clone().lerp(fork,.42+random()*.57);
-   branch(attachment,elbow,tree.radius*(.34+random()*.14),.13);
+   const radius=tree.radius*(.34+random()*.14);
+   // Continue one leader through the fork. Overlap the shoulder so the trunk
+   // keeps its volume where the more horizontal boughs peel away.
+   branch(i===0?fork.clone().lerp(base,.04):attachment,elbow,i===0?tree.radius*.64:radius,.13);
    for(let j=0;j<3;j++){
     const turn=angle+(j-1)*(.35+.30*random()),r=tree.spread*(.64+random()*.36);
     const tip=base.clone().add(new THREE.Vector3(Math.cos(turn)*r,tree.height*(.60+random()*.35),Math.sin(turn)*r));
@@ -94,13 +99,31 @@ function treeBranches(segments){
  const attributes={position:[],normal:[],uv:[]},indices=[];
  for(const {a,b,r0,r1} of segments){
   const control=a.clone().lerp(b,.42);control.y=a.y+(b.y-a.y)*.57;
+  const azimuth=a.x*.37+a.z*.51+b.y*.18;
+  const lateral=new THREE.Vector3(b.z-a.z,0,a.x-b.x).normalize();
+  control.addScaledVector(lateral,Math.sin(azimuth)*.045*a.distanceTo(b));
   const curve=new THREE.CatmullRomCurve3([a,control,b]),rings=r0<.08?4:8,sides=r0<.08?5:10,geometry=new THREE.TubeGeometry(curve,rings,1,sides,false);
   const position=geometry.getAttribute('position'),point=new THREE.Vector3();
+  const length=curve.getLength();
   for(let ring=0;ring<=rings;ring++){
    const t=ring/rings,center=curve.getPointAt(t),radius=r0+(r1-r0)*t;
-   for(let j=0;j<=sides;j++){const index=ring*(sides+1)+j;point.fromBufferAttribute(position,index).sub(center).multiplyScalar(radius).add(center);position.setXYZ(index,point.x,point.y,point.z);geometry.attributes.uv.setXY(index,j/sides*2*Math.PI*r0,t*curve.getLength());}
+   for(let j=0;j<=sides;j++){
+    const theta=j/sides*2*Math.PI;
+    const ridge=.058*Math.cos(3*theta+azimuth+.45*t)+.041*Math.sin(5*theta-azimuth);
+    const index=ring*(sides+1)+j;
+    point.fromBufferAttribute(position,index).sub(center).multiplyScalar(radius*(1+ridge)).add(center);
+    position.setXYZ(index,point.x,point.y,point.z);
+    geometry.attributes.uv.setXY(index,azimuth+theta*r0,t*length+.71*azimuth);
+   }
   }
   geometry.computeVertexNormals();
+  // Adjacent vertices at the UV seam occupy the same spot and share a bark normal.
+  const normal=geometry.getAttribute('normal'),endNormal=new THREE.Vector3();
+  for(let ring=0;ring<=rings;ring++){
+   const first=ring*(sides+1),last=first+sides;
+   point.fromBufferAttribute(normal,first).add(endNormal.fromBufferAttribute(normal,last)).normalize();
+   normal.setXYZ(first,point.x,point.y,point.z);normal.setXYZ(last,point.x,point.y,point.z);
+  }
   const first=attributes.position.length/3;
   for(const name of Object.keys(attributes))attributes[name].push(...geometry.getAttribute(name).array);
   for(const index of geometry.index.array)indices.push(first+index);

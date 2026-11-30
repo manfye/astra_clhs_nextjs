@@ -162,12 +162,12 @@ for vertices,faces,shades,surface_uv,centers in batches:
 if garden_floor:
     sys.path.insert(0,str(Path(__file__).parent))
     from courtyard_litter import model_leaf_litter
-    model_leaf_litter(garden_floor)
     from bell_garden_hedges import model_bell_hedges
     from amphitheatre_hedge import model_amphitheatre_hedge
-    hedges, floor, court, planters = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
-        "import {bellHedges,bellGarden,amphitheatre,amphitheatrePlanters} from './data/courtyard-studies.mjs'; console.log(JSON.stringify([bellHedges,bellGarden.soilFloor,amphitheatre,amphitheatrePlanters]))"], cwd=ROOT))
-    model_bell_hedges(hedges, floor)
+    hedges, garden, court, planters = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
+        "import {bellHedges,bellGarden,amphitheatre,amphitheatrePlanters} from './data/courtyard-studies.mjs'; console.log(JSON.stringify([bellHedges,bellGarden,amphitheatre,amphitheatrePlanters]))"], cwd=ROOT))
+    model_leaf_litter(garden_floor, garden)
+    model_bell_hedges(hedges, garden['soilFloor'])
     model_amphitheatre_hedge(court, planters)
 
 bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',export_animations=False,

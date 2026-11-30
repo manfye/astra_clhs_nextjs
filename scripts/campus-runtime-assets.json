@@ -1,4 +1,6 @@
 [
+  "campus-arrival.webp",
+  "campus-arrival-portrait.webp",
   "arcade/zombie-jelly.glb",
   "school/surface-scans.glb",
   "school/walk-detail.glb",
@@ -17,7 +19,11 @@
   "frontage/gallery-skylight.bin",
   "frontage/entrance-joinery.glb",
   "landscape/penang-hills.glb",
-  "campus/campus-game.glb",
+  {
+    "source": "campus/campus-game.glb",
+    "overview": "campus/campus-overview.glb",
+    "surfacePack": "campus/surface-detail-[hash].bin"
+  },
   "campus/navigation.json",
   "campus/interactions.json",
   "dewan-collision.json",

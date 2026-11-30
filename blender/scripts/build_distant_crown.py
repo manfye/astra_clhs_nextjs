@@ -2,17 +2,15 @@
 from pathlib import Path
 import json
 import subprocess
-import struct
-import zlib
 from tempfile import TemporaryDirectory
 import bpy
 
 root=Path(__file__).resolve().parents[2]
 data=json.loads(subprocess.check_output(['node','--input-type=module','-e',"""
- import {createCanopyLeaves,createLeafSprayMap} from './blender/game/campus-leaves.mjs';
- const g=createCanopyLeaves(3),map=createLeafSprayMap().image;
+ import {createCanopyLeaves} from './blender/game/campus-leaves.mjs';
+ const g=createCanopyLeaves(3);
  console.log(JSON.stringify([Array.from(g.attributes.position.array),
-  Array.from(g.attributes.color.array),Array.from(g.index.array),Array.from(g.attributes.uv.array),[map.width,map.height,Array.from(map.data)],Array.from(g.attributes.normal.array)]));
+  Array.from(g.attributes.color.array),Array.from(g.index.array),Array.from(g.attributes.uv.array),Array.from(g.attributes.normal.array)]));
 """],cwd=root))
 def triples(values):
     return zip(*[iter(values)]*3)
@@ -23,7 +21,7 @@ leaf=bpy.data.meshes.new('Folded broadleaf sprays')
 leaf.from_pydata([(x,-z,y) for x,y,z in triples(data[0])],[],list(triples(data[2])))
 for polygon in leaf.polygons:
     polygon.use_smooth=True
-leaf.normals_split_custom_set_from_vertices([(x,-z,y) for x,y,z in triples(data[5])])
+leaf.normals_split_custom_set_from_vertices([(x,-z,y) for x,y,z in triples(data[4])])
 uv=leaf.uv_layers.new(name='Leaflet spray')
 for loop in leaf.loops:
     i=loop.vertex_index*2
@@ -41,20 +39,23 @@ mat.node_tree.links.new(color.outputs['Color'],mat.node_tree.nodes['Principled B
 leaf.materials.append(mat)
 mat.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.85
 leaf.color_attributes.active_color=attr
-# Store the same cutout in the reusable GLB so standalone viewers show the leaflets.
-width,height,rgba=data[4]
-def chunk(tag,payload):
-    return struct.pack('>I',len(payload))+tag+payload+struct.pack('>I',zlib.crc32(tag+payload))
-rows=b''.join(b'\x00'+bytes(rgba[y*width*4:(y+1)*width*4]) for y in reversed(range(height)))
-png=b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',width,height,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(rows))+chunk(b'IEND',b'')
+# The browser and standalone export both read these maps from this GLB.
 with TemporaryDirectory() as tmp:
-    f=Path(tmp)/'compound-leaflets.png'
-    f.write_bytes(png)
+    subprocess.run(['python3', str(root/'blender/scripts/bake_leaf_sprays.py'), tmp], check=True)
     tree=mat.node_tree
-    tex=tree.nodes.new('ShaderNodeTexImage')
-    tex.image=bpy.data.images.load(str(f))
     shader=tree.nodes['Principled BSDF']
+    def scanned(kind, color_space):
+        node=tree.nodes.new('ShaderNodeTexImage')
+        node.image=bpy.data.images.load(str(Path(tmp)/f'leaf-{kind}.png'))
+        node.image.colorspace_settings.name=color_space
+        return node
+    tex=scanned('diffuse','sRGB')
     tree.links.new(tex.outputs['Color'],shader.inputs['Base Color'])
+    relief=tree.nodes.new('ShaderNodeNormalMap')
+    relief.inputs['Strength'].default_value=.43
+    tree.links.new(scanned('normal','Non-Color').outputs['Color'],relief.inputs['Color'])
+    tree.links.new(relief.outputs['Normal'],shader.inputs['Normal'])
+    tree.links.new(scanned('roughness','Non-Color').outputs['Color'],shader.inputs['Roughness'])
     mask=tree.nodes.new('ShaderNodeMath')
     mask.operation='GREATER_THAN'
     mask.inputs[1].default_value=.28

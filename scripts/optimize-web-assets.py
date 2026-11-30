@@ -13,7 +13,9 @@ import sys
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[1]
-ASSETS = [name for name in json.loads((ROOT / 'scripts/campus-runtime-assets.json').read_text()) if name.endswith('.glb')]
+registry = json.loads((ROOT / 'scripts/campus-runtime-assets.json').read_text())
+sources = [entry if isinstance(entry, str) else entry['source'] for entry in registry]
+ASSETS = [name for name in sources if name.endswith('.glb')]
 EXT = 'EXT_texture_webp'
 
 def digest(data):

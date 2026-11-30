@@ -48,6 +48,17 @@ for(const lod of [0,1]){
 }
 const farSource=fs.readFileSync(new URL('../blender/game/vegetation/canopy-far.glb',import.meta.url));
 const farModel=JSON.parse(farSource.subarray(20,20+farSource.readUInt32LE(12)));
+const leafFinish=farModel.materials[farModel.meshes[0].primitives[0].material];
+assert.equal(leafFinish.alphaMode,'MASK','Tree backgrounds must stay transparent');
+assert(leafFinish.doubleSided&&leafFinish.normalTexture.scale>0&&leafFinish.normalTexture.scale<1);
+assert.equal(new Set([leafFinish.normalTexture.index,leafFinish.pbrMetallicRoughness.baseColorTexture.index,
+ leafFinish.pbrMetallicRoughness.metallicRoughnessTexture.index]).size,3,'The portable crown carries all three scanned leaf maps');
+const authored=createCanopyLeaves(3),browserCrown=createCanopyLeaves(3,true);
+for(let i=0;i<authored.attributes.uv.count;i++){
+ assert.equal(browserCrown.attributes.uv.getX(i),authored.attributes.uv.getX(i));
+ assert.equal(browserCrown.attributes.uv.getY(i),1-authored.attributes.uv.getY(i),'Browser leaves match the GLB texture orientation');
+}
+authored.dispose();browserCrown.dispose();
 const farIndices=farModel.meshes.flatMap(mesh=>mesh.primitives).reduce((sum,p)=>sum+farModel.accessors[p.indices].count,0);
 const farLeaves=createCanopyLeaves(3);
 assert.equal(farIndices,farLeaves.index.count,'Rebuild the Blender distant crown after changing its generator');

@@ -63,14 +63,14 @@ body.outbreak>canvas{filter:saturate(.76) brightness(.9)}
 #notes-dialog textarea,#notes-dialog input{box-sizing:border-box;width:100%;border:0;border-radius:0;color:var(--note-ink);font:italic 18px/28px Georgia,serif;background:transparent}
 #notes-dialog textarea{display:block;margin:8px 0 15px;padding:0 4px;min-height:84px;resize:vertical;background:repeating-linear-gradient(transparent 0 27px,var(--note-rule) 27px 28px);background-attachment:local}
 #notes-dialog textarea:focus-visible,#notes-dialog input:focus-visible{outline:2px solid #476b86;outline-offset:2px}
-#notes-dialog ::placeholder{color:#66747b;opacity:1}
+#notes-dialog ::placeholder{color:#394d55;opacity:1}
 .note-signature{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .note-signature label{font-size:13px;font-weight:bold}
-.note-signature small{font-size:12px;font-weight:normal;color:#535e61}
+.note-signature small{font-size:12px;font-weight:normal;color:#384b4e}
 #notes-dialog input{display:block;margin-top:6px;border-bottom:1px solid var(--note-rule);padding:3px 1px}
 .note-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 14px}
 #note-submit{border:0;border-radius:3px;background:var(--green);color:white;padding-inline:17px}
-#notes-quota,#note-status,#notes-read-status,#note-list small{font-size:13px;color:#4a5e60}
+#notes-quota,#note-status,#notes-read-status,#note-list small{font-size:13px;color:#35494b}
 #notes-quota{margin:0}
 .nearby-notes{margin-top:22px;padding-top:15px;border-top:1px dashed #aba38f}
 #notes-dialog h3{margin:0}
@@ -157,3 +157,17 @@ body:has(.choosing-wall) :is(.campus-interact,.game-joystick-zone,.visit,.explor
 #outbreak-fire{position:fixed;z-index:6;right:max(16px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));min-width:142px;min-height:50px;background:#b8f6ce;color:#133428;border:2px solid #375647;border-radius:28px;font-weight:bold}
 @media(max-width:560px){#jelly-count{display:block;margin:.2em 0 0}}
 @media(max-height:440px){#outbreak-chime{bottom:65px}#outbreak-fire{bottom:8px}}
+
+#loading{z-index:12;align-items:flex-start;justify-content:flex-end;padding:clamp(16px,5vw,64px);background:#d8ded3 url("./campus-arrival.webp") center/cover no-repeat;text-align:left}
+.arrival-panel{width:min(100%,360px);padding:20px 22px 12px;background:var(--paper);color:var(--ink,#233b30);border-radius:var(--radius);box-shadow:0 3px 18px #23362c24}
+#loading h1{font-size:clamp(23px,3vw,32px);margin:0 0 10px}
+#loading #status{margin:0;font-size:14px}
+.arrival-progress{display:flex;align-items:center;gap:10px;min-height:28px}
+#loading progress{flex:1;width:auto;margin:0}
+#load-amount{font-variant-numeric:tabular-nums;font-size:12px}
+#loading a{display:inline-flex;align-items:center;min-height:44px}
+#loading button:not([hidden]){display:block;margin:6px 0 0}
+@media(max-width:600px){#loading{padding:16px 16px max(16px,env(safe-area-inset-bottom));background-position:52% center}}
+body:has(#loading:not([hidden]))>:is(.brand,.explore,.tools,.visit,#walk-help){visibility:hidden}
+
+@media(max-width:600px) and (orientation:portrait){#loading{background-image:url("./campus-arrival-portrait.webp");background-position:center}}

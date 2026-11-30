@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import {chooseCanopyLod} from './vegetation-lod.mjs';
 import {disposeObject} from './campus-resources.mjs';
 import {campusCrownShapes} from './campus-crown-shapes.mjs';
-import {createCanopyLeaves,createLeafSprayMap,lightLeafSprays} from './campus-leaves.mjs';
+import {applyLeafScans,createCanopyLeaves,createLeafSprayMap,lightLeafSprays} from './campus-leaves.mjs';
 /** Spatial batches retain frustum culling; unchanged membership never uploads matrices. */
-export function createVegetation({scene,data,farAsset,exclude=()=>false}){
+export function createVegetation({scene,data,farAsset,entranceTrees,exclude=()=>false}){
  const basis=new THREE.Matrix4().makeRotationX(-Math.PI/2),inverse=basis.clone().invert();
  const shapes=campusCrownShapes(data.canopies);
  const matrices=[];
@@ -27,9 +27,13 @@ export function createVegetation({scene,data,farAsset,exclude=()=>false}){
   for(const cell of cells.values()){const batch=new THREE.InstancedMesh(geometry,material,cell.indices.length);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.count=0;batch.visible=false;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);cell.batches[lod].push(batch);batches[lod].push(batch);}
  }
  const foliage=new THREE.MeshStandardMaterial({name:'Canopy / vertex-coloured leaves',color:0xffffff,
-  map:createLeafSprayMap(),alphaTest:.28,roughness:0.8500000238418579,side:THREE.DoubleSide,vertexColors:true});
+  alphaTest:.28,roughness:0.8500000238418579,side:THREE.DoubleSide,vertexColors:true});
+ const packed=farAsset.scene.getObjectByProperty('isMesh',true)?.material;
+ let fallback;
+ if(applyLeafScans(foliage,packed))entranceTrees?.applyLeafScans(packed);
+ else{fallback=createLeafSprayMap();fallback.flipY=true;foliage.map=fallback;}
  lightLeafSprays(foliage);
- for(const lod of [0,1])addTemplate(lod,createCanopyLeaves(lod),foliage);
+ for(const lod of [0,1])addTemplate(lod,createCanopyLeaves(lod,true),foliage);
  farAsset.scene.updateMatrixWorld(true);farAsset.scene.traverse(o=>{if(!o.isMesh)return;
   const material=lightLeafSprays(foliage.clone());material.name='Canopy / shaded distant leaves';
   if(o.material.map)material.map=o.material.map;
@@ -62,5 +66,5 @@ export function createVegetation({scene,data,farAsset,exclude=()=>false}){
    }
   }return changed;
  }
- return {batches,update,get uploads(){return uploads;},dispose(){for(const list of batches)for(const b of list){scene.remove(b);b.dispose();}for(const t of templates)t.geometry.dispose();for(const m of new Set(templates.map(t=>t.material)))m.dispose();foliage.map.dispose();disposeObject(farAsset.scene);}};
+ return {batches,update,get uploads(){return uploads;},dispose(releasedTextures){for(const list of batches)for(const b of list){scene.remove(b);b.dispose();}for(const t of templates)t.geometry.dispose();for(const m of new Set(templates.map(t=>t.material)))m.dispose();fallback?.dispose();disposeObject(farAsset.scene,releasedTextures);}};
 }

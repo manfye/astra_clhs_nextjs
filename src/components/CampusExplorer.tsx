@@ -14,7 +14,15 @@ export default function CampusExplorer(){
  const [game,setGame]=useState<PenaltyState>({active:false,phase:'ready',shots:0,goals:0,message:''});const [aim,setAim]=useState(0),[height,setHeight]=useState(1),[power,setPower]=useState(65);
  const campusWalk=selected==='campus-walk';const interior=selected.endsWith('-interior');const walkingMode=interior||campusWalk;
  const select=useCallback((id:string,walkingStart='corridor')=>{setSelected(id);setWalkStart(walkingStart);setInside(true);setTour(false);setTop(false);api.current?.focus(id);},[]);
- useEffect(()=>{let cancelled=false;import('./scene').then(({createScene})=>{if(cancelled||!host.current)return;try{api.current=createScene(host.current,select,setGame,setBellMessage,setNearPenalty,setHoops,setNearHoop,setBellNearby);setReady(true);}catch(e){console.error(e);setError(true);}});return()=>{cancelled=true;api.current?.dispose();api.current=null;};},[select]);
+ useEffect(()=>{
+  let cancelled=false;
+  import('./scene').then(({createScene})=>{
+   if(cancelled||!host.current)return;
+   api.current=createScene(host.current,select,setGame,setBellMessage,setNearPenalty,setHoops,setNearHoop,setBellNearby);
+   setReady(true);
+  }).catch(cause=>{if(!cancelled){console.error(cause);setError(true);}});
+  return ()=>{cancelled=true;api.current?.dispose();api.current=null;};
+ },[select]);
  useEffect(()=>{if(ready)api.current?.setLight(golden);},[ready,selected,golden]);
  useEffect(()=>{if(ready)api.current?.setLabels(labels);},[ready,labels]);
  useEffect(()=>{if(!info)return;const close=(e:KeyboardEvent)=>{if(e.key==='Escape')setInfo(false);};window.addEventListener('keydown',close);return()=>window.removeEventListener('keydown',close);},[info]);
@@ -40,7 +48,7 @@ export default function CampusExplorer(){
   <div ref={host} className="scene"/>
   {walkingMode&&inside&&!game.active&&!hoops.active&&!info&&<FloatingJoystick key={`${selected}:${walkStart}`} onMove={(x,y)=>api.current?.setJoystick(x,y)}/>}
   {campusWalk&&<div className="crosshair" aria-hidden="true">+</div>}
-  {!ready&&<div className="loading" role="status">{error?'Your browser could not start the 3D viewer. Enable WebGL and reload.':'Building your view of Chung Ling…'}</div>}
+  {!ready&&<div className="loading" role="status">{error?<><span>The 3D campus could not open. Check your connection and WebGL settings.</span><button onClick={()=>location.reload()}>Try again</button></>:'Building your view of Chung Ling…'}</div>}
   <header className="header"><a className="identity" href="/" aria-label="Chung Ling campus home"><span className="seal">鍾<br/>靈</span><span><strong>CHUNG LING</strong><small>HIGH SCHOOL · PENANG</small></span></a><div className="header-right">{(hoops.active||game.active)&&<button className="exit-game" onClick={exitGame}><X size={18}/> Exit game <kbd>Esc</kbd></button>}<button className="about" aria-expanded={info} aria-controls="model-information" onClick={()=>setInfo(!info)}>About this model <ArrowUpRight size={15}/></button></div></header>
   <div className="view-toggle" aria-label="View mode">{campusWalk?<><button onClick={()=>select('overview')}>← Aerial view</button><select aria-label="Start walking at" value={walkStart} onChange={e=>{setWalkStart(e.target.value);api.current?.spawn(e.target.value);}}><option value="corridor">West corridor</option><option value="east">East corridor</option><option value="bell">Bell courtyard</option><option value="field">Front playing field</option><option value="gate">Front gate</option><option value="second-gate">Second front gate</option><option value="penalty">Penalty spot</option><option value="clock">Clock-tower frontage</option><option value="front">Front ground corridor</option><option value="discipline">Discipline Room</option><option value="hall-door">Dewan entrance</option><option value="court">Covered basketball courts</option><option value="basketball">Three-point spot</option><option value="form6">Form 6 car park</option></select><button aria-label="Reset walking position" onClick={()=>api.current?.spawn(walkStart)}><RotateCcw size={17}/></button></>:interior?<><button onClick={()=>select('overview')}>← Campus</button><button aria-pressed={inside} className={inside?'chosen':''} onClick={()=>{setInside(true);api.current?.setInside(true);}}>Step inside</button><button aria-pressed={!inside} className={!inside?'chosen':''} onClick={()=>{setInside(false);api.current?.setInside(false);}}>Room overview</button></>:<><button aria-pressed={!top} className={!top?'chosen':''} onClick={()=>select('overview')}><Layers size={15}/> Perspective</button><button aria-pressed={top} className={top?'chosen':''} onClick={()=>{api.current?.top();setTop(true);}}><Map size={15}/> Plan view</button><button className="walk-primary" onClick={()=>select('campus-walk')}>Walk around school <ArrowUpRight size={16}/></button></>}</div>
 

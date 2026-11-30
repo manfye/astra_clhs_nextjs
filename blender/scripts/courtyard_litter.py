@@ -1,71 +1,53 @@
-"""A patchy layer of earth, bark fragments and curled fallen leaves beneath garden trees."""
+"""Photo-informed leaf litter beneath the garden trees and around the bell."""
 import math
 import random
+import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import bpy
-import numpy as np
 
 
-def model_leaf_litter(trees):
-    n = 512
-    rng = np.random.default_rng(1340)
-    y, x = np.mgrid[:n, :n]
-    def noise(freq):
-        grid = rng.random((freq+1, freq+1))
-        ix, iy = x*freq/n, y*freq/n
-        a, b = ix.astype(int), iy.astype(int)
-        u, v = ix-a, iy-b
-        u, v = u*u*(3-2*u), v*v*(3-2*v)
-        return (1-v)*((1-u)*grid[b,a]+u*grid[b,a+1])+v*((1-u)*grid[b+1,a]+u*grid[b+1,a+1])
+def model_leaf_litter(trees, garden):
+    with TemporaryDirectory() as folder:
+        subprocess.run(['python3',str(Path(__file__).with_name('bake_garden_ground.py')), folder],check=True)
+        def packed_image(name, color_space):
+            image=bpy.data.images.load(str(Path(folder)/name))
+            image.colorspace_settings.name=color_space
+            image.pack()
+            return image
+        earth=packed_image('earth.jpg','sRGB')
+        treebed=packed_image('tree-bed.png','sRGB')
+        normal=packed_image('normal.jpg','Non-Color')
+        rough=packed_image('roughness.jpg','Non-Color')
 
-    cloud = noise(6)*.61+noise(14)*.39
-    grain = rng.random((n,n))
-    dirt = .68+.46*cloud+.17*grain+.14*noise(65)
-    rgb = np.array([.40,.34,.25])*dirt[:,:,None]
-    radius = np.hypot((x-n/2)/(n*.48),(y-n/2)/(n*.44))
-    density = np.clip((.95-radius+.67*(cloud-.5))*2.5,0,1)
-    # The outer band breaks into scattered flecks and admits the existing turf.
-    opacity = np.clip((density+.55*(noise(83)-.5)-.33)*2.1,0,1)
-    for _ in range(1450):
-        cx, cy = rng.integers(12,n-12,2)
-        if rng.random() > density[cy,cx]*.88+.02:continue
-        size = rng.uniform(2.2,7.1)
-        angle = rng.uniform(0,math.tau)
-        half = math.ceil(size)+2
-        sy,sx = np.s_[cy-half:cy+half+1],np.s_[cx-half:cx+half+1]
-        dx,dy = x[sy,sx]-cx,y[sy,sx]-cy
-        u=(dx*math.cos(angle)+dy*math.sin(angle))/size
-        v=(-dx*math.sin(angle)+dy*math.cos(angle))/(size*rng.uniform(.24,.46))
-        mask=(np.abs(u)<1)&(np.abs(v-.16*(1-u*u)) < 1-u*u)
-        tone = rng.uniform(.65,1.22)
-        leaf = np.array([.56,.39,.20])*tone + rng.uniform(-.045,.045,3)
-        color = leaf*(.90+.15*(v>0)+.13*(np.abs(v)<.18))[:,:,None]
-        rgb[sy,sx][mask] = color[mask]
-        opacity[sy,sx][mask] = 1
-    # Store display-referred colour/coverage directly in a lossless RGBA image.
-    import struct,zlib
-    data=(np.clip(np.dstack((rgb,opacity)),0,1)*255).astype('uint8')
-    def chunk(tag,buf):
-        return struct.pack('>I',len(buf))+tag+buf+struct.pack('>I',zlib.crc32(tag+buf))
-    png=(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',n,n,8,6,0,0,0))+
-         chunk(b'IDAT',zlib.compress(b''.join(b'\0'+row.tobytes() for row in data[::-1])))+chunk(b'IEND',b''))
-    mat=bpy.data.materials.new('Garden soil and fallen leaflets')
-    mat.use_nodes=True
-    nodes=mat.node_tree.nodes
-    bsdf=nodes.get('Principled BSDF')
-    bsdf.inputs['Roughness'].default_value=.96
-    image=nodes.new('ShaderNodeTexImage')
-    with TemporaryDirectory() as temp:
-        path=Path(temp)/'Under canopy.png';path.write_bytes(png)
-        image.image=bpy.data.images.load(str(path));image.image.pack()
-    links=mat.node_tree.links
-    links.new(image.outputs['Color'],bsdf.inputs['Base Color'])
-    threshold=nodes.new('ShaderNodeMath');threshold.operation='GREATER_THAN'
-    threshold.inputs[1].default_value=.46
-    links.new(image.outputs['Alpha'],threshold.inputs[0])
-    links.new(threshold.outputs[0],bsdf.inputs['Alpha'])
+    def material(name, base, cutout=False):
+        mat=bpy.data.materials.new(name)
+        mat.use_nodes=True
+        tree=mat.node_tree
+        shader=tree.nodes.get('Principled BSDF')
+        uv=tree.nodes.new('ShaderNodeUVMap')
+        uv.uv_map='Soil detail'
+        def texture(image, tiled=True):
+            tex=tree.nodes.new('ShaderNodeTexImage')
+            tex.image=image
+            if tiled:tree.links.new(uv.outputs['UV'],tex.inputs['Vector'])
+            return tex
+        colour=texture(base,not cutout)
+        tree.links.new(colour.outputs['Color'],shader.inputs['Base Color'])
+        relief=tree.nodes.new('ShaderNodeNormalMap')
+        relief.uv_map=uv.uv_map
+        relief.inputs['Strength'].default_value=.38
+        tree.links.new(texture(normal).outputs['Color'],relief.inputs['Color'])
+        tree.links.new(relief.outputs['Normal'],shader.inputs['Normal'])
+        tree.links.new(texture(rough).outputs['Color'],shader.inputs['Roughness'])
+        if cutout:
+            gate=tree.nodes.new('ShaderNodeMath')
+            gate.operation='GREATER_THAN'
+            gate.inputs[1].default_value=.46
+            tree.links.new(colour.outputs['Alpha'],gate.inputs[0])
+            tree.links.new(gate.outputs[0],shader.inputs['Alpha'])
+        return mat
 
     verts,faces=[],[]
     for idx,(tx,ty,seed) in enumerate(trees):
@@ -85,7 +67,29 @@ def model_leaf_litter(trees):
     uv=mesh.uv_layers.new(name='Leaf litter')
     for loop in mesh.loops:
         uv.data[loop.index].uv=[(0,0),(1,0),(1,1),(0,1)][loop.vertex_index%4]
-    mesh.materials.append(mat)
+    detail=mesh.uv_layers.new(name='Soil detail')
+    for loop in mesh.loops:
+        u,v=uv.data[loop.index].uv
+        detail.data[loop.index].uv=(u*512/171,v*512/171)
+    mesh.uv_layers.active=uv
+    mesh.materials.append(material('Garden soil and fallen leaflets',treebed,True))
     obj=bpy.data.objects.new('Under-canopy leaf litter',mesh)
     obj['gardenFloor']=True
+    bpy.context.collection.objects.link(obj)
+
+    # Match the existing walkable soil disk and let the raised crossing and ring show above it.
+    x,y,z=garden['x'],-garden['z'],garden['soilFloor']
+    radius=garden['outerRadius']
+    rim=[(x+radius*math.cos(math.tau*j/96),y+radius*math.sin(math.tau*j/96),z) for j in range(96)]
+    mesh=bpy.data.meshes.new('Circular bell planting bed')
+    mesh.from_pydata([(x,y,z),*rim],[],[(0,1+j,1+(j+1)%96) for j in range(96)])
+    mesh.update()
+    detail=mesh.uv_layers.new(name='Soil detail')
+    for loop in mesh.loops:
+        point=mesh.vertices[loop.vertex_index].co
+        detail.data[loop.index].uv=((point.x-x)/2.1,(point.y-y)/2.1)
+    mesh.materials.append(material('Bell garden / compacted earth and dry leaves',earth))
+    obj=bpy.data.objects.new('Bell garden / scanned soil',mesh)
+    obj['gardenFloor']=True
+    obj['bellSoil']=True
     bpy.context.collection.objects.link(obj)

@@ -1,0 +1,8 @@
+.export-page{position:absolute;inset:0;overflow:auto;padding:clamp(24px,7vw,88px);background:#f8f7ee;color:#263e31}
+.export-page h1{max-width:18em;margin:1.2em 0 .35em;font:500 clamp(30px,5vw,54px)/1.1 Georgia,serif}
+.export-page h2{font:500 22px/1.2 Georgia,serif}
+.export-page p{line-height:1.55;max-width:52ch}
+.export-page a,.export-page button{display:inline-flex;align-items:center;min-height:44px;color:inherit;text-underline-offset:3px}
+.export-page .model-download,.export-page button{margin-top:8px;padding:8px 16px;background:#304d3e;border:0;border-radius:4px;color:#fff;text-decoration:none;font:inherit;cursor:pointer}
+.export-page section{margin-top:32px;border-top:1px solid #c7cdbd;padding-top:12px}
+.export-viewport{width:min(800px,100%);height:min(500px,50vh)}

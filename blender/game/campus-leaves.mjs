@@ -60,7 +60,7 @@ export function createLeafSprayMap(){
 }
 
 /** Curved sprays follow arching branch tips; close sprays retain three curved sections; smaller sprays use two. */
-export function createCanopyLeaves(lod){
+export function createCanopyLeaves(lod,gltfUvs=false){
  const count=[2400,960,320,128][lod],positions=[],colors=[],indices=[],uv=[],normals=[];
  const sections=lod===0?3:2;
  let seed=80926;
@@ -97,7 +97,8 @@ export function createCanopyLeaves(lod){
    normals.push(normal.x,normal.y,normal.z);
    const lit=(.84+.20*t+.04*side)*depthShade;
    colors.push(...rgb.map(v=>v*lit));
-   uv.push((tile%2+(side+1)/2)/2,(Math.floor(tile/2)+t)/2);
+   const v=(Math.floor(tile/2)+t)/2;
+   uv.push((tile%2+(side+1)/2)/2,gltfUvs?1-v:v);
   }
   for(let k=0;k<sections;k++){const a=start+2*k;indices.push(a,a+1,a+2,a+1,a+3,a+2);}
  }
@@ -107,6 +108,18 @@ export function createCanopyLeaves(lod){
  geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
  geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
  geometry.setIndex(indices);geometry.computeBoundingSphere();return geometry;
+}
+
+/** All procedural crown meshes use the packed glTF's top-origin texture coordinates. */
+export function applyLeafScans(material,packed){
+ if(!packed?.map)return false;
+ for(const slot of ['map','normalMap','roughnessMap']){
+  material[slot]=packed[slot]??null;
+  if(material[slot])material[slot].anisotropy=4;
+ }
+ material.normalScale.copy(packed.normalScale);
+ material.roughness=1;
+ material.needsUpdate=true;return true;
 }
 
 /** Use crown normals on both sides and let a little directional light through the thin blades. */

@@ -15,6 +15,19 @@ assert.equal(nav.floorAt(-36,-77),.4,'outside circular garden retains original g
 assert.equal(nav.floorAt(40,-62),.46,'paved court has matching floor height');
 const branches=fs.readFileSync('blender/web-assets/academic/courtyard-branches.glb');
 const gltf=JSON.parse(branches.subarray(20,20+branches.readUInt32LE(12)));
+const beds=gltf.nodes.filter(n=>n.extras?.gardenFloor);
+assert.equal(beds.length,2,'Both the bell soil and trunk patches travel with the school');
+for(const node of beds){
+ const [primitive]=gltf.meshes[node.mesh].primitives,material=gltf.materials[primitive.material];
+ assert(primitive.attributes.TEXCOORD_0!==undefined&&material.normalTexture&&material.pbrMetallicRoughness.metallicRoughnessTexture);
+ if(node.extras.bellSoil){
+  const position=gltf.accessors[primitive.attributes.POSITION];
+  assert(Math.abs(position.min[1]-.412)<.001&&Math.abs(position.max[1]-.412)<.001,'The real soil and the walking floor must meet');
+ }else{
+  assert.equal(material.alphaMode,'MASK');
+  assert.equal(material.normalTexture.texCoord,1,'Trunk patch relief has its own physical texture scale');
+ }
+}
 const hedgeParts=gltf.nodes.filter(n=>n.extras?.bellHedge);
 assert.equal(hedgeParts.length,2,'Pack both shrub materials in the garden kit');
 let triangles=0;

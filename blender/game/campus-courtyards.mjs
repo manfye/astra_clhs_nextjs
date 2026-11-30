@@ -71,7 +71,7 @@ export function addCourtyardStudies(root){
  function mesh(geometry,material,x,y,z){const m=new THREE.Mesh(geometry,material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;group.add(m);return m;}
  const disc=mesh(new THREE.CircleGeometry(court.pavingRadius,96),paving,court.x,court.floor,court.z);disc.rotation.x=-Math.PI/2;disc.castShadow=false;
  const ring=mesh(new THREE.RingGeometry(court.pavingRadius,court.pavingRadius+.15,96),stone,court.x,court.floor+.002,court.z);ring.rotation.x=-Math.PI/2;ring.castShadow=false;
- const earth=mesh(new THREE.CircleGeometry(bellGarden.outerRadius,96),soil,bellGarden.x,bellGarden.soilFloor,bellGarden.z);earth.rotation.x=-Math.PI/2;earth.castShadow=false;
+ const earth=mesh(new THREE.CircleGeometry(bellGarden.outerRadius,96),soil,bellGarden.x,bellGarden.soilFloor,bellGarden.z);earth.name='Bell garden / fallback soil';earth.rotation.x=-Math.PI/2;earth.castShadow=false;
  const path=mesh(new THREE.RingGeometry(bellGarden.innerRadius,bellGarden.outerRadius,96),paving,bellGarden.x,bellGarden.floor,bellGarden.z);path.rotation.x=-Math.PI/2;path.castShadow=false;
  // Intersect a narrow path with the disk so its ends follow the circular edge.
  const pathShape=new THREE.Shape();const half=1.1,extent=Math.sqrt(bellGarden.outerRadius**2-half**2);
@@ -135,8 +135,9 @@ export function installCourtFinishes(courtyard,library){
 
 
 export function installCourtyardBranches(root,asset){
- let bounds,clippedHedge;const hedgeParts=new Set();
+ let bounds,clippedHedge,soil;const hedgeParts=new Set();
  asset.traverse(mesh=>{
+  if(mesh.isMesh&&mesh.userData.bellSoil)soil=mesh;
   if(mesh.userData.bounds)bounds=mesh.userData.bounds;
   if(mesh.isMesh&&mesh.userData.amphitheatreHedge)clippedHedge=mesh;
   if(mesh.isMesh&&mesh.userData.bellHedge)hedgeParts.add(mesh.material.name);
@@ -147,6 +148,10 @@ export function installCourtyardBranches(root,asset){
  const cuts=[0,4].map(i=>new THREE.Box3(
   new THREE.Vector3(bounds[i],-.1,bounds[i+2]),new THREE.Vector3(bounds[i+1],9,bounds[i+3])));
  cutMaterialBatches(root,new Set(['Game / Material_466']),cuts);
+ if(soil?.material.map&&soil.material.normalMap){
+  const oldSoil=root.getObjectByName('Bell garden / fallback soil');
+  if(oldSoil){oldSoil.removeFromParent();disposeObject(oldSoil);}
+ }
  if(clippedHedge){
   const oldHedge=root.getObjectByName('Amphitheatre / clipped planter hedge');
   if(oldHedge){oldHedge.removeFromParent();disposeObject(oldHedge);}

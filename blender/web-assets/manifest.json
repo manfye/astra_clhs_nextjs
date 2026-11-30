@@ -124,11 +124,11 @@
     },
     {
       "source": "academic/courtyard-branches.glb",
-      "source_sha256": "e0a987dbd00625f544186eadab6ace6c70cb1ea0a5931abe2df66a29d72facb5",
-      "optimized_sha256": "edfec6b8557382bf7120dfdd7fe29d1f780bdb06d7c4ede3e92475626fae2075",
-      "original_bytes": 2355724,
-      "optimized_bytes": 2260404,
-      "converted_images": 1,
+      "source_sha256": "66dac44404453c4634db238334116050c7df3087e97060878bf150dd880d2ea9",
+      "optimized_sha256": "4be6adea6af229a4739ae0dea29ac833787c1f4c6fb202baec8d7fe89d934c20",
+      "original_bytes": 3012536,
+      "optimized_bytes": 2832420,
+      "converted_images": 2,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     },
@@ -214,11 +214,11 @@
     },
     {
       "source": "vegetation/canopy-far.glb",
-      "source_sha256": "5d86a77d99306730851226d8b68fadc9e0917668f2eb4f91bc118a4d67b07e19",
-      "optimized_sha256": "9a2edec622877fddb4f49784c9bc6d635b22fb5c2cb521693593fccec4f2d692",
-      "original_bytes": 107572,
-      "optimized_bytes": 84440,
-      "converted_images": 1,
+      "source_sha256": "0ff19e3dfbbb2c5f38838439662a96a841272fd76550fef42761077ebcba5225",
+      "optimized_sha256": "402b42e9aefd453085620ccccacbc55f175cb22c9dc8d09e4382dc445ecf21ab",
+      "original_bytes": 428256,
+      "optimized_bytes": 320948,
+      "converted_images": 3,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     }
