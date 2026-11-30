@@ -72,8 +72,20 @@ $('reset').onclick=()=>{endTour();walker?.stop();choose('wide');};
 $('tour-start').onclick=()=>{walker?.stop();tourIndex=0;advanceTour();};
 function advanceTour(){choose(tourStops[tourIndex]);$('tour-start').hidden=true;$('tour-step').hidden=false;$('tour-next').hidden=false;$('tour-end').hidden=false;$('tour-step').textContent=`Stop ${tourIndex+1} of ${tourStops.length}`;$('tour-next').textContent=tourIndex===tourStops.length-1?'Finish tour':'Next stop';}
 $('tour-next').onclick=()=>{if(++tourIndex>=tourStops.length){endTour();return;}advanceTour();};$('tour-end').onclick=endTour;
-// One disclosure at a time keeps narrow screens usable.
-for(const id of ['settings','map-panel'])listen($(id),'toggle',()=>{if($(id).open)$(id==='settings'?'map-panel':'settings').open=false;if(coreReady)updateMap();invalidate();});
+const toolsPanel=$('tools-panel');
+listen($('map-panel'),'toggle',()=>{if(coreReady)updateMap();invalidate();});
+listen(toolsPanel,'toggle',event=>{
+ if(event.newState==='closed'){
+  $('map-panel').open=false;
+  $('settings').open=false;
+ }
+});
+listen(window,'keydown',event=>{
+ if(event.key==='Escape'&&toolsPanel.matches(':popover-open')){
+  event.preventDefault();event.stopImmediatePropagation();toolsPanel.hidePopover();
+  (walker?.active?renderer.domElement:$('tools-toggle')).focus();
+ }
+},{capture:true});
 function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
  if(active)endTour();invalidate();}
 function updateMap(){

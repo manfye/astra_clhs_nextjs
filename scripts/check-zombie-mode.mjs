@@ -19,6 +19,12 @@ try{
  await desktop.keyboard.press('Escape');
  await explorer.locator('#outbreak-hud').waitFor({state:'hidden'});
  assert.equal(await explorer.locator('#destination').inputValue(),'west-academic');
+ await explorer.getByRole('button',{name:'Menu',exact:true}).click();
+ await explorer.locator('#map-panel summary').click();
+ await explorer.locator('#campus-map').waitFor();
+ await desktop.keyboard.press('Escape');
+ await explorer.locator('#tools-panel').waitFor({state:'hidden'});
+ await explorer.getByRole('button',{name:'Menu',exact:true}).click();
  await explorer.locator('#settings summary').first().click();
  await explorer.getByRole('link',{name:/Play Zombie FPS/}).click();
  await explorer.locator('#brief').filter({hasText:'Clear three waves'}).waitFor();
@@ -41,6 +47,7 @@ try{
  await phone.getByRole('button',{name:'Campus zombie escape'}).tap({timeout:120000});
  await phone.locator('.game-joystick-zone.active').waitFor();
  await phone.getByRole('button',{name:'Exit game'}).tap();
+ await phone.getByRole('button',{name:'Menu',exact:true}).tap();
  await phone.locator('#settings summary').first().tap();
  await phone.getByRole('link',{name:/Play Zombie FPS/}).tap();
  await phone.locator('#brief').filter({hasText:'Move with the pad'}).waitFor();

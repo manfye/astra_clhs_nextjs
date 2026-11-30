@@ -16,7 +16,10 @@
 <button class="arcade-link" id="outbreak-start" disabled>Campus zombie escape</button>
 </nav>
 <div class="tools">
-<details id="settings"><summary>Settings &amp; help</summary><div class="tool-content">
+<button id="tools-toggle" popovertarget="tools-panel">Menu</button>
+<div id="tools-panel" popover>
+<details id="map-panel" name="campus-tools"><summary>Campus map</summary><div class="map-content"><svg id="campus-map" viewBox="-100 -240 230 460" role="img" aria-label="Approximate campus map, north at top"><g id="map-shapes"></g><path id="map-heading" d="M 0 -9 L -5 5 L 0 2 L 5 5 Z"/><text x="100" y="-220">N ↑</text></svg><p id="map-location">Whole campus</p><small>Approximate layout · north up</small></div></details>
+<details id="settings" name="campus-tools"><summary>Settings &amp; help</summary><div class="tool-content">
 <label for="quality">Detail level</label><select id="quality"><option value="auto">Auto</option><option value="low">Low · save power</option><option value="high">High</option></select>
 <label for="light-mode">Lighting</label><select id="light-mode"><option value="golden">Golden hour</option><option value="day">Daylight</option></select>
 <p><a id="zombie-fps" href="./zombie-arena.html">Play Zombie FPS · Spore Basin arcade</a></p>
@@ -31,7 +34,7 @@
 <a href="/classic" target="_top">Open lightweight explorer</a>
 <details class="diagnostics"><summary>Rendering details</summary><output id="render-stats">Waiting for campus</output></details>
 </div></details>
-<details id="map-panel"><summary>Campus map</summary><div class="map-content"><svg id="campus-map" viewBox="-100 -240 230 460" role="img" aria-label="Approximate campus map, north at top"><g id="map-shapes"></g><path id="map-heading" d="M 0 -9 L -5 5 L 0 2 L 5 5 Z"/><text x="100" y="-220">N ↑</text></svg><p id="map-location">Whole campus</p><small>Approximate layout · north up</small></div></details>
+</div>
 </div>
 <section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">A familiar place,<br>a new perspective.</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
