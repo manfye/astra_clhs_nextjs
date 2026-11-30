@@ -4,6 +4,7 @@ import path from 'node:path';
 import {build} from 'esbuild';
 import {packageCampusOverview} from './package-campus-overview.mjs';
 import {selectWebAsset} from './select-web-asset.mjs';
+import site from '../data/campus-site.json' with {type:'json'};
 const root=process.cwd(),source=path.join(root,'blender/game'),dest=path.join(root,'public/campus');await mkdir(dest,{recursive:true});
 // An incremental local build may still contain the retired arena entry points.
 for(const name of ['zombie-arena.mjs','zombie-arena.css','spore-basin.mjs'])await rm(path.join(dest,name),{force:true});
@@ -40,10 +41,31 @@ const html=(await readFile(path.join(source,'campus-preview.html'),'utf8'))
  .replaceAll('/node_modules/three/examples/jsm/','/campus/vendor/addons/');
 for(const file of (await readdir(source)).filter(f=>f.endsWith('.css')))await cp(path.join(source,file),path.join(dest,file));
 const enginePreloads=['three.module.js','three.core.min.js'].map(file=>'<link rel="modulepreload" href="/campus/vendor/three/'+file+'">').join('');
-function preloadEngine(page){return page.replace('</head>',enginePreloads+'</head>');}
-await writeFile(path.join(dest,'index.html'),preloadEngine(html));
-for(const file of ['locker-study.html','library-study.html','gym-study.html']){
- await writeFile(path.join(dest,file),preloadEngine(await readFile(path.join(source,file),'utf8')));
+// The viewer and its standalone studies also open directly, outside the Next.js layout.
+function packagePage(html, page) {
+ const escape = value => String(value).replaceAll('&','&amp;').replaceAll('"','&quot;').replaceAll('<','&lt;').replaceAll('>','&gt;');
+ const canonical = new URL(page.path,site.origin).href;
+ const preview = page.image ?? site.image;
+ const image = new URL(preview.path,site.origin).href;
+ const tags = {
+  description:page.description,
+  'og:type':'website', 'og:site_name':site.name, 'og:locale':'en_MY',
+  'og:title':page.title, 'og:description':page.description, 'og:url':canonical,
+  'og:image':image, 'og:image:alt':preview.alt, 'og:image:type':'image/jpeg',
+  'og:image:width':site.image.width, 'og:image:height':site.image.height,
+  'twitter:card':'summary_large_image', 'twitter:title':page.title, 'twitter:description':page.description,
+  'twitter:image':image, 'twitter:image:alt':preview.alt,
+ };
+ const metadata = Object.entries(tags).map(([key,value]) =>
+  `<meta ${key.startsWith('og:')?'property':'name'}="${key}" content="${escape(value)}">`
+ ).join('\n');
+ return html.replace(/<title>[^<]*<\/title>/, `<title>${escape(page.title)}</title>`)
+  .replace('</head>',`<link rel="canonical" href="${escape(canonical)}"><link rel="icon" href="/icon.svg">\n${metadata}\n${enginePreloads}</head>`);
+}
+await writeFile(path.join(dest,'index.html'),packagePage(html,site.pages.home));
+for(const page of [site.pages.locker,site.pages.library,site.pages.gym]){
+ const file=path.basename(page.path);
+ await writeFile(path.join(dest,file),packagePage(await readFile(path.join(source,file),'utf8'),page));
 }
 await cp(path.join(source,'zombie-arena.html'),path.join(dest,'zombie-arena.html'));
 for(const id of ['destination','walk','reset','quality','light-mode','loading','status','retry','campus-map','tour-start']){

@@ -1,0 +1,54 @@
+{
+  "origin": "https://clhs.manfye.com",
+  "name": "Chung Ling Campus Explorer",
+  "image": {
+    "path": "/chung-ling-campus-share.jpg",
+    "width": 1200,
+    "height": 630,
+    "alt": "The clock tower and school frontage seen from the field in the Chung Ling High School 3D model."
+  },
+  "pages": {
+    "home": {
+      "path": "/",
+      "title": "Chung Ling High School, Penang | 3D Campus Explorer",
+      "description": "Explore Chung Ling High School (SMJK Chung Ling) in Air Itam, Penang. Walk from the clock tower to the bell courtyard and leave a memory in this 3D campus."
+    },
+    "classic": {
+      "path": "/classic",
+      "title": "Classic Campus Tour | Chung Ling High School, Penang",
+      "description": "Take the classic 3D tour of Chung Ling High School in Penang. Orbit the campus, follow a guided tour or try basketball and football on the school grounds."
+    },
+    "model": {
+      "path": "/blender-export",
+      "title": "Download the 3D Campus Model | Chung Ling High School, Penang",
+      "description": "Download the Chung Ling High School campus reconstruction as a compressed GLB with textures for use in Blender."
+    },
+    "library": {
+      "path": "/campus/library-study.html",
+      "image": {
+        "path": "/chung-ling-library-share.jpg",
+        "alt": "Long tables and rows of chairs in the 3D study of the school library reading room."
+      },
+      "title": "Library Reading Room in 3D | Chung Ling High School, Penang",
+      "description": "Explore a 3D study of the Chung Ling High School library reading room, with shelves and reading tables reconstructed from a 2022 school publication."
+    },
+    "gym": {
+      "path": "/campus/gym-study.html",
+      "image": {
+        "path": "/chung-ling-gym-share.jpg",
+        "alt": "Exercise equipment on a red floor beside a mirrored wall in the 3D gym study."
+      },
+      "title": "School Gym in 3D | Chung Ling High School, Penang",
+      "description": "Look around a 3D study of gym equipment pictured in Chung Ling Voice in 2022. The room layout is approximate and its campus location is unconfirmed."
+    },
+    "locker": {
+      "path": "/campus/locker-study.html",
+      "image": {
+        "path": "/chung-ling-locker-share.jpg",
+        "alt": "Rows of grey and red lockers under a canopy in the 3D corridor study."
+      },
+      "title": "Locker Corridor in 3D | Chung Ling High School, Penang",
+      "description": "Explore a photo-informed 3D study of a covered locker corridor. The canopy and lockers are approximate, and the corridor’s location is unconfirmed."
+    }
+  }
+}
