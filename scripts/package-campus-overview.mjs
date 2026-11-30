@@ -4,6 +4,7 @@ import path from 'node:path';
 import {serialize,unpackGlb} from './meshopt-glb.mjs';
 
 const flatNormal=Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAdQwAL2v/+BiOh/AAA=','base64');
+const fingerprint=bytes=>createHash('sha256').update(bytes).digest('hex').slice(0,16);
 
 /** Move only normal-only images; all colour maps and every Draco stream stay in the opening view. */
 export async function packageCampusOverview(dir,entry){
@@ -53,11 +54,13 @@ export async function packageCampusOverview(dir,entry){
   }
   view.byteOffset=stored.get(id);view.byteLength=bytes.length;
  }
- const pack=Buffer.concat(details),hash=createHash('sha256').update(pack).digest('hex').slice(0,16);
- const name=path.basename(entry.surfacePack).replace('[hash]',hash);
+ const pack=Buffer.concat(details);
+ const name=path.basename(entry.surfacePack).replace('[hash]',fingerprint(pack));
  doc.asset.extras={...doc.asset.extras,campusReliefPack:name,campusReliefBytes:detailLength};
  doc.buffers[0].byteLength=length;
+ const opening=serialize(doc,Buffer.concat(chunks));
+ const openingName=overview.replace('[hash]',fingerprint(opening));
  await writeFile(path.join(dir,name),pack);
- await writeFile(path.join(dir,overview),serialize(doc,Buffer.concat(chunks)));
- return overview;
+ await writeFile(path.join(dir,openingName),opening);
+ return openingName;
 }

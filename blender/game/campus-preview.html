@@ -3,7 +3,11 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Chung Ling · Campus explorer</title>
+<link rel="preload" as="image" href="./campus-arrival-portrait.webp" media="(max-width:600px) and (orientation:portrait)" fetchpriority="high">
+<link rel="preload" as="image" href="./campus-arrival.webp" media="(width > 600px), (orientation:landscape)" fetchpriority="high">
 <link data-campus-architecture rel="preload" as="fetch" href="./campus/campus-game.glb" crossorigin>
+<link rel="preload" as="fetch" href="/node_modules/three/examples/jsm/libs/draco/gltf/draco_wasm_wrapper.js" crossorigin>
+<link rel="preload" as="fetch" href="/node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.wasm" crossorigin>
 <link rel="stylesheet" href="./campus-viewer.css">
 <link rel="stylesheet" href="./campus-games.css">
 <link rel="stylesheet" href="./campus-school-memories.css">
@@ -49,7 +53,18 @@
 </div></details>
 </div>
 </div>
-<section id="loading" aria-labelledby="loading-title"><div class="arrival-panel"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><div class="arrival-progress"><progress id="load-progress" aria-label="Campus download progress"></progress><span id="load-amount" aria-hidden="true"></span></div><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></div></section>
+<section id="loading" data-phase="download" aria-labelledby="loading-title">
+ <picture class="arrival-image" aria-hidden="true">
+  <source media="(max-width:600px) and (orientation:portrait)" srcset="./campus-arrival-portrait.webp">
+  <img src="./campus-arrival.webp" alt="" fetchpriority="high">
+ </picture>
+ <div class="arrival-panel">
+  <h1 id="loading-title">Chung Ling High School</h1>
+  <p id="status" role="status">Downloading the campus model…</p>
+  <div class="arrival-progress"><progress id="load-progress" aria-label="Campus loading progress"></progress><span id="load-amount" aria-hidden="true"></span></div>
+  <div class="arrival-actions"><button id="retry" hidden>Retry 3D explorer</button><a href="/classic" target="_top">Open lightweight explorer</a></div>
+ </div>
+</section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
 <div id="slip-targets" hidden></div>
 <button id="memory-discover" class="campus-interact" aria-keyshortcuts="Enter" aria-haspopup="dialog" hidden><span></span> <kbd aria-hidden="true">Enter</kbd></button>
@@ -120,7 +135,8 @@
 <link rel="modulepreload" href="./campus-viewer.mjs">
 <script type="module">
 import('./campus-viewer.mjs').catch(()=>{
- document.getElementById('status').textContent='The explorer could not start. Check your connection and try again.';
+ document.getElementById('loading').dataset.phase='error';
+ document.getElementById('status').textContent='The 3D explorer could not start.';
  document.getElementById('load-progress').hidden=true;
  const retry=document.getElementById('retry');retry.hidden=false;retry.onclick=()=>location.reload();
 });

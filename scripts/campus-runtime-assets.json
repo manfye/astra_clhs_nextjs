@@ -22,7 +22,7 @@
   "landscape/penang-hills.glb",
   {
     "source": "campus/campus-game.glb",
-    "overview": "campus/campus-overview.glb",
+    "overview": "campus/campus-overview-[hash].glb",
     "surfacePack": "campus/surface-detail-[hash].bin"
   },
   "campus/navigation.json",

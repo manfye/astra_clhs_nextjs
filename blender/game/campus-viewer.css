@@ -158,18 +158,21 @@ body:has(.choosing-wall) :is(.campus-interact,.game-joystick-zone,.visit,.explor
 @media(max-width:560px){#jelly-count{display:block;margin:.2em 0 0}}
 @media(max-height:440px){#outbreak-chime{bottom:65px}#outbreak-fire{bottom:8px}}
 
-#loading{z-index:12;align-items:flex-start;justify-content:flex-end;padding:clamp(16px,5vw,64px);background:#d8ded3 url("./campus-arrival.webp") center/cover no-repeat;text-align:left}
-.arrival-panel{width:min(100%,360px);padding:20px 22px 12px;background:var(--paper);color:var(--ink,#233b30);border-radius:var(--radius);box-shadow:0 3px 18px #23362c24}
-#loading h1{font-size:clamp(23px,3vw,32px);margin:0 0 10px}
+#loading{z-index:12;align-items:flex-start;justify-content:flex-end;padding:clamp(16px,5vw,64px);background:#d8ded3;text-align:left;overflow:auto}
+.arrival-image,.arrival-image img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.arrival-image img{object-fit:cover;object-position:center}
+.arrival-panel{position:relative;width:min(100%,384px);padding:20px 22px 12px;background:var(--paper);color:var(--ink,#233b30);border-radius:var(--radius);box-shadow:0 3px 18px #23362c24}
+#loading h1{font-size:clamp(23px,3vw,32px);margin:0 0 8px;text-wrap:balance}
 #loading #status{margin:0;font-size:14px}
 .arrival-progress{display:flex;align-items:center;gap:10px;min-height:28px}
 #loading progress{flex:1;width:auto;margin:0}
 #load-amount{font-variant-numeric:tabular-nums;font-size:12px}
+.arrival-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px}
 #loading a{display:inline-flex;align-items:center;min-height:44px}
-#loading button:not([hidden]){display:block;margin:6px 0 0}
-@media(max-width:600px){#loading{padding:16px 16px max(16px,env(safe-area-inset-bottom));background-position:52% center}}
+#loading[data-phase="error"] .arrival-progress{display:none}
+#loading[data-phase="error"] .arrival-actions{margin-top:12px}
+#retry{margin:0}
+@media(max-width:600px){#loading{padding:16px max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}}
 body:has(#loading:not([hidden]))>:is(.brand,.explore,.tools,.visit,#walk-help){visibility:hidden}
-
-@media(max-width:600px) and (orientation:portrait){#loading{background-image:url("./campus-arrival-portrait.webp");background-position:center}}
 #outbreak-hud .game-audio{margin-top:4px;min-height:44px;padding:3px 10px}
 .penalty-panel header .game-audio{order:1;margin-left:4px}

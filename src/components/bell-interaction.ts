@@ -25,5 +25,5 @@ export function bellInteraction(pivot:THREE.Object3D,notify:(message:string)=>vo
    }).catch(()=>{if(!disposed)notify('Bell swinging. Sound is unavailable.');});
   }catch{notify('Bell swinging. Sound is unavailable.');}
  }
- return {ring,update(dt:number){if(elapsed>=6)return;elapsed=Math.min(elapsed+dt,6);pivot.rotation.z=Math.sin(elapsed*8)*(reduced.matches?.018:.18)*Math.exp(-elapsed*.8);if(elapsed===6){pivot.rotation.z=0;notify('');}},dispose(){disposed=true;for(const voice of voices){voice.onended=null;voice.stop();voice.disconnect();}voices.clear();void context?.close();pivot.rotation.z=0;}};
+ return {ring,get animating(){return elapsed<6;},update(dt:number){if(elapsed>=6)return;elapsed=Math.min(elapsed+dt,6);pivot.rotation.z=Math.sin(elapsed*8)*(reduced.matches?.018:.18)*Math.exp(-elapsed*.8);if(elapsed===6){pivot.rotation.z=0;notify('');}},dispose(){disposed=true;for(const voice of voices){voice.onended=null;voice.stop();voice.disconnect();}voices.clear();void context?.close();pivot.rotation.z=0;}};
 }

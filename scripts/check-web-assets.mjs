@@ -31,7 +31,9 @@ try{
  const full=await selectWebAsset(source,optimized,coreAsset.source,manifest);
  const complete=await readFile(full.path);
  await writeFile(path.join(temp,path.basename(coreAsset.source)),complete);
- const opening=await readFile(path.join(temp,await packageCampusOverview(temp,coreAsset)));
+ const overviewName=await packageCampusOverview(temp,coreAsset);
+ const opening=await readFile(path.join(temp,overviewName));
+ assert.equal(overviewName,path.basename(coreAsset.overview).replace('[hash]',hash(opening).slice(0,16)));
  const original=unpackGlb(complete),overview=unpackGlb(opening);
  assert(opening.length<complete.length*.83,'The opening campus must defer at least 17% of the model');
  const detail=await readFile(path.join(temp,overview.doc.asset.extras.campusReliefPack));

@@ -20,4 +20,18 @@ export function setStudyReturnLink(anchor){
  if(!readStudyPose(location.hash))return;
  anchor.hash=location.hash;
  anchor.textContent='← Back to your campus spot';
+ anchor.addEventListener('click',event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  const navigation=window.navigation;
+  if(!navigation?.canGoBack||!navigation.currentEntry)return;
+  const previous=navigation.entries()[navigation.currentEntry.index-1];
+  if(!previous?.url||previous.getState()?.studyDeparture!==anchor.hash)return;
+  const campus=new URL(anchor.href),source=new URL(previous.url);
+  if(source.origin!==campus.origin||source.pathname!==campus.pathname)return;
+  event.preventDefault();
+  const {committed,finished}=navigation.back();
+  void Promise.all([committed,finished]).catch(error=>{
+   if(error.name!=='AbortError')location.assign(anchor.href);
+  });
+ });
 }

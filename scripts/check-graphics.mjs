@@ -13,7 +13,60 @@ const results=[],motion=[],renderers=[];
 const phoneTriangleLimits={'west-academic':900000,'front-classroom':1900000,'form6-walkway':900000,'gate':3000000};
 const frameBudget=process.env.CAMPUS_FRAME_BUDGET_MS?Number(process.env.CAMPUS_FRAME_BUDGET_MS):null;
 if(frameBudget!==null)assert(Number.isFinite(frameBudget)&&frameBudget>0);
+async function checkClassicDemand(){
+ const page=await browser.newPage();
+ const errors=[];
+ page.on('pageerror',error=>errors.push(error.message));
+ try{
+  await page.addInitScript(()=>{
+   window.classicDraws=0;
+   const draw=WebGL2RenderingContext.prototype.drawElements;
+   WebGL2RenderingContext.prototype.drawElements=function(...args){
+    window.classicDraws++;
+    return draw.apply(this,args);
+   };
+  });
+  await page.goto(base+'/classic');
+  await page.waitForFunction(()=>window.classicDraws>0);
+  const draws=()=>page.evaluate(()=>window.classicDraws);
+  await page.waitForTimeout(500);
+  let parked=await draws();
+  await page.waitForTimeout(350);
+  assert.equal(await draws(),parked,'The parked classic view must stop issuing GPU draws');
+  await page.getByRole('button',{name:'Zoom in',exact:true}).click();
+  await page.waitForFunction(n=>window.classicDraws>n,parked);
+  await page.getByRole('button',{name:'Walk around school',exact:true}).click();
+  await page.locator('.campus-walk').waitFor();
+  const walkingStart=page.getByRole('combobox',{name:'Start walking at'});
+  await walkingStart.selectOption('gate');
+  const canvas=page.locator('.scene canvas');
+  await canvas.focus();
+  await page.waitForTimeout(350);
+  parked=await draws();
+  await page.waitForTimeout(350);
+  assert.equal(await draws(),parked,'Stationary walking must also sleep');
+  await page.keyboard.down('KeyW');
+  try{
+   await page.waitForFunction(n=>window.classicDraws>n,parked);
+   await page.keyboard.down('KeyS');
+   try{
+    await page.waitForTimeout(350);
+    parked=await draws();
+    await page.waitForTimeout(350);
+    assert.equal(await draws(),parked,'Opposite movement keys should cancel');
+   }finally{await page.keyboard.up('KeyS');}
+   await page.waitForFunction(n=>window.classicDraws>n,parked,{timeout:2500});
+  }finally{await page.keyboard.up('KeyW');}
+  await walkingStart.selectOption('basketball');
+  await page.getByRole('button',{name:/Play three-point shootout/}).click();
+  await page.getByRole('button',{name:'Shoot ball'}).click();
+  await page.getByText('Shot 2 of 5',{exact:true}).waitFor();
+  assert.deepEqual(errors,[]);
+  console.log('PASS: classic idle draws stop, zoom and walking wake, and basketball finishes a shot.');
+ }finally{await page.close();}
+}
 async function checkInteriorReturn(page,viewer,touch){
+ const campusDocument=await viewer.evaluate(()=>performance.timeOrigin);
  if(!touch){
   await viewer.locator('#walk').click();
   await viewer.selectOption('#destination','form6-walkway');
@@ -48,8 +101,17 @@ async function checkInteriorReturn(page,viewer,touch){
   return {point:p.get('pose').split(',').map(Number),place:p.get('place'),mode:p.get('mode')};
  });
  assert.equal(departed.mode,touch?'walk':'orbit');
+ const canReturnThroughHistory=await viewer.evaluate(()=>{
+  const navigation=window.navigation;
+  return !!(navigation?.canGoBack&&navigation.entries()[navigation.currentEntry.index-1]?.getState()?.studyDeparture===location.hash);
+ });
  await back.click();
  await viewer.locator('#walk:enabled').waitFor();
+ if(canReturnThroughHistory){
+  const restored=await viewer.evaluate(time=>performance.timeOrigin===time||
+   performance.getEntriesByType('navigation')[0]?.type==='back_forward',campusDocument);
+  assert(restored,'An in-tab study return must traverse browser history');
+ }
  await viewer.waitForFunction(({point,mode,place})=>{
   const values=document.querySelector('#render-stats')?.dataset.camera?.split(',').map(Number);
   if(!values||document.querySelector('#destination').value!==place||document.body.classList.contains('walking')!==(mode==='walk'))return false;
@@ -106,6 +168,7 @@ async function checkWalkingRotation(page,viewer){
 }
 
 try{
+ await checkClassicDemand();
  for(const [width,height,quality] of [[1000,680,'high'],[390,844,'low']]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500,deviceScaleFactor:1});
   // Photo comparisons use an empty guestbook so visitors' pins and notes never
@@ -127,6 +190,20 @@ try{
   const viewer=await iframe.contentFrame();
   assert(viewer,'The home page must load the campus viewer');
   await viewer.locator('#walk:enabled').waitFor({timeout:120000});
+  const {architecture,decoders}=await viewer.evaluate(()=>{
+   const url=document.querySelector('[data-campus-architecture]').href;
+   const entries=performance.getEntriesByType('resource');
+   const architecture=entries.find(entry=>entry.name===url)?.responseEnd;
+   const decoders=entries.filter(entry=>/draco_(wasm_wrapper\.js|decoder\.wasm)$/.test(entry.name))
+    .map(({name,startTime})=>({file:new URL(name).pathname.split('/').at(-1),startTime}));
+   return {architecture,decoders};
+  });
+  assert(architecture,'The packaged campus overview must be loaded');
+  for(const file of ['draco_wasm_wrapper.js','draco_decoder.wasm']){
+   const matched=decoders.filter(entry=>entry.file===file);
+   assert.equal(matched.length,1,`${file} must be fetched once`);
+   assert(matched[0].startTime<architecture,`${file} must start before the campus download completes`);
+  }
   const gpu=await viewer.locator('canvas').evaluate(canvas=>{
    const gl=canvas.getContext('webgl2'),info=gl.getExtension('WEBGL_debug_renderer_info');
    return {backend:info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),

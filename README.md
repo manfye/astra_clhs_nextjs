@@ -29,7 +29,7 @@ The main `/` route serves the detailed Blender campus in an isolated iframe. `/c
 - `blender/game/campus-viewer.mjs`: loading, camera destinations, map, tour, quality and render scheduling.
 - `campus-walk.mjs`, `campus-destinations.mjs`: keyboard/touch walking and validated starts.
 - `campus-appearance.mjs`, `campus-vegetation.mjs`, `campus-lighting.mjs`: appearance and rendering optimizations, separate from controls.
-- `scripts/prepare-blender-web.mjs`: copies the shared template, modules, styles and source assets to ignored `public/campus`; only import-map URLs change.
+- `scripts/prepare-blender-web.mjs` bundles the viewer, packages verified web assets and publishes the Three.js add-ons used by the viewer, studies and offline exporter to `public/campus`.
 - The `src/components` files documented below belong to `/classic` and the original procedural/export pipeline.
 
 Run `npm run test:viewer` for destination, keyboard, focus, tree-buffer and optional-loading regression checks, alongside navigation checks, typecheck and build. Appearance refinements apply to the web viewer; the source `.blend` and mapped footprints remain unchanged. Interiors and planting remain approximate, and upper storeys remain inaccessible.
@@ -98,7 +98,7 @@ At the covered courts, choose **Play three-point shootout** or walk near the mar
 
 The build selects hash-verified lossless web derivatives from `blender/web-assets`; original GLBs remain under `blender/game`. The campus derivative is 18.59 MB versus 25.57 MB, and the 20 runtime GLBs total 29.96 MB versus 40.09 MB. Texture pixels, dimensions, geometry, animation and source IDs are preserved. Missing, stale or corrupt derivatives fall back to the current source assets.
 
-The main explorer opens with the architecture, colours and navigation. Its generated overview GLB defers the original fine surface normals into a content-addressed binary that loads as the camera approaches. The asset registry lists both derivatives alongside the complete source GLB. The performance suite reassembles and compares every source buffer. The standalone download embeds the full-resolution textures.
+The main explorer opens with the architecture, colours and navigation. The loading screen stays in place until the first campus frame, then background details begin loading. The generated overview GLB and its deferred surface normals use content-addressed URLs that production browsers can cache across visits. The asset registry lists both derivatives alongside the complete source GLB. The performance suite reassembles and compares every source buffer. The standalone download embeds the full-resolution textures.
 
 Use `npm run optimize:assets` to regenerate (optional authoring dependencies: Pillow and `cwebp`), and `npm run test:performance` to validate assets and benchmark navigation. Production builds do not invoke the encoder. The ground-navigation grid narrows candidate obstacles before applying the same exact collision tests; collision data is unchanged. Diagnostics publish at most four times per second during continuous rendering, with a final snapshot when rendering becomes idle.
 
