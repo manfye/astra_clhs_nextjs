@@ -1,6 +1,6 @@
 import {publish, readPostedNote, readSession, sessionStatus} from './session';
 import {list} from '@vercel/blob';
-import {destinations, nearestDestination} from '../../../../blender/game/campus-destinations.mjs';
+import {destinations, nearestDestination, noteLandmarks} from '../../../../blender/game/campus-destinations.mjs';
 import {createCampusNavigation} from '../../../../blender/game/campus-navigation.mjs';
 import layout from '../../../../blender/game/campus/navigation.json';
 import hall from '../../../../blender/game/dewan-collision.json';
@@ -64,7 +64,7 @@ export async function POST(request: Request) {
       typeof year !== 'string' || (year && !/^\d{4}$/.test(year)) ||
       !Number.isFinite(x) || !Number.isFinite(z) || !navigation.valid(x,z)) return error('Check the note, batch year and campus spot.', 400);
   if (!configured()) return unavailable();
-  const area = nearestDestination(x,z);
+  const area = nearestDestination(x,z,noteLandmarks);
   const note = {id, text: text.trim(), name: name.trim(), year, date: new Date().toISOString(),
     area: area.id, spot: area.name, x, y: navigation.floorAt(x,z), z};
   const key = readSession(request);

@@ -17,6 +17,20 @@ function tileTexture(){
  texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.magFilter=THREE.LinearFilter;texture.anisotropy=8;texture.needsUpdate=true;return texture;
 }
 
+// Smooth patches span neighbouring tiles. Long streaks run down the pitch.
+function kilnVariation(x,y,seed){
+ const ix=Math.floor(x),iy=Math.floor(y);
+ const mix=t=>t*t*(3-2*t);
+ const u=mix(x-ix),v=mix(y-iy);
+ function grain(a,b){
+  let n=Math.imul(a+seed,1597334677)^Math.imul(b+37,3812015801);
+  n=Math.imul(n^(n>>>16),2246822519);
+  return ((n^(n>>>13))>>>0)/4294967295;
+ }
+ return THREE.MathUtils.lerp(THREE.MathUtils.lerp(grain(ix,iy),grain(ix+1,iy),u),
+  THREE.MathUtils.lerp(grain(ix,iy+1),grain(ix+1,iy+1),u),v);
+}
+
 export function addAcademicWingRoofs(root){
  // Served GLB retains smooth generic gables above its roof slabs. Replace only
  // those elevated roof batches, otherwise they conceal the new ceramic surface.
@@ -30,7 +44,7 @@ export function addAcademicWingRoofs(root){
  }
  const retained=new Set();root.traverse(o=>{if(o.geometry)retained.add(o.geometry);});for(const geometry of retired)if(!retained.has(geometry))geometry.dispose();
  const group=new THREE.Group();group.name='Photo study / tiled academic wing roofs';
- const tiles=tileTexture(),clay=new THREE.MeshStandardMaterial({name:'Photo study / academic ceramic tiles',color:'#aa694f',map:tiles,bumpMap:tiles,bumpScale:.008,roughness:.9,vertexColors:true});
+ const tiles=tileTexture(),clay=new THREE.MeshStandardMaterial({name:'Photo study / academic ceramic tiles',color:'#785b4c',map:tiles,bumpMap:tiles,bumpScale:.008,roughness:.9,vertexColors:true});
  const plaster=new THREE.MeshStandardMaterial({name:'Photo study / academic gable plaster',color:'#e2dfcf',roughness:.9});
  const metal=new THREE.MeshStandardMaterial({color:'#727871',roughness:.75,metalness:.12});
  const gutters=[],caps=[],matrix=new THREE.Matrix4();
@@ -43,10 +57,13 @@ export function addAcademicWingRoofs(root){
    for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
     const start=positions.length/3,near=row*rowStep,far=Math.min(r.halfWidth,near+rowStep+.022),baseZ=r.minZ+col*columnStep;
     const hash=(Math.imul(col+1,73856093)^Math.imul(row+1,19349663)^r.osmId)>>>0;
-    const patina=.065*Math.sin(col*.14+1.7*Math.sin(row*.22))+.039*Math.cos(row*.47-col*.19);
-    const tone=.87+patina+((hash%23)/22-.5)*.15;
-    const faded=(.5+.5*Math.cos(col*.17-row*.26))*.10;
-    const rgb=[tone+faded*.12,tone+faded,tone+faded*1.6];
+    const fired=kilnVariation(baseZ/6.8,near/3.1,r.osmId+sign);
+    const streak=kilnVariation(baseZ/1.9,near/9.3,r.osmId);
+    const eave=near/r.halfWidth;
+    const tone=.79+.20*fired+.12*streak+((hash%23)/22-.5)*.11-.10*eave*eave;
+    // The supplier's photo shows a warmer western slope and a darker eastern wing.
+    const aged=r.x>0?.09:.025;
+    const rgb=[tone*(1-aged),tone*(1-aged*.44),tone+(1-fired)*.05];
     for(const dist of [near,far])for(let sample=0;sample<5;sample++){
      const zz=baseZ+sample*columnStep/4;
      const yy=r.ridgeY-rise*dist/r.halfWidth+.028+.026*Math.sin(sample*Math.PI/4)+(dist===far?.01:0);

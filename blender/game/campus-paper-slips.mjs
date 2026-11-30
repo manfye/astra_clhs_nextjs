@@ -1,11 +1,10 @@
 import * as THREE from 'three';
 import {disposeObject} from './campus-resources.mjs';
-import {destinations} from './campus-destinations.mjs';
+import {noteLandmarks as landmarks} from './campus-destinations.mjs';
 
 const reach=6;
 const refreshMs=120000;
-const landmarks=destinations.slice(1).filter((d,i,all)=>all.findIndex(e=>
- e.spawn[0]===d.spawn[0]&&e.spawn[1]===d.spawn[1])===i);
+
 
 // Notes are filed under their nearest landmark. Include adjacent landmark regions
 // when their dividing line comes within reach, even before the visitor crosses it.

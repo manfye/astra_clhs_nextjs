@@ -3,6 +3,7 @@ import {mkdir, mkdtemp, writeFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {chromium} from 'playwright-core';
+import {noteLandmarks} from '../blender/game/campus-destinations.mjs';
 
 const base=process.env.CAMPUS_TEST_URL??'http://127.0.0.1:3000';
 const out=process.env.CAMPUS_REVIEW_DIR??await mkdtemp(path.join(tmpdir(),'campus-graphics-'));
@@ -107,6 +108,14 @@ async function checkWalkingRotation(page,viewer){
 try{
  for(const [width,height,quality] of [[1000,680,'high'],[390,844,'low']]){
   const page=await browser.newPage({viewport:{width,height},hasTouch:width<500,isMobile:width<500,deviceScaleFactor:1});
+  // Photo comparisons use an empty guestbook so visitors' pins and notes never
+  // enter review screenshots. test:notes exercises the real API and Blob records.
+  const areas=new Set(noteLandmarks.map(d=>d.id));
+  await page.route('**/api/campus-notes?area=*',route=>{
+   const area=new URL(route.request().url()).searchParams.get('area');
+   if(route.request().method()!=='GET'||!areas.has(area))return route.continue();
+   return route.fulfill({json:{notes:[],cursor:null}});
+  });
   // Graphics fixtures have no guest store. Keep user content out of image comparisons.
   await page.route('**/api/campus-notes?area=*',route=>route.fulfill({json:{notes:[],cursor:null}}));
   const errors=[];
@@ -124,7 +133,7 @@ try{
     bufferWidth:gl.drawingBufferWidth,bufferHeight:gl.drawingBufferHeight};
   });
   renderers.push({width,height,quality,...gpu});
-  for(const view of ['academic-roofs','west-academic','east-academic','front-classroom','form6-walkway','bell-view','near','gate']){
+  for(const view of ['academic-roofs','west-academic','east-academic','front-classroom','form6-walkway','bell-view','hall-gallery','near','gate']){
    await viewer.selectOption('#destination',view);
    await page.waitForLoadState('networkidle');
    await viewer.waitForFunction(()=>document.querySelector('#render-stats').dataset.camera);
@@ -142,7 +151,7 @@ try{
    await viewer.evaluate(()=>window.dispatchEvent(new Event('focus')));
    await viewer.waitForFunction(n=>Number(document.querySelector('#render-stats').dataset.frames)>n,lastDraw);
    const png=await page.screenshot({path:path.join(out,width+'-'+view+'.png')});
-   const metrics=await viewer.evaluate(async ({data, roof, classroom, garden, west, gate, walkway, street, tower, field, bell})=>{
+   const metrics=await viewer.evaluate(async ({data, roof, classroom, garden, west, gate, walkway, street, tower, field, bell, hall})=>{
     const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();
     const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;
     const ctx=canvas.getContext('2d');ctx.drawImage(image,image.width*.15,image.height*.3,image.width*.7,image.height*.45,0,0,160,100);
@@ -181,6 +190,18 @@ try{
     const frontagePane=tower?patchChannels(361,318,13,11):undefined;
     const shadedPaving=walkway?patchChannels(187,684,16,16):undefined;
     const streetAggregate=street?patchChannels(450,556,45,20):undefined;
+    let hallGlass,hallGold;
+    if(hall){
+     hallGlass=patchChannels(...hall.glass);
+     const [x,y,w,h]=hall.badge;
+     canvas.width=w;canvas.height=h;ctx.drawImage(image,x,y,w,h,0,0,w,h);
+     const rgba=ctx.getImageData(0,0,w,h).data;let gold=0;
+     for(let i=0;i<rgba.length;i+=4){
+      const [r,g,b]=rgba.subarray(i,i+3);
+      if(r>95&&r>g*1.26&&g>b*1.7)gold++;
+     }
+     hallGold=gold/(w*h);
+    }
     let grassDetail,grassColor;
     if(field){
      // Foreground turf away from the touch controls and painted field markings.
@@ -252,10 +273,16 @@ try{
      const text=range.getBoundingClientRect(),box=select.getBoundingClientRect();
      if(caption.textContent!==select.selectedOptions[0].textContent||text.width===0||text.left<box.left||text.right>box.right||text.top<box.top||text.bottom>box.bottom)throw Error('Destination caption is clipped or out of date');
     }
-    return {roofSpread,shadedPaving,streetAggregate,grassColor,grassDetail,frontagePane,clockContrast,firstGlyphWidth,deskToPaper,gardenTurfFraction,crownCoverage,bellStep,facadeGreenFraction,gateCrowns,midtones:percentile(.5),p05:percentile(.05),p95:percentile(.95),toolbarHeight:toolbar.height,controlsFit:controls.every(Boolean),render:document.querySelector('#render-stats').textContent};
+    return {hallGlass,hallGold,roofSpread,shadedPaving,streetAggregate,grassColor,grassDetail,frontagePane,clockContrast,firstGlyphWidth,deskToPaper,gardenTurfFraction,crownCoverage,bellStep,facadeGreenFraction,gateCrowns,midtones:percentile(.5),p05:percentile(.05),p95:percentile(.95),toolbarHeight:toolbar.height,controlsFit:controls.every(Boolean),render:document.querySelector('#render-stats').textContent};
    },{data:png.toString('base64'),roof:view==='academic-roofs'&&width===1000,classroom:view==='front-classroom'&&width===390,garden:view==='bell-view'&&width===1000,west:view==='west-academic'&&width===390,gate:view==='gate'&&width===390,street:view==='gate'&&width===1000,tower:view==='near'&&width===1000,walkway:view==='form6-walkway'&&width===390,
+    hall:view==='hall-gallery'?(width===1000?{glass:[430,298,12,14],badge:[479,242,42,36]}:{glass:[168,394,11,9],badge:[178,352,34,28]}):null,
     field:view==='near'?(width===1000?[540,550,100,64]:[127,685,74,54]):null,
     bell:view==='bell-view'?(width===1000?[429,163,140,74]:[127,239,135,103]):null});
+   if(metrics.hallGlass){
+    const [r,g,b]=metrics.hallGlass;
+    assert(g>r*1.5&&g>b*1.15&&g<95,'The rear gallery panes lost their shaded green finish');
+    assert(metrics.hallGold>.10&&metrics.hallGold<.40,'The raised bell badge must remain visible inside its outline');
+   }
    if(metrics.crownCoverage!==undefined)assert(metrics.crownCoverage>.13&&metrics.crownCoverage<.40,'Bell crown loops must be visible through open sky below the toolbar');
    if(metrics.bellStep){
     const [r,g,b]=metrics.bellStep;

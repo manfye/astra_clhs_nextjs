@@ -23,7 +23,7 @@ export function refineCampusMaterials(root){
    hallFloor=m;m.roughness=1;m.metalness=0;m.envMapIntensity=.08;m.normalScale?.setScalar(.22);
   }
   if(/plaster|masonry|concrete/i.test(m.name)){m.roughness=Math.max(m.roughness??0,.82);m.envMapIntensity=.2;if(/plaster|masonry/i.test(m.name))detail(m,'plaster');}
-  if(/fired clay/i.test(m.name)){m.roughness=.9;m.envMapIntensity=.18;}
+  if(m.name.startsWith('Game / Roof / fired clay tone')){m.color.set('#bac5cf');m.roughness=.93;m.envMapIntensity=.18;}
  }});
  return hallFloor;
 }

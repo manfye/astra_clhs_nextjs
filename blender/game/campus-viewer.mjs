@@ -45,7 +45,7 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const select=$('destination'),walkButton=$('walk'),status=$('status');
 const destinationGroups=[
  ['Entrance & frontage',['gate','near','entrance-detail','front-gallery','front-classroom','discipline-room']],
- ['Hall & courtyards',['middle','mirror-view','memorial-view','hall-roof','hall-side','west-academic','east-academic','academic-roofs','bell-passage','bell-view','amphitheatre-view']],
+ ['Hall & courtyards',['middle','hall-gallery','mirror-view','memorial-view','hall-roof','hall-side','west-academic','east-academic','academic-roofs','bell-passage','bell-view','amphitheatre-view']],
  ['Form 6 & comprehensive block',['form6-walkway','form6-roof','cars-view','comprehensive-facade','comprehensive-court','heritage-walkway','comprehensive-view']],
  ['Field & courts',['field-view','hills','court-view']]
 ];

@@ -13,6 +13,7 @@ export const destinations = [
  {id:'front-classroom',name:'Front classroom',position:[-42.6,2.09,-101.25],target:[-42.6,1.75,-93.4],spawn:[-42.6,-101.25]},
  {id:'front-gallery',name:'Front classroom gallery',position:[46,1.95,-114],target:[34,2.7,-103.5],spawn:[46,-114]},
  {id:'middle',name:'Inside dewan',position:[7,2,-91],target:[7,4,-55],spawn:[7,-91]},
+ {id:'hall-gallery',name:'Hall gallery · 愛吾鍾靈',noteViewOnly:true,portraitFov:82,position:[7,2.16,-63.3],target:[7,4.65,-94.8],spawn:[7,-63.3],walkLookHeight:4.65},
  {id:'mirror-view',name:'Mirror foyer',position:[7,2.08,-104],target:[7,2.15,-100.19],spawn:[7,-104]},
  {id:'memorial-view',portraitFov:72,name:'Memorial · foyer study',position:[7,2.15,-96],target:[7,2.05,-99.7],spawn:[7,-96]},
  {id:'hall-roof',name:'Huai Ze Hall · roof study',position:[55,45,-120],target:[7,9,-73],spawn:[-18,-84]},
@@ -45,4 +46,8 @@ export const referencePhotos=[
  {places:['academic-roofs','hall-roof'],label:'School roof photo · catalogue, page 15',url:'https://lenam.com.my/wp-content/uploads/2024/02/LE-NAM_Roofing-Catalogue.pdf#page=15'}
 ];
 export const tourStops=['gate','near','middle','bell-view','amphitheatre-view','form6-walkway'];
-export function nearestDestination(x,z){return destinations.slice(1).reduce((best,d)=>Math.hypot(x-d.spawn[0],z-d.spawn[1])<Math.hypot(x-best.spawn[0],z-best.spawn[1])?d:best);}
+const walkingDestinations=destinations.slice(1);
+// New camera views must not change the storage area of notes pinned earlier.
+export const noteLandmarks=walkingDestinations.filter(d=>!d.noteViewOnly).filter((d,i,all)=>
+ all.findIndex(e=>e.spawn[0]===d.spawn[0]&&e.spawn[1]===d.spawn[1])===i);
+export function nearestDestination(x,z,candidates=walkingDestinations){return candidates.reduce((best,d)=>Math.hypot(x-d.spawn[0],z-d.spawn[1])<Math.hypot(x-best.spawn[0],z-best.spawn[1])?d:best);}

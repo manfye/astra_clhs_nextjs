@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import {installPaperSlips} from './campus-paper-slips.mjs';
-import {nearestDestination} from './campus-destinations.mjs';
+import {nearestDestination,noteLandmarks} from './campus-destinations.mjs';
 
 export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,loadModel,invalidate}){
  const byId=id=>document.getElementById(id);
@@ -87,7 +87,7 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,l
   byId('tools-panel').hidePopover();
   if(!walker.active)startWalk();
   if(!walker.active)return;
-  const {x,z}=camera.position,area=nearestDestination(x,z);
+  const {x,z}=camera.position,area=nearestDestination(x,z,noteLandmarks);
   // A small step still counts as returning to a draft. Keep its original pin coordinates.
   location={x,z,area};let nearest=1;
   for(const spot of drafts.keys()){
