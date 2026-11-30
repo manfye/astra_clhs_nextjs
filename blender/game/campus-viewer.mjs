@@ -36,6 +36,7 @@ import {addMemorialStudy} from './campus-memorial.mjs';
 import {addCourtyardStudies,installCourtFinishes,installCourtyardBranches} from './campus-courtyards.mjs';
 import {createVegetation} from './campus-vegetation.mjs';
 import {disposeObject,optionalTask} from './campus-resources.mjs';
+import {installCampusNotes} from './campus-notes.mjs';
 import {createRenderSampler} from './render-sampling.mjs';
 
 const $=id=>document.getElementById(id),coarse=matchMedia('(pointer: coarse)'),small=matchMedia('(max-width: 767px)');
@@ -125,6 +126,7 @@ function frame(time){
   if(camera.position.distanceToSquared(lastVegetationPosition)>.04){if(vegetation?.update(camera,quality))lighting?.invalidate();if(photoTrees?.update(camera,quality))lighting?.invalidate();lastVegetationPosition.copy(camera.position);updateGlazing();}
   updateMap();maybeLoadNearby();lastSample=time;
  }
+ guestNotes?.update(Boolean(walker?.active&&!outbreak?.active&&!penalty?.active&&!basketball?.active));
  walkDetail?.updateRoomLight(camera);
  lighting?.update();
  if(dirty||active||time<settleUntil){renderer.info.reset();renderer.render(scene,camera);drawCount++;dirty=false;}
@@ -137,7 +139,7 @@ function frame(time){
  }
  if(continuing)invalidate();
 }
-let studentTask,basketballTask,outbreak,walkDetail;
+let studentTask,basketballTask,outbreak,walkDetail,guestNotes;
 const closeDetails=[];
 function loadOnApproach(resource,inView){
  closeDetails.push({resource,inView});
@@ -283,6 +285,8 @@ try{
   });loadOnApproach(furnishingTask,p=>p.y<45);
   walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate});
   walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else walker.start(...d.spawn,d.target[0],d.target[2]);};
+  guestNotes=installCampusNotes({scene,camera,walker,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
+  cleanup.push(guestNotes.dispose);
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
   studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb');if(disposed)return;interactions.setStudent(asset);});
   basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await Promise.all([import('./campus-basketball.mjs'),load('./basketball/basketball-game.glb')]);if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});

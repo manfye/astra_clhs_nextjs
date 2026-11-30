@@ -46,3 +46,21 @@ body.outbreak>canvas{filter:saturate(.76) brightness(.9)}
 #outbreak-hud[data-alert="close"]{border-color:#ff795c;background:#432b27}
 #outbreak-hud[data-alert="frozen"]{border-color:#7ddfe0}
 @media(pointer:coarse){#outbreak-chime kbd{display:none}}
+
+#notes-dialog{box-sizing:border-box;width:min(420px,calc(100vw - 24px));max-height:85dvh;overflow:auto;border:1px solid var(--line);border-radius:8px;background:var(--paper);color:var(--ink);padding:20px}
+#notes-dialog::backdrop{background:#192b2466}
+#notes-dialog header,.note-signature{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#notes-dialog h2{font:normal 26px Georgia,serif;margin:0}
+#notes-dialog h3{font-size:16px;margin:20px 0 8px}
+#note-spot,#notes-read-status,#note-status,#note-list small{font-size:13px;color:var(--muted)}
+#notes-dialog fieldset{padding:0;border:0;margin:8px 0 12px;min-width:0}
+#notes-dialog label{font-size:14px;display:block;flex:1;min-width:0}
+#notes-dialog input,#notes-dialog textarea{box-sizing:border-box;width:100%;border-radius:4px;border:1px solid var(--line);background:white;color:var(--ink);font-family:inherit;font-size:16px;padding:10px;margin:5px 0 10px}
+#notes-dialog textarea{resize:vertical}
+#note-submit{background:var(--green);color:var(--paper)}
+#note-list{list-style:none;padding:0}
+#note-list li{border-top:1px solid var(--line);padding:10px 0;overflow-wrap:anywhere}
+#note-list p{white-space:pre-wrap;margin:0 0 5px}
+#note-status:empty,#notes-read-status:empty{display:none}
+
+#note-list button{display:block;min-height:44px;margin-top:6px;color:var(--green);background:transparent;border:0;padding:0 4px;text-decoration:underline;text-underline-offset:3px}

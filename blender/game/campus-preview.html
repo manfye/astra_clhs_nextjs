@@ -19,6 +19,7 @@
 <button id="tools-toggle" popovertarget="tools-panel">Menu</button>
 <div id="tools-panel" popover>
 <details id="map-panel" name="campus-tools"><summary>Campus map</summary><div class="map-content"><svg id="campus-map" viewBox="-100 -240 230 460" role="img" aria-label="Approximate campus map, north at top"><g id="map-shapes"></g><path id="map-heading" d="M 0 -9 L -5 5 L 0 2 L 5 5 Z"/><text x="100" y="-220">N ↑</text></svg><p id="map-location">Whole campus</p><small>Approximate layout · north up</small></div></details>
+<button id="notes-open" class="menu-action" disabled>Notes at this spot</button>
 <button id="reset" class="menu-action" disabled>Reset view</button>
 <a id="zombie-fps" class="menu-action" href="./zombie-arena.html" aria-label="Play Zombie FPS · Spore Basin arcade">Play Zombie FPS</a>
 <details id="settings" name="campus-tools"><summary>Settings &amp; help</summary><div class="tool-content">
@@ -39,6 +40,14 @@
 </div>
 <section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
+<dialog id="notes-dialog" aria-labelledby="notes-title">
+ <header><div><h2 id="notes-title">Campus notes</h2><p id="note-spot"></p></div><button id="notes-close" type="button">Close</button></header>
+ <form id="note-form"><fieldset id="notes-fields">
+  <label for="note-text">Leave a memory here</label><textarea id="note-text" name="message" maxlength="300" rows="3" required></textarea>
+  <div class="note-signature"><label>Name (optional)<input name="signature" maxlength="48" autocomplete="off"></label><label>Batch year (optional)<input name="batch" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="2012"></label></div>
+ </fieldset><button id="note-submit">Pin note here</button><p id="note-status" role="status"></p></form>
+ <h3>Notes left nearby</h3><p id="notes-read-status" role="status"></p><ul id="note-list"></ul><button id="notes-more" hidden>More notes</button>
+</dialog>
 <section id="outbreak-hud" aria-label="Campus zombie escape" hidden>
  <div><strong>Campus zombie escape</strong><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span></div>
  <button id="outbreak-again" hidden>Play again</button><button id="outbreak-exit">Exit game</button>

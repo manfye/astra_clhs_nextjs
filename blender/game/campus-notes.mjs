@@ -1,0 +1,93 @@
+import * as THREE from 'three';
+import {nearestDestination} from './campus-destinations.mjs';
+
+export function installCampusNotes({scene,camera,walker,canvas,startWalk,invalidate}){
+ const byId=id=>document.getElementById(id);
+ const dialog=byId('notes-dialog'),form=byId('note-form'),status=byId('note-status');
+ const list=byId('note-list'),more=byId('notes-more'),submit=byId('note-submit');
+ const events=new AbortController();
+ const on=(node,type,fn,capture=false)=>node.addEventListener(type,fn,{capture,signal:events.signal});
+ const dates=new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeZone:'Asia/Kuala_Lumpur'});
+ // Construct a single folded-paper marker only when a visitor asks to see a saved spot.
+ let marker;
+ function showSpot(note){
+  if(!marker){
+   const icon=document.createElement('canvas');icon.width=icon.height=96;
+   const brush=icon.getContext('2d');
+   brush.lineWidth=4;brush.strokeStyle='#365343';brush.fillStyle='#fff7cc';
+   brush.beginPath();brush.moveTo(15,9);brush.lineTo(62,9);brush.lineTo(81,28);brush.lineTo(81,73);brush.lineTo(54,73);brush.lineTo(44,87);brush.lineTo(43,73);brush.lineTo(15,73);brush.closePath();brush.fill();brush.stroke();
+   brush.beginPath();brush.moveTo(62,10);brush.lineTo(62,28);brush.lineTo(80,28);brush.moveTo(27,41);brush.lineTo(68,41);brush.moveTo(27,52);brush.lineTo(58,52);brush.stroke();
+   const texture=new THREE.CanvasTexture(icon);texture.colorSpace=THREE.SRGBColorSpace;
+   marker=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthWrite:false}));marker.scale.set(.44,.44,1);
+   marker.name='Selected guest note';scene.add(marker);
+  }
+  marker.position.set(note.x,note.y+.95,note.z);marker.visible=true;
+  dialog.close();invalidate();
+ }
+ let location,pendingId,cursor,loadRequest,saving=false;
+ function append(note,first=false){
+  if([...list.children].some(row=>row.dataset.id===note.id))return;
+  const row=document.createElement('li'),message=document.createElement('p'),by=document.createElement('small');
+  row.dataset.id=note.id;message.textContent=note.text;
+  const metres=Math.round(Math.hypot(note.x-location.x,note.z-location.z));
+  by.textContent=[note.name||(!note.year?'Anonymous':''),note.year?'Batch '+note.year:'',dates.format(new Date(note.date)),metres<2?'Right here':metres+' m away'].filter(Boolean).join(' · ');
+  const pin=document.createElement('button');pin.type='button';pin.textContent='Show spot';
+  pin.onclick=()=>showSpot(note);
+  row.append(message,by,pin);if(first)list.prepend(row);else list.append(row);
+ }
+ async function read(){
+  loadRequest?.abort();const request=new AbortController();loadRequest=request;
+  const params=new URLSearchParams({area:location.area.id});if(cursor)params.set('cursor',cursor);
+  more.disabled=true;byId('notes-read-status').textContent='Loading notes…';
+  try{
+   const response=await fetch('/api/campus-notes?'+params,{signal:request.signal});
+   if(!response.ok)throw Error();
+   const page=await response.json();if(request.signal.aborted)return;
+   for(const note of page.notes)append(note);
+   cursor=page.cursor;more.hidden=!cursor;more.textContent='More notes';
+   byId('notes-read-status').textContent=list.children.length?'':'Be the first to leave a memory here.';
+  }catch{
+   if(request.signal.aborted)return;
+   more.hidden=false;more.textContent='Try again';
+   byId('notes-read-status').textContent='Nearby notes could not load.';
+  }finally{if(!request.signal.aborted)more.disabled=false;}
+ }
+ on(byId('notes-open'),'click',()=>{
+  byId('tools-panel').hidePopover();
+  if(!walker.active)startWalk();
+  if(!walker.active)return;
+  const {x,z}=camera.position;location={x,z,area:nearestDestination(x,z)};
+  byId('note-spot').textContent='Near '+location.area.name;
+  pendingId=crypto.randomUUID();cursor=null;list.replaceChildren();form.reset();status.textContent='';
+  more.hidden=true;dialog.showModal();void read();
+ });
+ on(more,'click',read);
+ on(dialog,'cancel',event=>{if(saving)event.preventDefault();});
+ on(byId('notes-close'),'click',()=>dialog.close());
+ on(dialog,'close',()=>{loadRequest?.abort();canvas.focus({preventScroll:true});});
+ on(window,'keydown',event=>{
+  if(dialog.open&&event.code==='Escape'){event.stopImmediatePropagation();event.preventDefault();if(!saving)dialog.close();}
+ },true);
+ on(form,'input',()=>{pendingId=crypto.randomUUID();});
+ on(form,'submit',async event=>{
+  event.preventDefault();if(saving)return;
+  if(!form.elements.message.value.trim()){status.textContent='Write a note first.';form.elements.message.focus();return;}
+  const payload={id:pendingId,text:form.elements.message.value.trim(),name:form.elements.signature.value.trim(),year:form.elements.batch.value,x:location.x,z:location.z};
+  saving=true;byId('notes-fields').disabled=true;submit.disabled=true;byId('notes-close').disabled=true;status.textContent='Pinning your note…';
+  try{
+   const response=await fetch('/api/campus-notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:events.signal});
+   const result=await response.json();if(!response.ok)throw Error(result.error||'Please try again.');
+   append(result.note,true);byId('notes-read-status').textContent='';form.reset();pendingId=crypto.randomUUID();
+   status.textContent='Pinned here for other visitors.';
+  }catch(error){if(!events.signal.aborted)status.textContent=error.message+' Your draft is still here.';}
+  finally{saving=false;byId('notes-fields').disabled=false;submit.disabled=false;byId('notes-close').disabled=false;}
+ });
+ byId('notes-open').disabled=false;
+ return {
+  update(visible){if(marker)marker.visible=visible;},
+  dispose(){
+   events.abort();loadRequest?.abort();
+   if(marker){marker.removeFromParent();marker.material.map.dispose();marker.material.dispose();}
+  }
+ };
+}

@@ -119,3 +119,9 @@ Select **Zombie escape** in the explorer toolbar to play at your current campus 
 Open **Menu → Play Zombie FPS** to enter Spore Basin. Move with WASD, look with the mouse or arrow keys, and fire with click or Space. On touchscreens, use the movement pad, swipe to aim and tap Pulse. Clear three waves to win. Escape pauses the game. Exiting returns to the previous campus destination. The fictional arena and its compressed Blender character load when selected.
 
 With a local preview running, `npm run test:zombie` exercises entry, mouse and touch firing, pause, resume and returning to campus. Set `CAMPUS_TEST_URL` when using a port other than 3000.
+
+## Campus guest notes
+
+Choose **Menu → Notes at this spot** to read nearby memories or pin one at the walking position. From an overview, this enters walking at the selected destination. Select **Show spot** on a note to mark its saved position in the scene. Text is limited to 300 characters. The name and four-digit batch year are optional. The server records the date, validates the campus coordinates and saves the ground height and nearest landmark.
+
+Notes use immutable JSON files in a private Vercel Blob store under `memories/v1/<landmark>/<uuid>.json`. Configure the store's read/write token as the **server-only** environment variable `CAMPUS_NOTES_BLOB_READ_WRITE_TOKEN` for the target project. Each landmark page loads on demand, up to twelve notes at a time. To remove a note, delete its file in the store dashboard. Cached listings can take up to 30 seconds to refresh. With a production build available, `npm run test:notes` exercises two guest sessions and the real API handler against a local Blob fixture.
