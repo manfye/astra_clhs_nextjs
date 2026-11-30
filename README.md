@@ -114,9 +114,9 @@ The [compressed whole-school GLB](blender/exports/chung-ling-school.glb) include
 
 Painted galleries, sheltered concrete, classroom plaster, annex hoods and sills use real surface scans with separate colour, normal and roughness maps. The downloadable school GLB includes those maps. [Material sources](data/materials/poly-haven/README.md) · [Walking-height comparison](docs/reviews/2026-11-30-gallery-surface-scans.jpg)
 
-Select **Zombie escape** in the explorer toolbar to play at your current campus location. Follow the amber signals to rescue three survivors. Press **Space** or tap **Ring bell** to freeze the spores for three seconds. Each rescue restores the bell as the horde picks up speed. Reach the green beacon and spend two seconds inside its ring to evacuate. The game saves your fastest finish in this browser.
+Select **Zombie escape** in the explorer toolbar to play at your current campus location. Shoot the floating zombie jellies with light pulses for 25 points each and follow the amber signals to rescue three survivors. Press **Space** or tap **Ring bell** to freeze the jellies for three seconds. Each rescue restores the bell as the horde picks up speed. Reach the green beacon and spend two seconds inside its ring to evacuate. The game saves your fastest finish in this browser.
 
-Click the campus scene to enable first-person mouse look. Move with WASD, hold Shift to run and click again to ring the bell. On a touchscreen, use the movement pad and drag to look. Exit game returns you to your previous campus view.
+Click the campus scene to enable first-person mouse look. Move with WASD, hold Shift to run and click or press **Enter** to cast another pulse. On a touchscreen, use the movement pad, drag to look and tap **Shoot pulse**. Exit game returns you to your previous campus view.
 
 With a local preview running, `npm run test:zombie` checks campus entry, mouse look, bell actions, touch controls and returning to exploration. Set `CAMPUS_TEST_URL` when using a port other than 3000.
 

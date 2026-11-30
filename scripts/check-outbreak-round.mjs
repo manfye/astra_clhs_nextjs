@@ -25,9 +25,7 @@ const walker={active:false,start(x,z,tx,tz){
  assert(navigation.valid(x,z));this.active=true;camera.position.set(x,navigation.floorAt(x,z)+1.68,z);
  camera.lookAt(tx,camera.position.y,tz);return true;
 },stop(){this.active=false;}};
-for(const name of ['LegL','LegR','ArmL','ArmR']){
- const joint=new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshBasicMaterial());joint.name='Spore'+name;model.add(joint);
-}
+model.add(new THREE.Mesh(new THREE.SphereGeometry(),new THREE.MeshBasicMaterial()));
 const game=createOutbreak({scene,camera,walker,controls,navigation,boundary:layout.boundary,model,destinations,invalidate(){}});
 for(const destination of destinations){
  camera.position.set(0,120,0);game.start(destination);
@@ -71,6 +69,18 @@ for(const destination of destinations){
  assert(!game.active&&!walker.active);assert.equal(camera.position.y,120);assert.equal(scene.children.length,0);
 }
 game.start(destinations[0]);
+const fire=elements.get('outbreak-fire');
+fire.dispatchEvent(new Event('click'));
+assert.equal(elements.get('jelly-count').textContent,'1 jelly popped');
+assert.equal(elements.get('outbreak-points').textContent,'25 pts');
+fire.dispatchEvent(new Event('click'));
+assert.equal(elements.get('outbreak-points').textContent,'25 pts','One pop per pulse');
+game.update(.45);camera.lookAt(camera.position.clone().add(new THREE.Vector3(0,5,0)));
+fire.dispatchEvent(new Event('click'));
+assert.equal(elements.get('jelly-reticle').dataset.pulse,'cast');
+assert.equal(elements.get('outbreak-points').textContent,'25 pts','A miss awards no points');
+elements.get('outbreak-exit').dispatchEvent(new Event('click'));
+game.start(destinations[0]);
 // Complete an ordinary-speed walk with the horde moving throughout the round.
 for(let frame=0;frame<1800&&game.running;frame++){
  const beacon=scene.getObjectByName('Evacuation signal');
@@ -90,7 +100,7 @@ for(let frame=0;frame<1800&&game.running;frame++){
 assert.match(elements.get('outbreak-status').textContent,/Everyone made it/,'Playable at normal walking speed');
 elements.get('outbreak-again').dispatchEvent(new Event('click'));
 for(let i=0;i<3000&&game.running;i++)game.update(.05);
-assert.match(elements.get('outbreak-status').textContent,/Caught by the spores/);
+assert.match(elements.get('outbreak-status').textContent,/Caught by the jellies/);
 elements.get('outbreak-again').dispatchEvent(new Event('click'));assert(game.running);
 elements.get('outbreak-exit').dispatchEvent(new Event('click'));game.dispose();
 console.log('Campus rescue targets are walkable from every destination. Victory, capture, replay and explorer restoration passed.');

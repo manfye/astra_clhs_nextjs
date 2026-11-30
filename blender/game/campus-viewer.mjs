@@ -151,7 +151,7 @@ listen(window,'keydown',event=>{
  }
 },{capture:true});
 function updateWalkHelp(active){
- $('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':(document.pointerLockElement?'Mouse to look · Click to ring · WASD to move · Esc to leave':'Click scene for mouse look · Drag to look · Space to ring · WASD to move');
+ $('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Drag to look · Tap Shoot pulse':(document.pointerLockElement?'Mouse to look · Click to shoot · WASD to move · Esc to leave':'Click to shoot · WASD to move · Space for bell · Esc to leave');
 }
 function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));updateWalkHelp(active);
  if(active)endTour();
@@ -490,7 +490,7 @@ try{
    try{
     if(!outbreak){
      const {createOutbreak}=await import('./campus-outbreak.mjs');
-     const asset=await load('./arcade/spore-zombie.glb');
+     const asset=await load('./arcade/zombie-jelly.glb');
      if(disposed)return;
      outbreak=createOutbreak({scene,camera,walker,controls,navigation,boundary:data.boundary,model:asset.scene,destinations,invalidate});
     }

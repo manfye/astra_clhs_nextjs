@@ -3,11 +3,11 @@
   "method": "Lossless WebP, identical-buffer deduplication and lossless meshopt streams",
   "assets": [
     {
-      "source": "arcade/spore-zombie.glb",
-      "source_sha256": "777846f0974157176cf48b10f25692658811a3ff4690fea5a08f43d260dab7fe",
-      "optimized_sha256": "6525aac12fd3c757b757f71fea040de8df739a98e0455108181070dc86214ad5",
-      "original_bytes": 28388,
-      "optimized_bytes": 27944,
+      "source": "arcade/zombie-jelly.glb",
+      "source_sha256": "576a0da8425b06cd6bc28edd1847b8b9dc3b677938a98da2caea335f559ab2c8",
+      "optimized_sha256": "576a0da8425b06cd6bc28edd1847b8b9dc3b677938a98da2caea335f559ab2c8",
+      "original_bytes": 24224,
+      "optimized_bytes": 24224,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

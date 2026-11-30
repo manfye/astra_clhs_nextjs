@@ -37,7 +37,9 @@ try{
  const yaw=await served.evaluate(()=>document.querySelector('#render-stats').dataset.camera.split(',')[3]);
  await desktop.mouse.move(570,370);
  await served.waitForFunction(angle=>document.querySelector('#render-stats').dataset.camera.split(',')[3]!==angle,yaw);
+ await explorer.locator('#jelly-count').filter({hasText:'1 jelly popped'}).waitFor();
  await desktop.mouse.down();await desktop.mouse.up();
+ await desktop.keyboard.press('Space');
  await explorer.locator('#chime-state').filter({hasText:'Frozen'}).waitFor();
  assert(await explorer.locator('#outbreak-chime').isDisabled());
  const campusUrl=desktop.frames().find(frame=>frame.url().includes('/campus/')).url();
@@ -73,11 +75,13 @@ try{
  assert.equal(await phone.locator('#tools-panel').isVisible(),false);
  await phone.getByRole('button',{name:'Campus zombie escape'}).tap({timeout:120000});
  await phone.locator('.game-joystick-zone.active').waitFor();
+ await phone.locator('#outbreak-fire').tap();
+ await phone.locator('#outbreak-points').filter({hasText:'25 pts'}).waitFor();
  await phone.locator('#outbreak-chime').tap();
  await phone.locator('#chime-state').filter({hasText:'Frozen'}).waitFor();
  await phone.getByRole('button',{name:'Exit game'}).tap();
  assert.equal(await phone.locator('#outbreak-hud').isVisible(),false);
  assert.equal(await phone.locator('a[href*="zombie-arena"]').count(),0);
  assert.deepEqual(errors,[]);
- console.log('First-person campus rounds, mouse look, bell, touch controls and legacy bookmark return passed.');
+ console.log('First-person campus rounds, jelly hits, scoring, mouse look, bell, touch controls and legacy bookmark return passed.');
 }finally{await browser.close();}

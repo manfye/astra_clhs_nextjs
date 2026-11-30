@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createJellyPulse} from './jelly-pulse.mjs';
 import {groundShadow} from './ground-shadow.mjs';
 import {moveWithCollision} from './campus-navigation.mjs';
 import {disposeObject} from './campus-resources.mjs';
@@ -73,29 +74,28 @@ function makeSurvivor(){
 // Only nearby figures are submitted to the GPU, in one batch per mesh primitive.
 function makePopulation(model,capacity){
  const root=new THREE.Group(),parts=[];
- const sporeMark=new THREE.Mesh(new THREE.TorusGeometry(.16,.035,5,3),new THREE.MeshBasicMaterial({color:0xf79aa1,side:THREE.DoubleSide}));
- sporeMark.name='Spore warning';sporeMark.position.y=2.25;sporeMark.rotation.z=-Math.PI/2;
- model.add(groundShadow(),sporeMark);
+ const shadow=groundShadow();model.add(shadow);
+ model.updateMatrixWorld(true);
  model.traverse(source=>{
   if(!source.isMesh)return;
   const batch=new THREE.InstancedMesh(source.geometry,source.material,capacity);
   batch.count=0;batch.frustumCulled=false;batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   root.add(batch);parts.push({source,batch});
  });
- const joint=name=>model.getObjectByName('Spore'+name);
- const limbs=['LegL','LegR','ArmL','ArmR'].map(joint);
  const pose=new THREE.Object3D(),matrix=new THREE.Matrix4();
- function draw(actors,viewer,time){
+ function draw(actors,viewer,time,roundTime){
   let count=0;
   for(const a of actors){
    if(Math.hypot(a.x-viewer.x,a.z-viewer.z)>65)continue;
-   const gait=Math.sin(time*3.7+a.phase);
-   limbs.forEach((limb,i)=>{limb.rotation.x=(i<2?.29:.18)*gait*(i%2?1:-1)-(i<2?0:.42);});
-   sporeMark.rotation.y=Math.atan2(viewer.x-a.x,viewer.z-a.z)-a.angle;
-   model.updateMatrixWorld(true);
-   pose.position.set(a.x,a.y+Math.abs(gait)*.022,a.z);pose.rotation.y=a.angle;
-   pose.scale.setScalar(a.scale);pose.updateMatrix();
-   for(const {source,batch} of parts)batch.setMatrixAt(count,matrix.multiplyMatrices(pose.matrix,source.matrixWorld));
+   const wave=Math.sin(time*4+a.phase);
+   const size=a.scale*(a.poppedAt===undefined?1:Math.max(0,1-Math.max(0,roundTime-a.poppedAt-.16)*5));
+   for(const {source,batch} of parts){
+    const floating=source!==shadow;
+    pose.position.set(a.x,a.y+(floating?wave*.12:0),a.z);
+    pose.rotation.set(0,a.angle,floating?wave*.08:0);
+    pose.scale.set(size,size*(floating?1+.045*wave:1),size);
+    pose.updateMatrix();batch.setMatrixAt(count,matrix.multiplyMatrices(pose.matrix,source.matrixWorld));
+   }
    count++;
   }
   for(const {batch} of parts){batch.count=count;batch.instanceMatrix.needsUpdate=true;}
@@ -112,23 +112,42 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   for(let z=Math.min(...zs)+9;z<Math.max(...zs);z+=18)if(navigation.valid(x,z))sites.push({x,z});
  }
  for(const {spawn:[x,z]} of destinations)if(!sites.some(p=>Math.hypot(x-p.x,z-p.z)<8))sites.push({x,z});
- const population=makePopulation(model,sites.length+3);
- group.add(population.root,survivor,beacon);
+ const population=makePopulation(model,sites.length+4);
+ const pulse=createJellyPulse();group.add(population.root,survivor,beacon,pulse.root);
  const events=new AbortController(),on=(target,event,fn,opts={})=>target.addEventListener(event,fn,{...opts,signal:events.signal});
  const hud=$('outbreak-hud'),status=$('outbreak-status'),guide=$('outbreak-guide'),again=$('outbreak-again');
  const chime=$('outbreak-chime'),chimeState=$('chime-state');
  const chargeRing=beacon.getObjectByName('Evacuation progress').geometry;
- let snapshot=null,phase='idle',actors=[],rescued=0,time=0,nextHint=0,roundStart;
+ let snapshot=null,phase='idle',actors=[],rescued=0,time=0,nextHint=0,roundStart,signalFrom;
  let charged=true,frozenUntil=0,gaitTime=0,evacuation=0,nearest=Infinity,bell;
- let score=0;
+ const fire=$('outbreak-fire'),reticle=$('jelly-reticle'),tally=$('jelly-count');
+ let score=0,popped=0,lastPulse=-Infinity;
+ function shoot(){
+  if(phase!=='running'||time-lastPulse<.4)return;
+  lastPulse=time;
+  const p=camera.position;
+  const jelly=pulse.aim(actors,camera,a=>clearLine(navigation,p.x,p.z,a.x,a.z));
+  pulse.play(camera,jelly);
+  reticle.dataset.pulse=jelly?'hit':'cast';
+  if(jelly){
+   jelly.poppedAt=time;popped++;award(25);
+   tally.textContent=popped+(popped===1?' jelly popped':' jellies popped');
+  }
+  invalidate();
+ }
  function award(points){score+=points;$('outbreak-points').textContent=score+' pts';}
  const target=()=>rescued===rescueGoal?beacon:survivor;
  function heading(){camera.getWorldDirection(forward);return Math.atan2(forward.x,forward.z);}
  function placeSignal(){
   const angle=heading()+(rescued?Math.PI*.36:0),distances=[13,9,6,3,1.6];
   const open=(x,z)=>actors.every(a=>Math.hypot(x-a.x,z-a.z)>3);
-  const p=nearby(navigation,camera.position,angle,distances,open)??nearby(navigation,camera.position,angle,distances);
+  let p=nearby(navigation,camera.position,angle,distances,open)??nearby(navigation,camera.position,angle,distances);
+  // A narrow classroom aisle may sit between samples. The previous approach is also a route out.
+  const from=camera.position;
+  if(!p&&signalFrom&&Math.hypot(signalFrom.x-from.x,signalFrom.z-from.z)>1.5&&
+     clearLine(navigation,from.x,from.z,signalFrom.x,signalFrom.z))p=signalFrom;
   if(!p)return false;
+  signalFrom={x:from.x,z:from.z};
   target().position.set(p.x,navigation.floorAt(p.x,p.z),p.z);return true;
  }
  function showHint(){
@@ -137,12 +156,12 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   const angle=Math.atan2(dx,dz)-heading(),turn=Math.atan2(Math.sin(angle),Math.cos(angle));
   const where=Math.abs(turn)<.35?'ahead':Math.abs(turn)>2.55?'behind you':turn>0?'to your left':'to your right';
   const frozen=time<frozenUntil;
-  const danger=frozen?'Spores frozen':nearest<2.8?'Spores within reach':nearest<5?'Spores closing in':'';
+  const danger=frozen?'Jellies frozen':nearest<2.8?'Jellies within reach':nearest<5?'Jellies closing in':'';
   hud.dataset.alert=frozen?'frozen':nearest<2.8?'close':nearest<5?'near':'';
   const direction=(extracting?'Green beacon':'Amber signal')+' · '+Math.ceil(Math.hypot(dx,dz))+' m '+where;
   guide.textContent=(extracting&&evacuation>0?'Evacuation '+Math.floor(100*evacuation/evacuationSeconds)+'% · ':'')+direction+(danger?' · '+danger:'');
   chime.disabled=!charged||frozen;
-  chimeState.textContent=frozen?'Frozen · '+Math.ceil(frozenUntil-time)+'s':charged?'Freeze spores for 3s':extracting?'Last chime used':'Rescue to recharge';
+  chimeState.textContent=frozen?'Frozen · '+Math.ceil(frozenUntil-time)+'s':charged?'Freeze jellies for 3s':extracting?'Last chime used':'Rescue to recharge';
  }
  function ring(){
   if(phase!=='running'||!charged||time<frozenUntil)return;
@@ -159,7 +178,8 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  if(canvas){
   on(canvas,'pointerdown',event=>{
    if(phase!=='running'||event.pointerType!=='mouse'||event.button!==0)return;
-   if(document.pointerLockElement===canvas){ring();return;}
+   if(document.pointerLockElement===canvas){shoot();return;}
+   shoot();
    // Browsers require a fresh user gesture after loading the character model.
    try{canvas.requestPointerLock?.()?.catch(()=>{});}catch{/* Drag and keyboard look remain available. */}
   });
@@ -167,14 +187,14 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
    if(document.pointerLockElement===canvas){
     if(phase!=='running'){releaseMouse();return;}
     mouseLook=true;
-    $('walk-help').textContent='Mouse to look · Click to ring · WASD to move · Esc to leave';
+    $('walk-help').textContent='Mouse to look · Click to shoot · WASD to move · Esc to leave';
    }else if(mouseLook){mouseLook=false;exit();}
   });
  }
  function finish(won){
   if(won)award(250+Math.max(0,180-Math.floor(time)));
-  phase='finished';releaseMouse();walker.stop();controls.enabled=false;
-  status.textContent=won?'Everyone made it! Evacuated in '+time.toFixed(1)+'s.':'Caught by the spores. '+rescued+' of '+rescueGoal+' rescued.';
+  phase='finished';fire.hidden=reticle.hidden=true;pulse.reset();releaseMouse();walker.stop();controls.enabled=false;
+  status.textContent=won?'Everyone made it! Evacuated in '+time.toFixed(1)+'s.':'Caught by the jellies. '+rescued+' of '+rescueGoal+' rescued.';
   guide.textContent='';hud.dataset.alert='';chime.hidden=true;
   if(won){
    try{
@@ -186,9 +206,10 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   again.hidden=false;again.focus();invalidate();
  }
  function begin(){
-  const p=roundStart;
+  const p=roundStart;signalFrom=null;
   if(!walker.start(p.x,p.z,p.x+p.dx,p.z+p.dz))return;
-  score=0;award(0);
+  score=0;award(0);popped=0;lastPulse=-Infinity;tally.textContent='0 jellies popped';
+  fire.hidden=reticle.hidden=false;reticle.dataset.pulse='';pulse.reset();
   phase='running';time=0;nextHint=0;rescued=0;again.hidden=true;
   charged=true;frozenUntil=0;gaitTime=0;evacuation=0;nearest=Infinity;chime.hidden=false;beacon.visible=false;
   chargeRing.setDrawRange(0,0);
@@ -200,8 +221,15 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   actors=points.map(({x,z},i)=>({x,z,y:navigation.floorAt(x,z),phase:i*2.4,scale:1+(i%3)*.06,angle:i*2.4,speed:.48+i%4*.12}));
   group.visible=true;survivor.visible=true;
   if(!placeSignal()){exit();return;}
-  status.textContent='Reach the amber signals. 0 of 3 rescued.';showHint();
-  population.draw(actors,camera.position,0);invalidate();
+  const opening=nearby(navigation,p,heading(),[6,5,4],(x,z)=>
+   Math.hypot(x-survivor.position.x,z-survivor.position.z)>3&&actors.every(a=>Math.hypot(x-a.x,z-a.z)>1.4));
+  if(opening){
+   const y=navigation.floorAt(opening.x,opening.z);
+   actors.push({...opening,y,angle:Math.atan2(p.x-opening.x,p.z-opening.z),phase:0,scale:1,speed:.48});
+   camera.lookAt(opening.x,y+1.3,opening.z);
+  }
+  status.textContent='Reach the amber signals. Shoot the zombie jellies. 0 of 3 rescued.';showHint();
+  population.draw(actors,camera.position,0,0);invalidate();
  }
  function start(destination){
   if(snapshot)return;
@@ -218,7 +246,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  function exit(){
   if(!snapshot)return;
   const saved=snapshot;snapshot=null;phase='idle';releaseMouse();walker.stop();group.removeFromParent();
-  scene.fog=saved.fog;hud.hidden=true;chime.hidden=true;document.body.classList.remove('outbreak');
+  fire.hidden=reticle.hidden=true;pulse.reset();scene.fog=saved.fog;hud.hidden=true;chime.hidden=true;document.body.classList.remove('outbreak');
   bell?.dispose();bell=null;
   if(saved.walking){
    forward.set(0,0,-1).applyQuaternion(saved.rotation);
@@ -231,10 +259,17 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  function update(dt){
   if(phase!=='running')return;
   time+=dt;const p=camera.position;
+  pulse.update(dt);
+  if(time-lastPulse>=.4&&reticle.dataset.pulse)reticle.dataset.pulse='';
   const frozen=time<frozenUntil;
   if(!frozen)gaitTime+=dt;
   nearest=Infinity;
-  for(const a of actors){
+  for(let i=actors.length-1;i>=0;i--){
+   const a=actors[i];
+   if(a.poppedAt!==undefined){
+    if(time-a.poppedAt>=.36)actors.splice(i,1);
+    continue;
+   }
    const dx=p.x-a.x,dz=p.z-a.z,distance=Math.hypot(dx,dz);
    if(distance>38)continue;
    nearest=Math.min(nearest,distance);
@@ -247,7 +282,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
    if(!chasing&&Math.hypot(next.x-a.x,next.z-a.z)<speed*.4)a.angle+=1.6;
    a.x=next.x;a.z=next.z;a.y=navigation.floorAt(a.x,a.z);
   }
-  population.draw(actors,p,gaitTime);survivor.rotation.y=Math.atan2(p.x-survivor.position.x,p.z-survivor.position.z);
+  population.draw(actors,p,gaitTime,time);survivor.rotation.y=Math.atan2(p.x-survivor.position.x,p.z-survivor.position.z);
   const goal=target().position,extracting=rescued===rescueGoal;
   if(Math.hypot(goal.x-p.x,goal.z-p.z)<(extracting?1.6:1.45)&&clearLine(navigation,p.x,p.z,goal.x,goal.z)){
    if(extracting){
@@ -266,14 +301,17 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   if(time>=nextHint){showHint();nextHint=time+.22;}
  }
  on($('outbreak-exit'),'click',exit);on(again,'click',begin);
+ on(fire,'click',()=>{shoot();canvas?.focus({preventScroll:true});});
  on(chime,'click',()=>{ring();document.querySelector('canvas')?.focus({preventScroll:true});});
  on(window,'keydown',event=>{
   if(!snapshot)return;
   if(event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();exit();}
-  else if(event.code==='Space'&&event.target.tagName==='CANVAS'){
+  else if(event.code==='Enter'&&event.target.tagName==='CANVAS'){
+   event.preventDefault();event.stopImmediatePropagation();if(!event.repeat)shoot();
+  }else if(event.code==='Space'&&event.target.tagName==='CANVAS'){
    event.preventDefault();if(!event.repeat)ring();
-  }else if(event.code==='Enter'&&event.target.tagName==='CANVAS'){event.stopImmediatePropagation();}
+  }
  },{capture:true});
  return {start,update,get active(){return !!snapshot;},get running(){return phase==='running';},
-  dispose(){events.abort();releaseMouse();bell?.dispose();group.removeFromParent();population.dispose();disposeObject(survivor);disposeObject(beacon);}};
+  dispose(){events.abort();releaseMouse();bell?.dispose();group.removeFromParent();pulse.dispose();population.dispose();disposeObject(survivor);disposeObject(beacon);}};
 }
