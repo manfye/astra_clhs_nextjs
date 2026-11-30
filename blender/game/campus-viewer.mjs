@@ -374,7 +374,7 @@ try{
     if(!document.body.matches('.playing,.outbreak')&&!toolsPanel.matches(':popover-open')&&!$('notes-dialog').open)walkButton.click();
    }});
   walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else startDestinationWalk(d);};
-  guestNotes=installCampusNotes({scene,camera,walker,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
+  guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,loadModel:load,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
   cleanup.push(guestNotes.dispose);
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
   studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb');if(disposed)return;interactions.setStudent(asset);});

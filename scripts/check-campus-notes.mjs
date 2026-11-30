@@ -83,7 +83,14 @@ try{
    await view.locator('#note-submit').click();await view.getByText('Pinned here for other visitors.').waitFor();
    assert.match(await view.locator('#note-list').textContent(),/Anonymous/);
   }
-  if(writer)await page.keyboard.press('Escape');
+  if(writer){
+   await page.keyboard.press('Escape');
+   await view.locator('.slip-target.at-feet:visible').click();
+   await view.locator('#slip-reader[open]').waitFor();
+   assert.equal(await view.locator('#slip-message').textContent(),'Meeting the class beside the bell.');
+   await page.keyboard.press('Escape');
+   await view.locator('canvas:focus').waitFor();
+  }
   else{
    const row=view.locator('#note-list li').filter({hasText:'Meeting the class beside the bell.'});
    await row.getByRole('button',{name:'Show spot'}).click();
@@ -139,6 +146,33 @@ try{
   await context.close();
  }
  assert.equal(notes().length,4);
+ // Two historical JSON notes share a real ground coordinate in front of the field spawn.
+ const memories=['See you after sports day.','Same place next year?'];
+ for(const text of memories){
+  const id=crypto.randomUUID(),pathname='memories/v1/field-view/'+id+'.json';
+  const note={id,area:'field-view',spot:'Football field',date:'2026-11-23T08:00:00Z',name:'Lin',year:'2012',x:52,y:.48,z:-164,text};
+  records.set(pathname,{body:JSON.stringify(note),meta:{pathname,url:blobBase+'/'+pathname,size:220,uploadedAt:new Date()}});
+ }
+ for(const touch of [false,true]){
+  const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1000,height:680},hasTouch:touch,isMobile:touch});
+  await page.goto(base+'/campus/index.html?view=field-view');
+  await page.locator('#walk:enabled').click({timeout:120000});
+  const paper=page.locator('.paper-loaded .slip-target:not(.at-feet):visible');
+  await page.keyboard.down('w');
+  try{await paper.waitFor();}finally{await page.keyboard.up('w');}
+  if(touch)await paper.tap();else await paper.click();
+  assert.equal(await page.locator('#slip-message').textContent(),memories[0]);
+  assert.match(await page.locator('#slip-signature').textContent(),/Lin · Batch 2012/);
+  await page.locator('#slip-next').click();
+  assert.equal(await page.locator('#slip-message').textContent(),memories[1]);
+  assert.equal(await page.locator('#slip-count').textContent(),'2 of 2');
+  await page.locator('#slip-close').click();
+  await page.locator('canvas:focus').waitFor();
+  await page.locator('#walk').click();
+  await page.locator('#slip-targets').waitFor({state:'hidden'});
+  await page.close();
+ }
+ console.log('Freshly posted and historical folded notes open directly at their saved spots by mouse and touch. Stacked notes, signatures, closing and leaving walk mode passed.');
  console.log('Keyboard and touch notes, draft recovery, map pin and distance, idempotent writes, session limits and independent guest sessions passed.');
 }finally{
  await browser?.close();app.kill();fixture.closeAllConnections();fixture.close();

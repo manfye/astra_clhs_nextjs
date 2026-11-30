@@ -36,7 +36,7 @@
 <p><a href="./library-study.html">Explore the library reading room · interior study</a></p>
 <p><a href="./gym-study.html">Explore the gym · unplaced equipment study</a></p>
 <p><a href="./locker-study.html">Explore the locker corridor · unplaced study</a></p>
-<p id="full-help">Drag to orbit, scroll or pinch to zoom. Press W, A, S or D to start walking. WASD or arrows move, Q / E turn, R / F look up / down. Press N for campus notes, Enter to interact and Escape to leave walking. On touch screens, use the left movement pad and drag the scene to look.</p>
+<p id="full-help">Drag to orbit, scroll or pinch to zoom. Press W, A, S or D to start walking. WASD or arrows move, Q / E turn, R / F look up / down. Click or tap a folded slip to read it. Press N for campus notes, Enter to interact and Escape to leave walking. On touch screens, use the left movement pad and drag the scene to look.</p>
 <details><summary>Model sources &amp; accuracy</summary><p>Footprints: OpenStreetMap. Heights, rooms, roofs and planting are approximate. The street outside the gates is a photo-informed approximation, not mapped road data. The Form 6 walkway is a photo-informed study fitted to the existing approximate corridor. The comprehensive building is an approximate exterior study based on 2022 photos and aerial placement; its interior is not open. Academic and Form 6 roof/window details are photo-informed studies, including historical photographs. Ground floor only. The amphitheatre is a historical photo study; its courtyard placement is interpretive. Bell-garden paths, hedges and the memorial relief use photos uploaded in 2025; capture dates are unverified. Dimensions and the memorial position behind the foyer mirror are approximate.</p>
 <p><a href="https://commons.wikimedia.org/wiki/File:CLHS_Amphitheatre.JPG" target="_blank" rel="noreferrer">Amphitheatre reference · 2006</a> · <a href="https://commons.wikimedia.org/wiki/File:Photo_6246609815967221662_y.jpg" target="_blank" rel="noreferrer">Memorial photo · Foryou42686, CC0</a></p>
 <p>Distant Penang hills use <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>, with global elevation data courtesy of the U.S. Geological Survey.</p></details>
@@ -48,6 +48,14 @@
 </div>
 <section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
+<div id="slip-targets" hidden></div>
+<dialog id="slip-reader" aria-labelledby="slip-title" aria-describedby="slip-message">
+ <header><h2 id="slip-title">A folded note</h2><button type="button" id="slip-close" aria-label="Close folded note">×</button></header>
+ <p id="slip-place"></p>
+ <blockquote id="slip-message"></blockquote>
+ <p id="slip-signature"></p>
+ <div class="slip-pages"><small id="slip-count" hidden></small><button id="slip-next" type="button" hidden>Next note</button></div>
+</dialog>
 <dialog id="notes-dialog" aria-labelledby="notes-title">
  <header class="notebook-cover"><div><h2 id="notes-title" tabindex="-1">Campus notes</h2><p id="note-spot"></p></div><button id="notes-close" type="button" aria-label="Close campus notes">×</button></header>
  <div class="notebook-page">

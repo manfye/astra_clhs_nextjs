@@ -33,6 +33,16 @@
       "geometry_animation_bytes_identical": true
     },
     {
+      "source": "school/folded-note.glb",
+      "source_sha256": "81dbafe65008e70f0077ce8b747a20b6d671dff5ed97f9972df66b34928a9c6b",
+      "optimized_sha256": "81dbafe65008e70f0077ce8b747a20b6d671dff5ed97f9972df66b34928a9c6b",
+      "original_bytes": 1512,
+      "optimized_bytes": 1512,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
       "source": "school/sports-court.glb",
       "source_sha256": "374d130ade26785ca5f12aaefb7567f10d15716f38dd88a9559bf37676edd391",
       "optimized_sha256": "374d130ade26785ca5f12aaefb7567f10d15716f38dd88a9559bf37676edd391",

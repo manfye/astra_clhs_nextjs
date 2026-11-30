@@ -122,3 +122,18 @@ body.outbreak>canvas{filter:saturate(.76) brightness(.9)}
 
 #outbreak-points{display:inline-block;margin-left:.4em;font:600 13px system-ui;color:#f8d99e;font-variant-numeric:tabular-nums}
 #outbreak-arcade{display:inline-block;color:#b8ead4;margin-top:5px;font-size:12px;text-underline-offset:2px}
+
+#slip-targets{position:fixed;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.slip-target{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;width:48px;height:44px;border:0;background:transparent;padding:0;font-size:0;touch-action:manipulation}
+.slip-target:hover,.slip-target:focus-visible{background:#fff3c535;outline:2px dashed #67573c;outline-offset:1px}
+.slip-target.at-feet{left:50%!important;top:auto!important;bottom:18%;transform:translateX(-50%);width:auto;height:auto;padding:8px 14px;background:#fff1cf;color:#283e42;font:italic 16px Georgia,serif;border:1px solid #968867;box-shadow:1px 2px 3px #322d2833}
+#slip-reader{width:min(360px,calc(100vw - 40px));max-height:85dvh;overflow:auto;margin:auto;padding:18px 24px 23px;border:1px solid #b9ad90;border-radius:2px;color:#233e50;background:linear-gradient(155deg,transparent 49.65%,#aa967727 49.95%,#fff7d9 50.25%,transparent 51%),#faf1d7;box-shadow:2px 3px 0 #d6cdae,0 12px 35px #15271c44}
+#slip-reader::backdrop{background:#17261e75}
+#slip-reader header,.slip-pages{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#slip-reader h2{font:italic 26px/1.15 Georgia,serif;margin:0}
+#slip-close{min-width:44px;padding:0;background:transparent;border:0;font:26px Georgia,serif}
+#slip-place,#slip-signature{font:13px/1.5 'Courier New',monospace;color:#445951;margin:0;overflow-wrap:anywhere}
+#slip-message{margin:18px 0 12px;white-space:pre-wrap;overflow-wrap:anywhere;font:italic 21px/31px Georgia,serif;background:repeating-linear-gradient(transparent 0 30px,#9daeb180 30px 31px)}
+.slip-pages:has(button:not([hidden])){margin-top:16px;border-top:1px dashed #b6ab90;padding-top:8px}
+#slip-targets:not(.paper-loaded) .slip-target:not(.at-feet)::after{content:"";display:block;width:22px;height:13px;margin:auto;background:linear-gradient(32deg,#e4cfab 49%,#fff4d3 50%);border:1px solid #8f795d;transform:rotate(-8deg)}
+@media(prefers-reduced-motion:no-preference){#slip-reader[open]{animation:paper-unfold .18s ease-out;transform-origin:center 70%}@keyframes paper-unfold{from{opacity:.4;transform:perspective(520px) rotateX(-16deg) scale(.98)}to{opacity:1;transform:none}}}

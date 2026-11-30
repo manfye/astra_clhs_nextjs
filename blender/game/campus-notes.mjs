@@ -1,12 +1,14 @@
 import * as THREE from 'three';
+import {installPaperSlips} from './campus-paper-slips.mjs';
 import {nearestDestination} from './campus-destinations.mjs';
 
-export function installCampusNotes({scene,camera,walker,canvas,startWalk,invalidate}){
+export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,loadModel,invalidate}){
  const byId=id=>document.getElementById(id);
  const dialog=byId('notes-dialog'),form=byId('note-form'),status=byId('note-status');
  const list=byId('note-list'),more=byId('notes-more'),submit=byId('note-submit');
  const events=new AbortController();
  const on=(node,type,fn,capture=false)=>node.addEventListener(type,fn,{capture,signal:events.signal});
+ const slips=installPaperSlips({scene,camera,canvas,valid,loadModel,invalidate,signal:events.signal});
  const dates=new Intl.DateTimeFormat('en-MY',{dateStyle:'medium',timeZone:'Asia/Kuala_Lumpur'});
  // Construct a single folded-paper marker only when a visitor asks to see a saved spot.
  const pin=byId('map-note-pin'),caption=byId('map-note-caption'),mapPanel=byId('map-panel');
@@ -139,6 +141,7 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,invalid
    const response=await fetch('/api/campus-notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload),signal:events.signal});
    const result=await response.json();if(Number.isInteger(result.remaining))remaining=result.remaining;
    if(!response.ok)throw Error(result.error||'Please try again.');
+   slips.remember(result.note);
    append(result.note,true);byId('notes-read-status').textContent='';form.reset();pendingId=crypto.randomUUID();
    status.textContent='Pinned here for other visitors.';
   }catch(error){if(!events.signal.aborted)status.textContent=error.message+' Your draft is still here.';}
@@ -146,9 +149,9 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,invalid
  });
  byId('notes-open').disabled=false;
  return {
-  update:updateSpot,
+  update(visible){updateSpot(visible);slips.update(visible);},
   dispose(){
-   events.abort();loadRequest?.abort();
+   events.abort();loadRequest?.abort();slips.dispose();
    if(marker){marker.removeFromParent();marker.material.map.dispose();marker.material.dispose();}
   }
  };
