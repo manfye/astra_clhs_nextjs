@@ -1,4 +1,5 @@
-import {get, list, put} from '@vercel/blob';
+import {publish, readPostedNote, readSession, sessionStatus} from './session';
+import {list} from '@vercel/blob';
 import {destinations, nearestDestination} from '../../../../blender/game/campus-destinations.mjs';
 import {createCampusNavigation} from '../../../../blender/game/campus-navigation.mjs';
 import layout from '../../../../blender/game/campus/navigation.json';
@@ -14,16 +15,17 @@ const unavailable = () => error('Campus notes are temporarily unavailable. Pleas
 
 export async function GET(request: Request) {
   const query = new URL(request.url).searchParams;
+  if (query.has('session')) {
+    if (!configured()) return unavailable();
+    try { return await sessionStatus(request); } catch { return unavailable(); }
+  }
   const area = query.get('area') ?? '';
   const cursor = query.get('cursor');
   if (!areaIds.has(area) || (cursor && cursor.length > 2048)) return error('Choose a campus location.', 400);
   if (!configured()) return unavailable();
   try {
     const page = await list({...options(), prefix: 'memories/v1/' + area + '/', limit: 12, cursor: cursor ?? undefined});
-    const notes = await Promise.all(page.blobs.map(async entry => {
-      const result = await get(entry.url, {...options(), access: 'private'});
-      return result?.statusCode === 200 ? new Response(result.stream).json() : null;
-    }));
+    const notes = await Promise.all(page.blobs.map(entry => readPostedNote(entry, area)));
     return Response.json({notes: notes.filter(Boolean), cursor: page.hasMore ? page.cursor : null}, {
       headers: {'Cache-Control': 'public, max-age=0, s-maxage=30'}
     });
@@ -65,21 +67,7 @@ export async function POST(request: Request) {
   const area = nearestDestination(x,z);
   const note = {id, text: text.trim(), name: name.trim(), year, date: new Date().toISOString(),
     area: area.id, spot: area.name, x, y: navigation.floorAt(x,z), z};
-  const pathname = 'memories/v1/' + area.id + '/' + id + '.json';
-  try {
-    await put(pathname, JSON.stringify(note), {...options(), access: 'private', contentType: 'application/json',
-      addRandomSuffix: false, allowOverwrite: false});
-    return Response.json({note}, {status: 201});
-  } catch {
-    // A successful upload whose response was interrupted can be retried with the same ID.
-    try {
-      const stored = await get(pathname, {...options(), access: 'private', useCache: false});
-      if (stored?.statusCode === 200) {
-        const existing = await new Response(stored.stream).json();
-        if (['text','name','year','x','z'].every(k => existing[k] === note[k as keyof typeof note])) return Response.json({note: existing});
-        return error('This note has already been pinned.', 409);
-      }
-    } catch { /* Report the original storage failure without exposing provider details. */ }
-    return unavailable();
-  }
+  const key = readSession(request);
+  if (!key) return error('Reopen campus notes to start your guest session.', 428);
+  try { return await publish(key,note); } catch { return unavailable(); }
 }

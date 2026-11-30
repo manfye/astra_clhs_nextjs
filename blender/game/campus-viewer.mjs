@@ -96,7 +96,7 @@ listen(window,'keydown',event=>{
   (walker?.active?renderer.domElement:$('tools-toggle')).focus();
  }
 },{capture:true});
-function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
+function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
  if(active)endTour();invalidate();}
 function updateMap(){
  if(!walker?.active&&!$('map-panel').open)return;

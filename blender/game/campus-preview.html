@@ -19,7 +19,7 @@
 <button id="tools-toggle" popovertarget="tools-panel">Menu</button>
 <div id="tools-panel" popover>
 <details id="map-panel" name="campus-tools"><summary>Campus map</summary><div class="map-content"><svg id="campus-map" viewBox="-100 -240 230 460" role="img" aria-label="Approximate campus map, north at top"><g id="map-shapes"></g><path id="map-heading" d="M 0 -9 L -5 5 L 0 2 L 5 5 Z"/><text x="100" y="-220">N ↑</text></svg><p id="map-location">Whole campus</p><small>Approximate layout · north up</small></div></details>
-<button id="notes-open" class="menu-action" disabled>Notes at this spot</button>
+<button id="notes-open" class="menu-action" aria-keyshortcuts="N" disabled>Notes at this spot <kbd>N</kbd></button>
 <button id="reset" class="menu-action" disabled>Reset view</button>
 <a id="zombie-fps" class="menu-action" href="./zombie-arena.html" aria-label="Play Zombie FPS · Spore Basin arcade">Play Zombie FPS</a>
 <details id="settings" name="campus-tools"><summary>Settings &amp; help</summary><div class="tool-content">
@@ -28,7 +28,7 @@
 <p><a href="./library-study.html">Explore the library reading room · interior study</a></p>
 <p><a href="./gym-study.html">Explore the gym · unplaced equipment study</a></p>
 <p><a href="./locker-study.html">Explore the locker corridor · unplaced study</a></p>
-<p id="full-help">Drag to orbit, scroll or pinch to zoom. When walking: WASD or arrows move, Q / E turn, R / F look up / down. Press Enter to interact and Escape to leave walking. On touch screens, use the left movement pad and drag the scene to look.</p>
+<p id="full-help">Drag to orbit, scroll or pinch to zoom. When walking: WASD or arrows move, Q / E turn, R / F look up / down. Press N for campus notes, Enter to interact and Escape to leave walking. On touch screens, use the left movement pad and drag the scene to look.</p>
 <details><summary>Model sources &amp; accuracy</summary><p>Footprints: OpenStreetMap. Heights, rooms, roofs and planting are approximate. The street outside the gates is a photo-informed approximation, not mapped road data. The Form 6 walkway is a photo-informed study fitted to the existing approximate corridor. The comprehensive building is an approximate exterior study based on 2022 photos and aerial placement; its interior is not open. Academic and Form 6 roof/window details are photo-informed studies, including historical photographs. Ground floor only. The amphitheatre is a historical photo study; its courtyard placement is interpretive. Bell-garden paths, hedges and the memorial relief use photos uploaded in 2025; capture dates are unverified. Dimensions and the memorial position behind the foyer mirror are approximate.</p>
 <p><a href="https://commons.wikimedia.org/wiki/File:CLHS_Amphitheatre.JPG" target="_blank" rel="noreferrer">Amphitheatre reference · 2006</a> · <a href="https://commons.wikimedia.org/wiki/File:Photo_6246609815967221662_y.jpg" target="_blank" rel="noreferrer">Memorial photo · Foryou42686, CC0</a></p>
 <p>Distant Penang hills use <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>, with global elevation data courtesy of the U.S. Geological Survey.</p></details>
@@ -42,6 +42,7 @@
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
 <dialog id="notes-dialog" aria-labelledby="notes-title">
  <header><div><h2 id="notes-title">Campus notes</h2><p id="note-spot"></p></div><button id="notes-close" type="button">Close</button></header>
+ <p id="notes-quota" role="status"></p>
  <form id="note-form"><fieldset id="notes-fields">
   <label for="note-text">Leave a memory here</label><textarea id="note-text" name="message" maxlength="300" rows="3" required></textarea>
   <div class="note-signature"><label>Name (optional)<input name="signature" maxlength="48" autocomplete="off"></label><label>Batch year (optional)<input name="batch" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" placeholder="2012"></label></div>

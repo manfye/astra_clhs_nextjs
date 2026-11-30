@@ -13,9 +13,9 @@ const fixture=createServer(async(req,res)=>{
  res.setHeader('Content-Type','application/json');
  if(req.method==='PUT'){
   const pathname=url.searchParams.get('pathname');
-  if(req.headers['x-allow-overwrite']!=='0'||req.headers['x-vercel-blob-access'] === 'public'){res.writeHead(400).end();return;}
-  if(records.has(pathname)){res.writeHead(409).end();return;}
+  if(req.headers['x-vercel-blob-access'] === 'public'){res.writeHead(400).end();return;}
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
+  if(records.has(pathname)&&req.headers['x-allow-overwrite']==='0'){res.writeHead(400).end(JSON.stringify({error:{code:'bad_request',message:'Already exists'}}));return;}
   const body=Buffer.concat(chunks).toString(),meta={pathname,url:blobBase+'/'+pathname,downloadUrl:blobBase+'/'+pathname,size:Buffer.byteLength(body),uploadedAt:new Date()};
   records.set(pathname,{body,meta});res.end(JSON.stringify(meta));return;
  }
@@ -31,6 +31,7 @@ await new Promise(resolve=>probe.close(resolve));
 const app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p',String(port)],{
  env:{...process.env,VERCEL_BLOB_API_URL:blobBase,CAMPUS_NOTES_BLOB_READ_WRITE_TOKEN:'vercel_blob_rw_fixture_only'},stdio:['ignore','pipe','pipe']
 });
+const notes=()=>[...records.values()].filter(r=>r.meta.pathname.startsWith('guest-notes/'));
 let browser;
 try{
  for(let i=0;i<100;i++){
@@ -44,15 +45,18 @@ try{
   const page=await context.newPage();
   await page.goto(base+'/campus/index.html?view=bell-view');
   await page.locator('#walk:enabled').waitFor({timeout:120000});
-  await page.locator('#tools-toggle').click();await page.locator('#notes-open').click();
+  if(writer)await page.keyboard.press('n');
+  else{await page.locator('#tools-toggle').click();await page.locator('#notes-open').click();}
   await page.locator('#notes-dialog[open]').waitFor();
+  await page.getByText('3 of 3 notes left this session.').waitFor();
   if(writer){
+   await page.keyboard.press('n');assert.equal(await page.locator('#note-text').inputValue(),'n');
    await page.getByLabel('Leave a memory here').fill('Meeting the class beside the bell.');
    await page.getByLabel('Batch year').fill('2012');
    await page.locator('#note-submit').click();
    await page.getByText('Pinned here for other visitors.').waitFor();
-   assert.equal(records.size,1);
-   const note=JSON.parse([...records.values()][0].body);
+   assert.equal(notes().length,1);
+   const note=JSON.parse(notes()[0].body);
    assert.equal(note.name,'');assert.equal(note.year,'2012');assert(Number.isFinite(note.y)&&Number.isFinite(Date.parse(note.date)));
   }else{
    await page.getByText('Meeting the class beside the bell.').waitFor();
@@ -64,10 +68,27 @@ try{
   if(writer)await page.keyboard.press('Escape');else await page.getByRole('button',{name:'Show spot'}).first().click();
   assert(!await page.locator('#notes-dialog').isVisible());
   assert(await page.locator('body.walking').count());
+  if(writer){
+   const other=await context.newPage();await other.goto(base+'/api/campus-notes?area=bell-view');
+   const submit=(target,id,text)=>target.evaluate(async({id,text,note})=>{
+    const response=await fetch('/api/campus-notes',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...note,id,text})});
+    return {status:response.status,body:await response.json()};
+   },{id,text,note:JSON.parse(notes()[0].body)});
+   const second=crypto.randomUUID();
+   assert.equal((await submit(page,second,'Second note')).status,201);
+   assert.equal((await submit(other,second,'Second note')).status,200,'Retry does not consume a slot');
+   const competing=await Promise.all([submit(page,crypto.randomUUID(),'Final spot A'),submit(other,crypto.randomUUID(),'Final spot B')]);
+   assert.deepEqual(competing.map(r=>r.status).sort(),[201,429]);
+   await other.close();await page.bringToFront();
+   await page.reload({waitUntil:'domcontentloaded'});await page.locator('#walk:enabled').waitFor({timeout:120000});await page.keyboard.press('n');
+   await page.getByText('All 3 notes pinned for this session.').waitFor();
+   assert(await page.locator('#note-submit').isDisabled());
+   assert.equal(notes().length,3);
+  }
   await context.close();
  }
- assert.equal(records.size,2);
- console.log('Two independent guest sessions posted and read location-stamped notes through Next.js and the Blob SDK using a local fixture.');
+ assert.equal(notes().length,4);
+ console.log('N shortcut, touch entry, anonymous reading, idempotent retries, cross-tab three-note cap, refresh and independent sessions passed.');
 }finally{
  await browser?.close();app.kill();fixture.closeAllConnections();fixture.close();
 }
