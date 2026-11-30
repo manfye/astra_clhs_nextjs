@@ -20,6 +20,7 @@
     "test:performance": "node scripts/check-navigation-index.mjs && node scripts/check-web-assets.mjs"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "lucide-react": "^0.468.0",
     "next": "^16.0.0",
     "react": "^19.0.0",

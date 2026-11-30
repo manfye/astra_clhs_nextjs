@@ -39,6 +39,7 @@ import {disposeObject,optionalTask} from './campus-resources.mjs';
 import {createRenderSampler} from './render-sampling.mjs';
 
 const $=id=>document.getElementById(id),coarse=matchMedia('(pointer: coarse)'),small=matchMedia('(max-width: 767px)');
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const select=$('destination'),walkButton=$('walk'),status=$('status');
 for(const d of destinations){const o=document.createElement('option');o.value=d.id;o.textContent=d.name;select.append(o);}
 let disposed=false,renderer,scene,camera,controls,draco,atmosphere,lighting,vegetation,photoTrees,walker,interactions,penalty,basketball;
@@ -48,6 +49,14 @@ const stats=$('render-stats'),statsSampler=createRenderSampler();
 const mirrorLocation=new THREE.Vector3(7,2,-100),courtLocation=new THREE.Vector3(-30,2,125);
 const cleanup=[],failed=new Map(),tasks=[],glazing=[],direction=new THREE.Vector3();
 const listen=(target,event,fn,options)=>{target.addEventListener(event,fn,options);cleanup.push(()=>target.removeEventListener(event,fn,options));};
+for(const id of ['quality','light-mode']){
+ const control=$(id),key='clhs.explorer.'+id;
+ try{
+  const saved=localStorage.getItem(key);
+  if([...control.options].some(option=>option.value===saved))control.value=saved;
+ }catch{/* Browser storage is optional. */}
+ listen(control,'change',()=>{try{localStorage.setItem(key,control.value);}catch{/* Keep the current session setting. */}});
+}
 const notice=(message)=>{$('notice').hidden=!message;$('notice').querySelector('span').textContent=message;};
 function updateFailureNotice(){const names=[...failed.keys()];notice(names.length?`${names.join(', ')} could not load. You can keep exploring.`:'');$('retry-extras').hidden=!names.length;}
 function task(name,run){const t=optionalTask(async()=>{await run();failed.delete(name);updateFailureNotice();invalidate();},error=>{if(disposed)return;console.warn(`${name} unavailable`,error);failed.set(name,t);updateFailureNotice();});tasks.push(t);return t;}
@@ -68,7 +77,7 @@ function choose(id){if(!coreReady)return;const d=destinations.find(d=>d.id===id)
  $('location').textContent=d.name;invalidate();
 }
 select.onchange=()=>{endTour();choose(select.value);};
-$('reset').onclick=()=>{endTour();walker?.stop();choose('wide');};
+$('reset').onclick=()=>{endTour();walker?.stop();choose('wide');toolsPanel.hidePopover();select.focus();};
 $('tour-start').onclick=()=>{walker?.stop();tourIndex=0;advanceTour();};
 function advanceTour(){choose(tourStops[tourIndex]);$('tour-start').hidden=true;$('tour-step').hidden=false;$('tour-next').hidden=false;$('tour-end').hidden=false;$('tour-step').textContent=`Stop ${tourIndex+1} of ${tourStops.length}`;$('tour-next').textContent=tourIndex===tourStops.length-1?'Finish tour':'Next stop';}
 $('tour-next').onclick=()=>{if(++tourIndex>=tourStops.length){endTour();return;}advanceTour();};$('tour-end').onclick=endTour;
@@ -89,6 +98,7 @@ listen(window,'keydown',event=>{
 function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Left pad: move · Drag scene: look':'WASD: move · Q/E: turn · R/F: look · Enter: interact · Esc: exit'):'Drag to orbit · Scroll or pinch to zoom';if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
  if(active)endTour();invalidate();}
 function updateMap(){
+ if(!walker?.active&&!$('map-panel').open)return;
  const point=walker?.active?camera.position:controls.target;camera.getWorldDirection(direction);
  if($('map-panel').open)$('map-heading').setAttribute('transform',`translate(${point.x} ${point.z}) rotate(${Math.atan2(direction.x,-direction.z)*180/Math.PI})`);
  const name=walker?.active?`Near ${nearestDestination(point.x,point.z).name}`:destinations.find(d=>d.id===select.value)?.name??'Campus';
@@ -128,7 +138,16 @@ function frame(time){
  if(continuing)invalidate();
 }
 let studentTask,basketballTask,outbreak,walkDetail;
-function maybeLoadNearby(){if(!navReady)return;if(studentTask&&!studentTask.attempted&&camera.position.distanceTo(mirrorLocation)<22)void studentTask?.load();if(basketballTask&&!basketballTask.attempted&&camera.position.distanceTo(courtLocation)<35)void basketballTask?.load();}
+const closeDetails=[];
+function loadOnApproach(resource,inView){
+ closeDetails.push({resource,inView});
+}
+function maybeLoadNearby(){
+ if(!navReady)return;
+ for(const {resource,inView} of closeDetails){
+  if(!resource.attempted&&inView(camera.position))void resource.load();
+ }
+ if(studentTask&&!studentTask.attempted&&camera.position.distanceTo(mirrorLocation)<22)void studentTask?.load();if(basketballTask&&!basketballTask.attempted&&camera.position.distanceTo(courtLocation)<35)void basketballTask?.load();}
 function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);for(const f of cleanup)f();outbreak?.dispose();basketball?.dispose();penalty?.dispose();interactions?.dispose();walker?.dispose();lighting?.dispose();vegetation?.dispose();controls?.dispose();controls?.stopListenToKeyEvents();if(scene)disposeObject(scene);atmosphere?.dispose();draco?.dispose();renderer?.dispose();renderer?.forceContextLoss();}
 listen(window,'pagehide',event=>{if(!event.persisted)dispose();else{cancelAnimationFrame(raf);raf=0;}});
 listen(window,'pageshow',()=>{raf=0;lastFrame=0;invalidate();});
@@ -139,8 +158,9 @@ try{
  renderer=new THREE.WebGLRenderer({antialias:true});
  renderer.info.autoReset=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);applyQuality();
  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive campus overview. Drag to orbit or use arrow keys to pan.');renderer.domElement.setAttribute('aria-describedby','full-help');
- const fill=new THREE.HemisphereLight();fill.name='Campus / sky and ground bounce';scene.add(fill);const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);atmosphere=addCampusAtmosphere(scene);scene.environment=atmosphere.environment(renderer);
- controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.maxDistance=750;controls.minDistance=1;controls.listenToKeyEvents(renderer.domElement);listen(controls,'change',invalidate);listen(controls,'start',()=>{settleUntil=performance.now()+1200;invalidate();});listen(controls,'end',()=>{settleUntil=performance.now()+700;invalidate();});
+ const fill=new THREE.HemisphereLight();fill.name='Campus / sky and ground bounce';scene.add(fill);const sun=new THREE.DirectionalLight(0xffebc5,2);sun.position.set(-100,160,-90);scene.add(sun);atmosphere=addCampusAtmosphere(scene);atmosphere.setGoldenHour($('light-mode').value==='golden');scene.environment=atmosphere.environment(renderer);
+ controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=!reducedMotion.matches;controls.maxDistance=750;controls.minDistance=1;controls.listenToKeyEvents(renderer.domElement);listen(controls,'change',invalidate);listen(controls,'start',()=>{settleUntil=performance.now()+1200;invalidate();});listen(controls,'end',()=>{settleUntil=performance.now()+700;invalidate();});
+ listen(reducedMotion,'change',()=>{controls.enableDamping=!reducedMotion.matches;invalidate();});
  draco=new DRACOLoader();draco.setDecoderPath(new URL('../libs/draco/gltf/',import.meta.resolve('three/addons/loaders/DRACOLoader.js')).href);
  const loader=new GLTFLoader().setDRACOLoader(draco).setMeshoptDecoder(MeshoptDecoder);
  const load=async(path,progress)=>{const asset=await loader.loadAsync(path,progress);if(disposed){disposeObject(asset.scene);throw new Error('Viewer disposed');}return asset;};
@@ -183,7 +203,7 @@ try{
   if(disposed){disposeObject(asset.scene);return;}
   applyScans=createScanApplicator(asset.scene,scene);
   applyScans(campus.scene);invalidate();
- });void scanTask.load();
+ });loadOnApproach(scanTask,p=>p.y<80);
  const secondaryFacades=task('School window and roofline details',async()=>{
   const asset=await load('./school/secondary-facades.glb');
   if(disposed){disposeObject(asset.scene);return;}
@@ -218,11 +238,12 @@ try{
   const bytes=new Uint8Array(await response.arrayBuffer());
   if(!disposed)installGalleryLight(campus.scene,bytes);
  });void galleryTask.load();
+ const nearCourtyards=p=>Math.hypot(p.x,p.y,p.z+62)<165;
  const branchesTask=task('Courtyard trees',async()=>{
   const asset=await load('./academic/courtyard-branches.glb');
   if(disposed){disposeObject(asset.scene);return;}
   installCourtyardBranches(campus.scene,asset.scene);lighting.invalidate();
- });void branchesTask.load();
+ });loadOnApproach(branchesTask,nearCourtyards);
  const reflectionTask=task('Covered court glazing',async()=>{
   const texture=await new THREE.TextureLoader().loadAsync('./academic/court-reflection.jpg');
   if(disposed){texture.dispose();return;}
@@ -232,7 +253,7 @@ try{
   const asset=await load('./academic/courtyard-finishes.glb');
   if(disposed){disposeObject(asset.scene);return;}
   installCourtFinishes(courtyard,asset.scene);
- });void courtTask.load();
+ });loadOnApproach(courtTask,nearCourtyards);
  const academicTask=task('Academic galleries',async()=>{
   const asset=await load('./academic/gallery-details.glb');
   if(disposed){disposeObject(asset.scene);return;}
@@ -250,7 +271,7 @@ try{
   if(disposed){disposeObject(terrain.scene);return;}
   finishPenangTerrain(terrain.scene,atmosphere.sky);scene.add(terrain.scene);
  });void terrainTask.load();
- const memorialTask=task('Memorial detail',async()=>{const texture=await new THREE.TextureLoader().loadAsync('./references/memorial-2025-cc0.jpg');if(disposed){texture.dispose();return;}addMemorialStudy(campus.scene,texture);lighting.invalidate();});void memorialTask.load();
+ const memorialTask=task('Memorial detail',async()=>{const texture=await new THREE.TextureLoader().loadAsync('./references/memorial-2025-cc0.jpg');if(disposed){texture.dispose();return;}addMemorialStudy(campus.scene,texture);lighting.invalidate();});loadOnApproach(memorialTask,p=>p.distanceTo(mirrorLocation)<35);
  const navigationTask=task('Walking controls',async()=>{
   const [data,hall,placement,manifest]=await navigationPromise.catch(()=>Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]));if(disposed)return;
   data.obstacles.push(placement.collision);const navigation=createCampusNavigation(data,hall);drawMap(data);
@@ -259,7 +280,7 @@ try{
    if(disposed)return;
    walkDetail=installWalkDetail(campus.scene,asset.scene,data.obstacles);
    includeShelterMaterials(campus.scene);lighting.invalidate();
-  });void furnishingTask.load();
+  });loadOnApproach(furnishingTask,p=>p.y<45);
   walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate});
   walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else walker.start(...d.spawn,d.target[0],d.target[2]);};
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
@@ -274,7 +295,9 @@ try{
    if(disposed){disposeObject(asset.scene);return;}
    penalty.installFinish(asset.scene);
   });void pitchTask.load();
-  const carTask=task('Car detail',async()=>{const asset=await load('./kancil/blue-kancil.glb');if(disposed)return;const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;car.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transmission;o.receiveShadow=true;}});campus.scene.add(car);lighting.invalidate();});void carTask.load();
+  const carTask=task('Car detail',async()=>{const asset=await load('./kancil/blue-kancil.glb');if(disposed)return;const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;car.traverse(o=>{if(o.isMesh){o.castShadow=!o.material.transmission;o.receiveShadow=true;}});campus.scene.add(car);lighting.invalidate();});
+  const carLocation=new THREE.Vector3(...placement.position);
+  loadOnApproach(carTask,p=>p.distanceTo(carLocation)<90);
   const outbreakButton=$('outbreak-start');
   const startOutbreak=async()=>{
    if(outbreakButton.disabled||penalty?.active||basketball?.active)return;
@@ -287,8 +310,8 @@ try{
      outbreak=createOutbreak({scene,camera,walker,controls,navigation,boundary:data.boundary,model:asset.scene,destinations,invalidate});
     }
     if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value));
-   }catch(error){if(!disposed){console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Campus zombie escape to retry.');}}
-   finally{outbreakButton.disabled=false;outbreakButton.textContent='Campus zombie escape';}
+   }catch(error){if(!disposed){console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}
+   finally{outbreakButton.disabled=false;outbreakButton.textContent='Zombie escape';}
   };
   navReady=true;maybeLoadNearby();outbreakButton.disabled=false;outbreakButton.onclick=startOutbreak;
   if(new URLSearchParams(location.search).get('mode')==='outbreak')void startOutbreak();
@@ -301,6 +324,7 @@ try{
 // scene. Ordinary visitors never load the GLB exporter or trigger this work.
 export async function getSchoolExportScene(){
  if(!navReady)throw new Error('Campus navigation is still loading');
+ await Promise.all(closeDetails.map(({resource})=>resource.load()));
  await Promise.all(tasks.filter(t=>t.attempted).map(t=>t.load()));
  if(basketballTask)await basketballTask.load();
  if(failed.size)throw new Error('Missing school assets: '+[...failed.keys()].join(', '));

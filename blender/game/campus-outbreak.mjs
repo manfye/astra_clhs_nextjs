@@ -2,10 +2,28 @@ import * as THREE from 'three';
 import {groundShadow} from './ground-shadow.mjs';
 import {moveWithCollision} from './campus-navigation.mjs';
 import {disposeObject} from './campus-resources.mjs';
+import {bellInteraction} from './campus/bell-interaction.mjs';
 
 const $=id=>document.getElementById(id);
 const rescueGoal=3;
 const tau=Math.PI*2;
+const evacuationSeconds=2;
+
+function makeBeacon(){
+ const group=new THREE.Group();
+ group.name='Evacuation signal';
+ const light=new THREE.MeshBasicMaterial({color:0x78f8df,side:THREE.DoubleSide});
+ const landing=new THREE.Mesh(new THREE.RingGeometry(1.48,1.6,48),light);
+ landing.rotation.x=-Math.PI/2;landing.position.y=.045;group.add(landing);
+ const charge=new THREE.Mesh(new THREE.RingGeometry(1.26,1.43,48),light);
+ charge.name='Evacuation progress';charge.rotation.copy(landing.rotation);charge.position.y=.05;
+ group.add(charge);
+ const mast=new THREE.Mesh(new THREE.CylinderGeometry(.045,.07,2.25,8),new THREE.MeshStandardMaterial({color:0x40564e}));
+ mast.position.y=1.125;group.add(mast);
+ const lamp=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),light);
+ lamp.position.y=2.35;group.add(lamp);
+ return group;
+}
 
 // Choose a point on a walkable line, including when a round starts indoors.
 function clearLine(nav,x,z,tx,tz){
@@ -17,12 +35,12 @@ function clearLine(nav,x,z,tx,tz){
  }
  return true;
 }
-function nearby(nav,position,heading,distances){
+function nearby(nav,position,heading,distances,available=()=>true){
  for(const radius of distances){
   for(let i=0;i<24;i++){
    const angle=heading+Math.ceil(i/2)*(i%2?1:-1)*tau/24;
    const x=position.x+Math.sin(angle)*radius,z=position.z+Math.cos(angle)*radius;
-   if(clearLine(nav,position.x,position.z,x,z))return {x,z};
+   if(available(x,z)&&clearLine(nav,position.x,position.z,x,z))return {x,z};
   }
  }
 }
@@ -83,7 +101,7 @@ function makePopulation(model,capacity){
 }
 
 export function createOutbreak({scene,camera,walker,controls,navigation,boundary,model,destinations,invalidate}){
- const group=new THREE.Group(),survivor=makeSurvivor(),forward=new THREE.Vector3();
+ const group=new THREE.Group(),survivor=makeSurvivor(),beacon=makeBeacon(),forward=new THREE.Vector3();
  group.name='Campus zombie escape';
  const xs=boundary.map(p=>p[0]),zs=boundary.map(p=>p[1]);
  const sites=[];
@@ -92,31 +110,60 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  }
  for(const {spawn:[x,z]} of destinations)if(!sites.some(p=>Math.hypot(x-p.x,z-p.z)<8))sites.push({x,z});
  const population=makePopulation(model,sites.length+3);
- group.add(population.root,survivor);
+ group.add(population.root,survivor,beacon);
  const events=new AbortController(),on=(target,event,fn,opts={})=>target.addEventListener(event,fn,{...opts,signal:events.signal});
  const hud=$('outbreak-hud'),status=$('outbreak-status'),guide=$('outbreak-guide'),again=$('outbreak-again');
+ const chime=$('outbreak-chime'),chimeState=$('chime-state');
+ const chargeRing=beacon.getObjectByName('Evacuation progress').geometry;
  let snapshot=null,phase='idle',actors=[],rescued=0,time=0,nextHint=0,roundStart;
+ let charged=true,frozenUntil=0,gaitTime=0,evacuation=0,nearest=Infinity,bell;
+ const target=()=>rescued===rescueGoal?beacon:survivor;
  function heading(){camera.getWorldDirection(forward);return Math.atan2(forward.x,forward.z);}
- function placeSurvivor(){
-  const p=nearby(navigation,camera.position,heading()+(rescued?Math.PI*.36:0),[13,9,6,3,1.6]);
+ function placeSignal(){
+  const angle=heading()+(rescued?Math.PI*.36:0),distances=[13,9,6,3,1.6];
+  const open=(x,z)=>actors.every(a=>Math.hypot(x-a.x,z-a.z)>3);
+  const p=nearby(navigation,camera.position,angle,distances,open)??nearby(navigation,camera.position,angle,distances);
   if(!p)return false;
-  survivor.position.set(p.x,navigation.floorAt(p.x,p.z),p.z);return true;
+  target().position.set(p.x,navigation.floorAt(p.x,p.z),p.z);return true;
  }
  function showHint(){
-  const dx=survivor.position.x-camera.position.x,dz=survivor.position.z-camera.position.z;
+  const extracting=rescued===rescueGoal;
+  const dx=target().position.x-camera.position.x,dz=target().position.z-camera.position.z;
   const angle=Math.atan2(dx,dz)-heading(),turn=Math.atan2(Math.sin(angle),Math.cos(angle));
   const where=Math.abs(turn)<.35?'ahead':Math.abs(turn)>2.55?'behind you':turn>0?'to your left':'to your right';
-  guide.textContent='Amber signal · '+Math.ceil(Math.hypot(dx,dz))+' m '+where;
+  const frozen=time<frozenUntil;
+  const danger=frozen?'Spores frozen':nearest<2.8?'Spores within reach':nearest<5?'Spores closing in':'';
+  hud.dataset.alert=frozen?'frozen':nearest<2.8?'close':nearest<5?'near':'';
+  const direction=(extracting?'Green beacon':'Amber signal')+' · '+Math.ceil(Math.hypot(dx,dz))+' m '+where;
+  guide.textContent=(extracting&&evacuation>0?'Evacuation '+Math.floor(100*evacuation/evacuationSeconds)+'% · ':'')+direction+(danger?' · '+danger:'');
+  chime.disabled=!charged||frozen;
+  chimeState.textContent=frozen?'Frozen · '+Math.ceil(frozenUntil-time)+'s':charged?'Freeze spores for 3s':extracting?'Last chime used':'Rescue to recharge';
+ }
+ function ring(){
+  if(phase!=='running'||!charged||time<frozenUntil)return;
+  charged=false;frozenUntil=time+3;
+  bell??=bellInteraction(beacon,()=>{});
+  bell.ring();showHint();invalidate();
  }
  function finish(won){
   phase='finished';walker.stop();controls.enabled=false;
-  status.textContent=won?'Everyone made it! All three survivors are safe.':'Caught by the spores. '+rescued+' of '+rescueGoal+' rescued.';
-  guide.textContent='';again.hidden=false;again.focus();invalidate();
+  status.textContent=won?'Everyone made it! Evacuated in '+time.toFixed(1)+'s.':'Caught by the spores. '+rescued+' of '+rescueGoal+' rescued.';
+  guide.textContent='';hud.dataset.alert='';chime.hidden=true;
+  if(won){
+   try{
+    const key='clhs.outbreak.evacuation.best.v1',previous=Number(localStorage.getItem(key));
+    if(previous>0&&previous<=time)guide.textContent='Personal best · '+previous.toFixed(1)+'s';
+    else{localStorage.setItem(key,String(time));guide.textContent=previous>0?'New personal best!':'First successful evacuation';}
+   }catch{/* Storage is optional in private browsing. */}
+  }
+  again.hidden=false;again.focus();invalidate();
  }
  function begin(){
   const p=roundStart;
   if(!walker.start(p.x,p.z,p.x+p.dx,p.z+p.dz))return;
   phase='running';time=0;nextHint=0;rescued=0;again.hidden=true;
+  charged=true;frozenUntil=0;gaitTime=0;evacuation=0;nearest=Infinity;chime.hidden=false;beacon.visible=false;
+  chargeRing.setDrawRange(0,0);
   const points=sites.filter(s=>Math.hypot(s.x-p.x,s.z-p.z)>7);
   for(const offset of [-.44,.70,1.8]){
    const site=nearby(navigation,p,heading()+offset,[10,8,6,4]);
@@ -124,7 +171,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   }
   actors=points.map(({x,z},i)=>({x,z,y:navigation.floorAt(x,z),phase:i*2.4,scale:1+(i%3)*.06,angle:i*2.4,speed:.48+i%4*.12}));
   group.visible=true;survivor.visible=true;
-  if(!placeSurvivor()){exit();return;}
+  if(!placeSignal()){exit();return;}
   status.textContent='Reach the amber signals. 0 of 3 rescued.';showHint();
   population.draw(actors,camera.position,0);invalidate();
  }
@@ -143,7 +190,8 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  function exit(){
   if(!snapshot)return;
   const saved=snapshot;snapshot=null;phase='idle';walker.stop();group.removeFromParent();
-  scene.fog=saved.fog;hud.hidden=true;document.body.classList.remove('outbreak');
+  scene.fog=saved.fog;hud.hidden=true;chime.hidden=true;document.body.classList.remove('outbreak');
+  bell?.dispose();bell=null;
   if(saved.walking){
    forward.set(0,0,-1).applyQuaternion(saved.rotation);
    walker.start(saved.position.x,saved.position.z,saved.position.x+forward.x,saved.position.z+forward.z);
@@ -155,33 +203,49 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  function update(dt){
   if(phase!=='running')return;
   time+=dt;const p=camera.position;
+  const frozen=time<frozenUntil;
+  if(!frozen)gaitTime+=dt;
+  nearest=Infinity;
   for(const a of actors){
    const dx=p.x-a.x,dz=p.z-a.z,distance=Math.hypot(dx,dz);
    if(distance>38)continue;
+   nearest=Math.min(nearest,distance);
+   if(frozen)continue;
    if(distance<.88&&time>2&&clearLine(navigation,a.x,a.z,p.x,p.z)){finish(false);return;}
    const chasing=distance<17;
    if(chasing)a.angle=Math.atan2(dx,dz);
-   const speed=dt*a.speed*(chasing?1:.35);
+   const speed=dt*a.speed*(chasing?1.35+rescued*.35:.35);
    const next=moveWithCollision({x:a.x,z:a.z},Math.sin(a.angle)*speed,Math.cos(a.angle)*speed,navigation.valid);
    if(!chasing&&Math.hypot(next.x-a.x,next.z-a.z)<speed*.4)a.angle+=1.6;
    a.x=next.x;a.z=next.z;a.y=navigation.floorAt(a.x,a.z);
   }
-  population.draw(actors,p,time);survivor.rotation.y=Math.atan2(p.x-survivor.position.x,p.z-survivor.position.z);
-  if(Math.hypot(survivor.position.x-p.x,survivor.position.z-p.z)<1.45&&clearLine(navigation,p.x,p.z,survivor.position.x,survivor.position.z)){
-   rescued++;
-   if(rescued===rescueGoal){survivor.visible=false;finish(true);return;}
-   status.textContent=rescued+' of '+rescueGoal+' rescued. Find the next amber signal.';
-   if(!placeSurvivor()){exit();return;}
-   nextHint=0;
+  population.draw(actors,p,gaitTime);survivor.rotation.y=Math.atan2(p.x-survivor.position.x,p.z-survivor.position.z);
+  const goal=target().position,extracting=rescued===rescueGoal;
+  if(Math.hypot(goal.x-p.x,goal.z-p.z)<(extracting?1.6:1.45)&&clearLine(navigation,p.x,p.z,goal.x,goal.z)){
+   if(extracting){
+    evacuation+=dt;
+    const fraction=Math.min(1,evacuation/evacuationSeconds);
+    chargeRing.setDrawRange(0,6*Math.floor(fraction*chargeRing.index.count/6));
+    if(evacuation>=evacuationSeconds){finish(true);return;}
+   }else{
+    rescued++;charged=true;
+    beacon.visible=rescued===rescueGoal;survivor.visible=!beacon.visible;
+    status.textContent=beacon.visible?'All three rescued! Hold the green beacon for 2s.':rescued+' of '+rescueGoal+' rescued. Bell recharged.';
+    if(!placeSignal()){exit();return;}
+    nextHint=0;
+   }
   }
   if(time>=nextHint){showHint();nextHint=time+.22;}
  }
  on($('outbreak-exit'),'click',exit);on(again,'click',begin);
+ on(chime,'click',()=>{ring();document.querySelector('canvas')?.focus({preventScroll:true});});
  on(window,'keydown',event=>{
   if(!snapshot)return;
   if(event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();exit();}
-  else if(event.code==='Enter'&&event.target.tagName==='CANVAS'){event.stopImmediatePropagation();}
+  else if(event.code==='Space'&&event.target.tagName==='CANVAS'){
+   event.preventDefault();if(!event.repeat)ring();
+  }else if(event.code==='Enter'&&event.target.tagName==='CANVAS'){event.stopImmediatePropagation();}
  },{capture:true});
  return {start,update,get active(){return !!snapshot;},get running(){return phase==='running';},
-  dispose(){events.abort();group.removeFromParent();population.dispose();disposeObject(survivor);}};
+  dispose(){events.abort();bell?.dispose();group.removeFromParent();population.dispose();disposeObject(survivor);disposeObject(beacon);}};
 }

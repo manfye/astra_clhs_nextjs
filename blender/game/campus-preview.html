@@ -12,36 +12,38 @@
 <header class="brand"><span class="seal" aria-hidden="true">鍾<br>靈</span><span><strong>CHUNG LING</strong><small>HIGH SCHOOL · PENANG</small></span></header>
 <nav class="explore" aria-label="Campus navigation">
 <label class="sr-only" for="destination">Explore a campus destination</label><select id="destination" disabled></select>
-<button id="walk" disabled>Walk around</button><button id="reset" disabled>Reset view</button>
-<button class="arcade-link" id="outbreak-start" disabled>Campus zombie escape</button>
+<button id="walk" disabled>Walk around</button>
+<button class="arcade-link" id="outbreak-start" aria-label="Campus zombie escape" disabled>Zombie escape</button>
 </nav>
 <div class="tools">
 <button id="tools-toggle" popovertarget="tools-panel">Menu</button>
 <div id="tools-panel" popover>
 <details id="map-panel" name="campus-tools"><summary>Campus map</summary><div class="map-content"><svg id="campus-map" viewBox="-100 -240 230 460" role="img" aria-label="Approximate campus map, north at top"><g id="map-shapes"></g><path id="map-heading" d="M 0 -9 L -5 5 L 0 2 L 5 5 Z"/><text x="100" y="-220">N ↑</text></svg><p id="map-location">Whole campus</p><small>Approximate layout · north up</small></div></details>
+<button id="reset" class="menu-action" disabled>Reset view</button>
+<a id="zombie-fps" class="menu-action" href="./zombie-arena.html" aria-label="Play Zombie FPS · Spore Basin arcade">Play Zombie FPS</a>
 <details id="settings" name="campus-tools"><summary>Settings &amp; help</summary><div class="tool-content">
 <label for="quality">Detail level</label><select id="quality"><option value="auto">Auto</option><option value="low">Low · save power</option><option value="high">High</option></select>
 <label for="light-mode">Lighting</label><select id="light-mode"><option value="golden">Golden hour</option><option value="day">Daylight</option></select>
-<p><a id="zombie-fps" href="./zombie-arena.html">Play Zombie FPS · Spore Basin arcade</a></p>
 <p><a href="./library-study.html">Explore the library reading room · interior study</a></p>
 <p><a href="./gym-study.html">Explore the gym · unplaced equipment study</a></p>
 <p><a href="./locker-study.html">Explore the locker corridor · unplaced study</a></p>
 <p id="full-help">Drag to orbit, scroll or pinch to zoom. When walking: WASD or arrows move, Q / E turn, R / F look up / down. Press Enter to interact and Escape to leave walking. On touch screens, use the left movement pad and drag the scene to look.</p>
-<p>Footprints: OpenStreetMap. Heights, rooms, roofs and planting are approximate. The street outside the gates is a photo-informed approximation, not mapped road data. The Form 6 walkway is a photo-informed study fitted to the existing approximate corridor. The comprehensive building is an approximate exterior study based on 2022 photos and aerial placement; its interior is not open. Academic and Form 6 roof/window details are photo-informed studies, including historical photographs. Ground floor only. The amphitheatre is a historical photo study; its courtyard placement is interpretive. Bell-garden paths, hedges and the memorial relief use photos uploaded in 2025; capture dates are unverified. Dimensions and the memorial position behind the foyer mirror are approximate.</p>
+<details><summary>Model sources &amp; accuracy</summary><p>Footprints: OpenStreetMap. Heights, rooms, roofs and planting are approximate. The street outside the gates is a photo-informed approximation, not mapped road data. The Form 6 walkway is a photo-informed study fitted to the existing approximate corridor. The comprehensive building is an approximate exterior study based on 2022 photos and aerial placement; its interior is not open. Academic and Form 6 roof/window details are photo-informed studies, including historical photographs. Ground floor only. The amphitheatre is a historical photo study; its courtyard placement is interpretive. Bell-garden paths, hedges and the memorial relief use photos uploaded in 2025; capture dates are unverified. Dimensions and the memorial position behind the foyer mirror are approximate.</p>
 <p><a href="https://commons.wikimedia.org/wiki/File:CLHS_Amphitheatre.JPG" target="_blank" rel="noreferrer">Amphitheatre reference · 2006</a> · <a href="https://commons.wikimedia.org/wiki/File:Photo_6246609815967221662_y.jpg" target="_blank" rel="noreferrer">Memorial photo · Foryou42686, CC0</a></p>
-<p>Distant Penang hills use <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>, with global elevation data courtesy of the U.S. Geological Survey.</p>
+<p>Distant Penang hills use <a href="https://registry.opendata.aws/terrain-tiles/" target="_blank" rel="noreferrer">Mapzen Terrain Tiles</a>, with global elevation data courtesy of the U.S. Geological Survey.</p></details>
 <p><a href="./chung-ling-school.glb" download>Download the school model (GLB)</a></p>
 <a href="/classic" target="_top">Open lightweight explorer</a>
 <details class="diagnostics"><summary>Rendering details</summary><output id="render-stats">Waiting for campus</output></details>
 </div></details>
 </div>
 </div>
-<section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">A familiar place,<br>a new perspective.</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
+<section id="loading" aria-labelledby="loading-title"><h1 id="loading-title">Chung Ling High School</h1><p id="status" role="status">Preparing your campus visit…</p><progress id="load-progress" aria-label="Campus download progress"></progress><button id="retry" hidden>Try again</button><a href="/classic" target="_top">Use the lightweight explorer</a></section>
 <div class="visit"><p id="location" aria-live="polite">Whole campus</p><div id="tour"><button id="tour-start" disabled>Take a short tour</button><span id="tour-step" hidden></span><button id="tour-next" hidden>Next stop</button><button id="tour-end" hidden>End tour</button></div></div>
 <section id="outbreak-hud" aria-label="Campus zombie escape" hidden>
  <div><strong>Campus zombie escape</strong><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span></div>
  <button id="outbreak-again" hidden>Play again</button><button id="outbreak-exit">Exit game</button>
 </section>
+<button id="outbreak-chime" hidden aria-keyshortcuts="Space">Ring bell <kbd>Space</kbd><small id="chime-state">Freeze spores for 3s</small></button>
 <p id="walk-help">Drag to orbit · Scroll or pinch to zoom</p>
 <div id="notice" role="status" hidden><span></span><button id="retry-extras" hidden>Retry extras</button></div>
 <footer>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></footer>
