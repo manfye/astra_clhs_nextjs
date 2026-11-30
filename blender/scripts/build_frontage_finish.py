@@ -4,6 +4,7 @@ Run with Blender in background mode. Reads the checked-in campus GLB, writes
 only the two derived assets in blender/game/frontage.
 """
 import math
+import sys
 from pathlib import Path
 
 import bpy
@@ -138,7 +139,7 @@ def build_door_details(paint, bronze):
     # Source rays hit the solid panels at north=108.275 and adjacent plaster
     # at 108.139. The official photo shows divided glazing on the right and
     # a timber leaf with a transom on the left. Pane patterns are inferred.
-    for x, courses in [(-9.8, 6), (18.6, 1), (23.8, 2)]:
+    for x, courses in [(-9.8, 6), (-4.6, 2), (.6, 1), (13.4, 6), (18.6, 1), (23.8, 2)]:
         piece(timber, (x, 108.29, 1.76), (1.11, 0.04, 2.65))
         for side in [-1, 1]:
             piece(timber, (x+side*0.55, 108.275, 1.76), (0.09, 0.25, 2.72))
@@ -172,5 +173,6 @@ def build_door_details(paint, bronze):
         objects[0].name = "Frontage bays / " + mat.name
 
 
-bake_sky_visibility()
+if '--joinery-only' not in sys.argv:
+    bake_sky_visibility()
 build_entrance()

@@ -130,3 +130,9 @@ The [photo comparison and Blender export notes](online/2026-11-30-academic-court
 ## Whole-school reconstruction and export — 30 November 2026
 
 The [whole-school reference and export notes](online/2026-11-30-whole-school.md) record the remaining elevations, school sports areas, mature planting, lighting bake and Air Itam context.
+
+## Walk-level finishes and front classrooms
+
+The supplied classroom photo shows a projection screen between writing boards, blue moulded chair backs with handholds, and dark desktops on open metal frames. The Blender furniture kit follows those features while reusing the explorer’s existing desk positions. The projected geometry lesson is original illustrative content. The room assignments, lighting, desk dimensions and floor finish are interpretations. The office and the bell passage retain their separate layouts.
+
+The [school frontage photograph](https://wp.clhs.edu.my/wp-content/uploads/2025/04/clhsimage-1024x683.jpg) informed the remaining entrance joinery. The promenade slabs and road aggregate are original procedural materials with embedded colour, roughness and normal maps. The [Poly Haven scan credits](../materials/poly-haven/README.md) apply to the academic gallery and classroom floor surfaces. The [matched browser renders](../../docs/reviews/2026-11-30-walk-level-finishes.jpg) show the visual changes from fixed eye-level cameras.

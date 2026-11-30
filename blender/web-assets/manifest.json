@@ -23,6 +23,16 @@
       "geometry_animation_bytes_identical": true
     },
     {
+      "source": "school/walk-detail.glb",
+      "source_sha256": "8c532c43f97997c830d7d1e1d6023ec78cf4753bb6f269c62f1af5ecd38153b8",
+      "optimized_sha256": "157e07afbd28ac1374e30cd76cb1d5f127b8b976baedccc45d80dd5cbf4cd8c0",
+      "original_bytes": 2917480,
+      "optimized_bytes": 1986916,
+      "converted_images": 4,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
       "source": "school/sports-court.glb",
       "source_sha256": "374d130ade26785ca5f12aaefb7567f10d15716f38dd88a9559bf37676edd391",
       "optimized_sha256": "374d130ade26785ca5f12aaefb7567f10d15716f38dd88a9559bf37676edd391",
@@ -114,10 +124,10 @@
     },
     {
       "source": "frontage/entrance-joinery.glb",
-      "source_sha256": "15a22d7e42d14d7bf04641f774cd6ee17441137ec4e8fdcac905406f1a4d10fc",
-      "optimized_sha256": "15a22d7e42d14d7bf04641f774cd6ee17441137ec4e8fdcac905406f1a4d10fc",
-      "original_bytes": 56260,
-      "optimized_bytes": 56260,
+      "source_sha256": "4b207f35862a0057ace2783583c1150ec8a3eb068025c930353cdc07c3ca1497",
+      "optimized_sha256": "4b207f35862a0057ace2783583c1150ec8a3eb068025c930353cdc07c3ca1497",
+      "original_bytes": 85292,
+      "optimized_bytes": 85292,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

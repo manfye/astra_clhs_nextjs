@@ -2,11 +2,11 @@ import * as THREE from 'three';
 
 const plaster=new Set(['Gallery limewash','Warm structural plaster','Painted jamb','Plaster window hood',
  'Game / Exterior / room interior plaster','Game / Hall / warm white painted plaster','Game / Cream concrete trim']);
-const concrete=new Set(['Sheltered concrete','Cast concrete sill','Game / Concrete paving','Walkway screed','Heritage walkway concrete','Heritage moulded masonry','Comprehensive roof concrete','Photo study / Form 6 roof concrete']);
+const concrete=new Set(['Game / Material_468','Game / Material_505','Sheltered concrete','Cast concrete sill','Game / Concrete paving','Walkway screed','Heritage walkway concrete','Heritage moulded masonry','Comprehensive roof concrete','Photo study / Form 6 roof concrete']);
 
 // Project in metres along the two dominant face axes. Hard architectural edges
 // already have split normals, so their UV seams coincide with the corner.
-function projectSurface(mesh,period){
+export function projectSurface(mesh,period){
  const original=mesh.geometry,geometry=original.clone();
  const {position,normal}=geometry.attributes,uv=new Float32Array(position.count*2);
  const p=new THREE.Vector3(),n=new THREE.Vector3(),basis=new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
@@ -24,7 +24,7 @@ function projectSurface(mesh,period){
    uv[i*2+1]=p.y/period;
   }
  }
- geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));mesh.geometry=geometry;
+ geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2));geometry.deleteAttribute('tangent');mesh.geometry=geometry;
  return original;
 }
 
@@ -52,9 +52,10 @@ export function createScanApplicator(library,scene){
    retired.add(projectSurface(mesh,period));
    mesh.userData.scanMapping=kind;
    if(m.map===scan.map)return;
+   if(m.name==='Game / Material_505')m.color.set('#c4bfb2');
    if(m.normalMap)m.previousCampusNormal=m.normalMap;
    m.map=scan.map;m.normalMap=scan.normalMap;m.normalScale.copy(scan.normalScale);
-   if(m.name==='Walkway screed'||m.name==='Heritage walkway concrete')m.normalScale.multiplyScalar(.38);
+   if(['Walkway screed','Heritage walkway concrete','Game / Material_468','Game / Material_505'].includes(m.name))m.normalScale.multiplyScalar(.38);
    m.roughnessMap=scan.roughnessMap;m.roughness=m.name==='Walkway screed'?.82:1;m.needsUpdate=true;
   });
   scene.traverse(o=>retired.delete(o.geometry));for(const g of retired)g.dispose();

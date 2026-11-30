@@ -1,3 +1,4 @@
+import {installWalkDetail} from './campus-walk-detail.mjs';
 import {openDisciplineConnections} from './campus-discipline-room.mjs';
 import {createScanApplicator} from './campus-scanned-finishes.mjs';
 import {fitSportsCourt,fitSiteTrees} from './campus-school-finish.mjs';
@@ -102,6 +103,7 @@ function frame(time){
   if(camera.position.distanceToSquared(lastVegetationPosition)>.04){if(vegetation?.update(camera,quality))lighting?.invalidate();if(photoTrees?.update(camera,quality))lighting?.invalidate();lastVegetationPosition.copy(camera.position);updateGlazing();}
   updateMap();maybeLoadNearby();lastSample=time;
  }
+ walkDetail?.updateRoomLight(camera);
  lighting?.update();
  if(dirty||active||time<settleUntil){renderer.info.reset();renderer.render(scene,camera);drawCount++;dirty=false;}
  frameCount++;
@@ -113,7 +115,7 @@ function frame(time){
  }
  if(continuing)invalidate();
 }
-let studentTask,basketballTask,outbreak;
+let studentTask,basketballTask,outbreak,walkDetail;
 function maybeLoadNearby(){if(!navReady)return;if(studentTask&&!studentTask.attempted&&camera.position.distanceTo(mirrorLocation)<22)void studentTask?.load();if(basketballTask&&!basketballTask.attempted&&camera.position.distanceTo(courtLocation)<35)void basketballTask?.load();}
 function dispose(){if(disposed)return;disposed=true;cancelAnimationFrame(raf);for(const f of cleanup)f();outbreak?.dispose();basketball?.dispose();penalty?.dispose();interactions?.dispose();walker?.dispose();lighting?.dispose();vegetation?.dispose();controls?.dispose();controls?.stopListenToKeyEvents();if(scene)disposeObject(scene);atmosphere?.dispose();draco?.dispose();renderer?.dispose();renderer?.forceContextLoss();}
 listen(window,'pagehide',event=>{if(!event.persisted)dispose();else{cancelAnimationFrame(raf);raf=0;}});
@@ -240,6 +242,12 @@ try{
  const navigationTask=task('Walking controls',async()=>{
   const [data,hall,placement,manifest]=await navigationPromise.catch(()=>Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]));if(disposed)return;
   data.obstacles.push(placement.collision);const navigation=createCampusNavigation(data,hall);drawMap(data);
+  const furnishingTask=task('Paving and classroom furnishings',async()=>{
+   const asset=await load('./school/walk-detail.glb');
+   if(disposed)return;
+   walkDetail=installWalkDetail(campus.scene,asset.scene,data.obstacles);
+   includeShelterMaterials(campus.scene);lighting.invalidate();
+  });void furnishingTask.load();
   walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate});
   walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else walker.start(...d.spawn,d.target[0],d.target[2]);};
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
@@ -285,5 +293,6 @@ export async function getSchoolExportScene(){
  if(basketballTask)await basketballTask.load();
  if(failed.size)throw new Error('Missing school assets: '+[...failed.keys()].join(', '));
  for(const entry of glazing)entry.material.transmission=entry.strength;
+ walkDetail?.showForExport();
  return scene;
 }
