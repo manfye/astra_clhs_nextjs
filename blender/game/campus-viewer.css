@@ -171,3 +171,5 @@ body:has(.choosing-wall) :is(.campus-interact,.game-joystick-zone,.visit,.explor
 body:has(#loading:not([hidden]))>:is(.brand,.explore,.tools,.visit,#walk-help){visibility:hidden}
 
 @media(max-width:600px) and (orientation:portrait){#loading{background-image:url("./campus-arrival-portrait.webp");background-position:center}}
+#outbreak-hud .game-audio{margin-top:4px;min-height:44px;padding:3px 10px}
+.penalty-panel header .game-audio{order:1;margin-left:4px}

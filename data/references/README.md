@@ -156,3 +156,8 @@ The classroom, west courtyard and dewan encounters use approximate game location
 - The [December 1925 graduating class photograph](https://commons.wikimedia.org/wiki/File:1925dec.jpg) was published in Chung Ling High School Yearbook No. 1 in October 1926. The photographer is unknown. Commons lists the image as public domain in Malaysia and the United States. The explorer serves a resized WebP from this repository.
 
 The [matched tree close-ups](../../docs/reviews/2026-11-30-scanned-trees.jpg) use the same walking-height and crown-level cameras before and after fitting scanned leaves. The [matched garden-floor views](../../docs/reviews/2026-11-30-scanned-soil.jpg) show fine grit and dry leaves around the bell and beneath the courtyard trees. The [bell-garden photograph](https://commons.wikimedia.org/wiki/File:Photo_6246609815967221692_y.jpg) and the [2022 frontage photo assessment](online/2026-10-13-frontage-trees.md) informed the foliage density, roughness and soil colour. The [material source notes](../materials/poly-haven/README.md) identify the example scans.
+
+
+## School anthem audio
+
+The explorer plays a 52-second instrumental arrangement of the school melody on soft keys. Pitch and phrasing follow the score published by SMJK Chung Ling, Penang. The soundtrack generator synthesizes the performance and accompaniment locally. Run `python3 scripts/render-campus-anthem.py` with NumPy and ffmpeg to rebuild the MP3. [School score](https://wp.clhs.edu.my/校歌/) · [Historical tune, Annie Lisle](https://www.loc.gov/collections/american-sheet-music-1820-to-1860/articles-and-essays/greatest-hits-1820-60-variety-music-cavalcade/1850-to-1860/)

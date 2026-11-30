@@ -103,7 +103,7 @@ function makePopulation(model,capacity){
  return {root,draw,dispose(){for(const {batch} of parts)batch.dispose();disposeObject(model);}};
 }
 
-export function createOutbreak({scene,camera,walker,controls,navigation,boundary,model,destinations,invalidate}){
+export function createOutbreak({audio,scene,camera,walker,controls,navigation,boundary,model,destinations,invalidate}){
  const group=new THREE.Group(),survivor=makeSurvivor(),beacon=makeBeacon(),forward=new THREE.Vector3();
  group.name='Campus zombie escape';
  const xs=boundary.map(p=>p[0]),zs=boundary.map(p=>p[1]);
@@ -130,7 +130,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   pulse.play(camera,jelly);
   reticle.dataset.pulse=jelly?'hit':'cast';
   if(jelly){
-   jelly.poppedAt=time;popped++;award(25);
+   audio?.cue('pop');jelly.poppedAt=time;popped++;award(25);
    tally.textContent=popped+(popped===1?' jelly popped':' jellies popped');
   }
   invalidate();
@@ -166,7 +166,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
  function ring(){
   if(phase!=='running'||!charged||time<frozenUntil)return;
   charged=false;frozenUntil=time+3;
-  bell??=bellInteraction(beacon,()=>{});
+  bell??=bellInteraction(beacon,()=>{},audio?()=>audio.cue('bell'):undefined);
   bell.ring();showHint();invalidate();
  }
  const canvas=document.querySelector('canvas');
@@ -192,6 +192,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   });
  }
  function finish(won){
+  audio?.cue(won?'win':'round-end');
   if(won)award(250+Math.max(0,180-Math.floor(time)));
   phase='finished';fire.hidden=reticle.hidden=true;pulse.reset();releaseMouse();walker.stop();controls.enabled=false;
   status.textContent=won?'Everyone made it! Evacuated in '+time.toFixed(1)+'s.':'Caught by the jellies. '+rescued+' of '+rescueGoal+' rescued.';
@@ -241,12 +242,12 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
   }
   roundStart={x,z,dx:lookX,dz:lookZ};
   scene.fog=new THREE.FogExp2(0x94a397,.026);scene.add(group);
-  hud.hidden=false;document.body.classList.add('outbreak');begin();
+  hud.hidden=false;document.body.classList.add('outbreak');audio?.game(hud.firstElementChild);begin();
  }
  function exit(){
   if(!snapshot)return;
   const saved=snapshot;snapshot=null;phase='idle';releaseMouse();walker.stop();group.removeFromParent();
-  fire.hidden=reticle.hidden=true;pulse.reset();scene.fog=saved.fog;hud.hidden=true;chime.hidden=true;document.body.classList.remove('outbreak');
+  fire.hidden=reticle.hidden=true;pulse.reset();scene.fog=saved.fog;hud.hidden=true;chime.hidden=true;document.body.classList.remove('outbreak');audio?.game(null);
   bell?.dispose();bell=null;
   if(saved.walking){
    forward.set(0,0,-1).applyQuaternion(saved.rotation);
@@ -291,7 +292,7 @@ export function createOutbreak({scene,camera,walker,controls,navigation,boundary
     chargeRing.setDrawRange(0,6*Math.floor(fraction*chargeRing.index.count/6));
     if(evacuation>=evacuationSeconds){finish(true);return;}
    }else{
-    rescued++;charged=true;award(100);
+    audio?.cue('rescue');rescued++;charged=true;award(100);
     beacon.visible=rescued===rescueGoal;survivor.visible=!beacon.visible;
     status.textContent=beacon.visible?'All three rescued! Hold the green beacon for 2s.':rescued+' of '+rescueGoal+' rescued. Bell recharged.';
     if(!placeSignal()){exit();return;}

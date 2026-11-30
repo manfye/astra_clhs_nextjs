@@ -18,6 +18,7 @@
     "export:school": "npm run prepare:campus && node scripts/export-school.mjs",
     "optimize:assets": "python3 scripts/optimize-web-assets.py",
     "test:performance": "node scripts/check-navigation-index.mjs && node scripts/check-web-assets.mjs",
+    "test:audio": "node scripts/check-campus-audio.mjs",
     "test:graphics": "node scripts/check-graphics.mjs",
     "test:notes": "node scripts/check-campus-notes.mjs",
     "test:memories": "node scripts/check-school-memories.mjs"

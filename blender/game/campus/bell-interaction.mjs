@@ -1,6 +1,6 @@
 // Generated from src/components/bell-interaction.ts. Run scripts/export-game-navigation.mjs.
 /** A user-triggered synthesized chime; no recording or autoplay. */
-export function bellInteraction(pivot, notify) {
+export function bellInteraction(pivot, notify, playChime) {
     let context = null, disposed = false, elapsed = 6, lastStrike = -Infinity;
     const voices = new Set();
     const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -10,6 +10,10 @@ export function bellInteraction(pivot, notify) {
         lastStrike = performance.now();
         elapsed = 0;
         notify('Ringing…');
+        if (playChime) {
+            playChime();
+            return;
+        }
         try {
             context ??= new AudioContext();
             const audio = context;

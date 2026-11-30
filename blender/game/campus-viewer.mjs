@@ -1,3 +1,4 @@
+import {installCampusAudio} from './campus-audio.mjs';
 import {loadCampusRelief} from './campus-surface-stream.mjs';
 import {installWalkDetail} from './campus-walk-detail.mjs';
 import {openDisciplineConnections} from './campus-discipline-room.mjs';
@@ -69,6 +70,8 @@ const stats=$('render-stats'),statsSampler=createRenderSampler();
 const mirrorLocation=new THREE.Vector3(7,2,-100),courtLocation=new THREE.Vector3(-30,2,125);
 const cleanup=[],failed=new Map(),tasks=[],glazing=[],direction=new THREE.Vector3();
 const listen=(target,event,fn,options)=>{target.addEventListener(event,fn,options);cleanup.push(()=>target.removeEventListener(event,fn,options));};
+const audio=installCampusAudio({control:$('campus-audio'),music:$('campus-music'),listen});
+cleanup.push(audio.dispose);
 for(const id of ['quality','light-mode']){
  const control=$(id),key='clhs.explorer.'+id;
  try{
@@ -477,10 +480,10 @@ try{
   guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,floorAt:navigation.floorAt,loadModel:load,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
   schoolMemories=installSchoolMemories({canvas:renderer.domElement,camera,destinations,valid:navigation.valid});
   cleanup.push(guestNotes.dispose,schoolMemories.dispose);
-  interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
+  interactions=installCampusInteractions({audio,scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
   studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb');if(disposed)return;interactions.setStudent(asset);});
-  basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await Promise.all([import('./campus-basketball.mjs'),load('./basketball/basketball-game.glb')]);if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
-  const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
+  basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await Promise.all([import('./campus-basketball.mjs'),load('./basketball/basketball-game.glb')]);if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({audio,ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
+  const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({audio,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
   const pitchTask=task('Football field detail',async()=>{
    await penaltyTask.load();
    if(!penalty)throw new Error('Football controls unavailable');
@@ -509,7 +512,7 @@ try{
      const {createOutbreak}=await import('./campus-outbreak.mjs');
      const asset=await load('./arcade/zombie-jelly.glb');
      if(disposed)return;
-     outbreak=createOutbreak({scene,camera,walker,controls,navigation,boundary:data.boundary,model:asset.scene,destinations,invalidate});
+     outbreak=createOutbreak({audio,scene,camera,walker,controls,navigation,boundary:data.boundary,model:asset.scene,destinations,invalidate});
     }
     if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value));
    }catch(error){if(!disposed){console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}

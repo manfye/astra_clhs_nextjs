@@ -6,7 +6,7 @@ import {bellInteraction} from './campus/bell-interaction.mjs';
 import {nearBell} from './campus/bell-proximity.mjs';
 import {MirrorDwell} from './campus/mirror-dwell.mjs';
 
-export function installCampusInteractions({scene,campus,camera,walker,manifest,studentAsset={scene:new THREE.Group(),animations:[]},invalidate=()=>{}}){
+export function installCampusInteractions({audio,scene,campus,camera,walker,manifest,studentAsset={scene:new THREE.Group(),animations:[]},invalidate=()=>{}}){
  const groups=manifest.groups,meshes=new Map();
  campus.traverse(o=>{if(o.isMesh&&o.userData.source_object)meshes.set(o.userData.source_object,o);});
  function members(label){return groups[label].objects.map(name=>{const mesh=meshes.get(name);if(!mesh)throw new Error(`Missing interactive mesh: ${name}`);return mesh;});}
@@ -28,7 +28,7 @@ export function installCampusInteractions({scene,campus,camera,walker,manifest,s
  button.append(action,keyHint);document.body.append(button);
  const caption=document.createElement('p');caption.className='mirror-memory';caption.setAttribute('aria-live','polite');caption.hidden=true;
  let delay=0;for(const char of '当年的你，现在还好吗？'){const span=document.createElement('span');span.textContent=char;span.style.transitionDelay=`${delay}ms`;caption.append(span);delay+=char==='，'?480:190;}document.body.append(caption);
- const bell=bellInteraction(bellPivot,message=>{action.textContent=message||'Ring bell';keyHint.hidden=Boolean(message);});
+ const bell=bellInteraction(bellPivot,message=>{action.textContent=message||'Ring bell';keyHint.hidden=Boolean(message);},audio?()=>audio.cue('bell'):undefined);
  const dwell=new MirrorDwell(),forward=new THREE.Vector3(),toMirror=new THREE.Vector3();let near=false,shown=false,bellRemaining=0,mirrorActive=false;
  const ring=()=>{if(near){bell.ring();bellRemaining=6;invalidate();}};button.addEventListener('click',ring);
  function key(e){if(e.target?.tagName==='CANVAS'&&e.code==='Enter'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&near){e.preventDefault();ring();}}

@@ -1,13 +1,14 @@
 import type * as THREE from 'three';
 
 /** A user-triggered synthesized chime; no recording or autoplay. */
-export function bellInteraction(pivot:THREE.Object3D,notify:(message:string)=>void){
+export function bellInteraction(pivot:THREE.Object3D,notify:(message:string)=>void,playChime?:()=>void){
  let context:AudioContext|null=null,disposed=false,elapsed=6,lastStrike=-Infinity;
  const voices=new Set<OscillatorNode>();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
  function ring(){
   if(disposed||performance.now()-lastStrike<400)return;
   lastStrike=performance.now();elapsed=0;notify('Ringing…');
+  if(playChime){playChime();return;}
   try{
    context??=new AudioContext();const audio=context;
    void audio.resume().then(()=>{
