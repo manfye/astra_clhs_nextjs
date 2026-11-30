@@ -29,3 +29,7 @@ The authoritative served model is `blender/game/campus/campus-game.glb`, with a 
 ## Verification
 
 See `docs/reviews/2026-10-13-wider-campus.md` for the requirement-by-requirement audit, command results and browser evidence. Final tests/build and desktop/mobile checks passed. Academic roof geometry is bounded below 220,000 triangles across both wings; that is a geometry budget, not a mobile FPS result. The courtyard concrete joints and sky-tinted glazing are presentation interpretations, not measured site finishes. No deployment is configured.
+
+### Covered Form 6 frontage, 30 November 2026
+
+The 2006 photograph shows rows of blue-green divided windows and pale blue doors. At pedestrian height the earlier model had dark protruding window boxes, and the mapped facade hid three existing door stations. Ten instanced Blender sashes now fit the retained window bays, with glazing, gaskets, perimeter channels and sloped sills. Three shut doors are projected from the model's existing stations onto that facade; their positions, hardware and dimensions are an interpretation. The walkway remains accessible. [Matched street-side and walkway views](../../../docs/reviews/2026-11-30-form6-frontage.jpg).

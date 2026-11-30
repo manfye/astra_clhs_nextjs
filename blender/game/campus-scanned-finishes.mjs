@@ -3,6 +3,8 @@ import * as THREE from 'three';
 const plaster=new Set(['Gallery limewash','Warm structural plaster','Painted jamb','Plaster window hood',
  'Game / Exterior / room interior plaster','Game / Hall / warm white painted plaster','Game / Cream concrete trim']);
 const concrete=new Set(['Game / Material_468','Game / Material_505','Sheltered concrete','Cast concrete sill','Game / Concrete paving','Walkway screed','Heritage walkway concrete','Heritage moulded masonry','Comprehensive roof concrete','Photo study / Form 6 roof concrete']);
+// These two Blender batches contain only the circular bell steps and post footings.
+const bellStone=new Set(['Game / Material_447','Game / Material_449']);
 
 // Project in metres along the two dominant face axes. Hard architectural edges
 // already have split normals, so their UV seams coincide with the corner.
@@ -45,16 +47,22 @@ export function createScanApplicator(library,scene){
   root.traverse(mesh=>{
    const m=mesh.material;
    if(!mesh.isMesh||(mesh.isInstancedMesh&&m?.name!=='Heritage moulded masonry')||!mesh.geometry.attributes.normal||mesh.userData.scanMapping)return;
-   const kind=plaster.has(m?.name)?'Plaster':concrete.has(m?.name)?'Concrete':null;
+   const stone=bellStone.has(m?.name);
+   const kind=plaster.has(m?.name)?'Plaster':(concrete.has(m?.name)||stone)?'Concrete':null;
    if(!kind)return;
    const scan=scans.get('Scanned '+kind);
-   const period=m.name==='Heritage moulded masonry'?.64:kind==='Plaster'?2.1:2.8;
+   const period=stone?1.15:m.name==='Heritage moulded masonry'?.64:kind==='Plaster'?2.1:2.8;
    retired.add(projectSurface(mesh,period));
    mesh.userData.scanMapping=kind;
    if(m.map===scan.map)return;
+   if(stone){
+    m.color.set('#b3a085');
+    if(m.map)m.previousCampusAlbedo=m.map;
+   }
    if(m.name==='Game / Material_505')m.color.set('#c4bfb2');
    if(m.normalMap)m.previousCampusNormal=m.normalMap;
    m.map=scan.map;m.normalMap=scan.normalMap;m.normalScale.copy(scan.normalScale);
+   if(stone)m.normalScale.multiplyScalar(.55);
    if(['Walkway screed','Heritage walkway concrete','Game / Material_468','Game / Material_505'].includes(m.name))m.normalScale.multiplyScalar(.38);
    m.roughnessMap=scan.roughnessMap;m.roughness=m.name==='Walkway screed'?.82:1;m.needsUpdate=true;
   });

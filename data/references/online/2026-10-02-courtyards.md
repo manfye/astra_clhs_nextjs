@@ -22,3 +22,7 @@ School: SMJK Chung Ling, Air Itam, Penang (National Type). No private-school or 
 See `docs/reviews/2026-10-02-courtyard-studies.md` for the local verification record. None of these checks establish a surveyed reconstruction, physical-device performance or deployment.
 
 The November courtyard pass uses staggered fired-clay courses with recessed mortar on the curved planter. The eastern approach frames the paving, hedge and galleries together, as in the archival photograph. The campus map links directly to the photograph at the amphitheatre and east academic courtyard stops.
+
+## Amphitheatre hedge, 30 November 2026
+
+The historical photo shows a low band of closely clipped, yellow-green foliage above the brickwork. The revised Blender study follows the same planter arc with small folded leaves, darker foliage below the tips and varied growth along the rim. The packed replacement submits 50,456 triangles in one mesh, down from 96,000. [Walking-height comparison](../../../docs/reviews/2026-11-30-amphitheatre-hedge.jpg).

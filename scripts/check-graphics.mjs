@@ -9,9 +9,69 @@ const out=process.env.CAMPUS_REVIEW_DIR??await mkdtemp(path.join(tmpdir(),'campu
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
 const results=[],motion=[],renderers=[];
-const phoneTriangleLimits={'west-academic':900000,'front-classroom':2100000,'form6-walkway':1150000,'gate':3250000};
+const phoneTriangleLimits={'west-academic':900000,'front-classroom':1900000,'form6-walkway':900000,'gate':3000000};
 const frameBudget=process.env.CAMPUS_FRAME_BUDGET_MS?Number(process.env.CAMPUS_FRAME_BUDGET_MS):null;
 if(frameBudget!==null)assert(Number.isFinite(frameBudget)&&frameBudget>0);
+async function checkInteriorReturn(page,viewer,touch){
+ if(!touch){
+  await viewer.locator('#walk').click();
+  await viewer.selectOption('#destination','form6-walkway');
+ }else{
+  // Leave the saved destination pose so a reset to its walking start would fail.
+  await viewer.locator('canvas').first().focus();
+  await page.keyboard.down('KeyE');await page.waitForTimeout(320);await page.keyboard.up('KeyE');
+ }
+ await viewer.locator('#tools-toggle').click();
+ await viewer.locator('#settings > summary').click();
+ const room=touch?'library':'gym';
+ const link=viewer.locator('a[data-interior-study][href*="'+room+'-study"]');
+ await link.click();
+ const back=viewer.getByRole('link',{name:'Back to your campus spot'});
+ await back.waitFor();
+ if(touch){
+  await page.setViewportSize({width:568,height:320});
+  await viewer.locator('summary').tap();
+  const reset=viewer.locator('#reset-study');
+  await reset.scrollIntoViewIfNeeded();await reset.tap();
+  const layout=await viewer.evaluate(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect();
+   return {width:box('canvas').width,height:box('canvas').height,tap:box('header>a').height,
+    guide:box('summary').height,scroll:document.documentElement.scrollWidth};
+  });
+  assert(layout.width>=568*.55&&layout.height>=310,'The room guide squeezes out the landscape scene');
+  assert(layout.tap>=44&&layout.guide>=44&&layout.scroll===568,'Interior touch controls must fit');
+  await page.setViewportSize({width:390,height:844});
+ }
+ const departed=await back.evaluate(el=>{
+  const p=new URLSearchParams(el.hash.slice(1));
+  return {point:p.get('pose').split(',').map(Number),place:p.get('place'),mode:p.get('mode')};
+ });
+ assert.equal(departed.mode,touch?'walk':'orbit');
+ await back.click();
+ await viewer.locator('#walk:enabled').waitFor();
+ await viewer.waitForFunction(({point,mode,place})=>{
+  const values=document.querySelector('#render-stats')?.dataset.camera?.split(',').map(Number);
+  if(!values||document.querySelector('#destination').value!==place||document.body.classList.contains('walking')!==(mode==='walk'))return false;
+  const facing=Math.atan2(point[0]-point[3],point[2]-point[5]);
+  return values.slice(0,3).every((v,i)=>Math.abs(v-point[i])<.015)&&
+   (mode==='orbit'||Math.abs(Math.atan2(Math.sin(values[3]-facing),Math.cos(values[3]-facing)))<.01);
+ },departed);
+}
+async function checkKeyboardTour(page,viewer){
+ const start=viewer.locator('#tour-start'),next=viewer.locator('#tour-next');
+ await start.focus();
+ await page.keyboard.press('Enter');
+ for(let stop=1;stop<=6;stop++){
+  assert(await next.evaluate(el=>el===document.activeElement),'Keyboard focus left the tour');
+  assert.equal(await viewer.locator('#tour-step').textContent(),`Stop ${stop} of 6`);
+  await page.keyboard.press('Enter');
+ }
+ assert(await start.evaluate(el=>el===document.activeElement),'Finishing the tour lost keyboard focus');
+ await page.keyboard.press('Enter');await page.keyboard.press('Tab');
+ assert(await viewer.locator('#tour-end').evaluate(el=>el===document.activeElement));
+ await page.keyboard.press('Enter');
+ assert(await start.evaluate(el=>el===document.activeElement),'Ending the tour early lost keyboard focus');
+}
 async function checkWalkingRotation(page,viewer){
  const panel=viewer.locator('#map-panel'),stats=viewer.locator('#render-stats');
  await viewer.selectOption('#destination','bell-view');
@@ -75,7 +135,7 @@ try{
    }
    assert(stable>=3,'Scene did not settle: '+view);
    const png=await page.screenshot({path:path.join(out,width+'-'+view+'.png')});
-   const metrics=await viewer.evaluate(async ({data, roof, classroom, garden, west, gate, walkway, street, tower, field})=>{
+   const metrics=await viewer.evaluate(async ({data, roof, classroom, garden, west, gate, walkway, street, tower, field, bell})=>{
     const image=new Image();image.src='data:image/png;base64,'+data;await image.decode();
     const canvas=document.createElement('canvas');canvas.width=160;canvas.height=100;
     const ctx=canvas.getContext('2d');ctx.drawImage(image,image.width*.15,image.height*.3,image.width*.7,image.height*.45,0,0,160,100);
@@ -154,7 +214,20 @@ try{
      for(let i=0;i<patch.length;i+=4)if(patch[i+1]>redRatio*patch[i]&&patch[i+1]>blueRatio*patch[i+2])green++;
      return Number((green/(w*h)).toFixed(3));
     }
-    const gardenTurfFraction=garden?greenFraction(100,530,50,35,1.10,1.25):undefined;
+    // Ground beneath the left tree at the revised eye-level camera.
+    const gardenTurfFraction=garden?greenFraction(338,520,45,20,1.10,1.25):undefined;
+    const bellStep=garden?patchChannels(510,559,14,5):undefined;
+    let crownCoverage;
+    if(bell){
+     const [x,y,w,h]=bell;canvas.width=w;canvas.height=h;
+     ctx.drawImage(image,x,y,w,h,0,0,w,h);
+     const rgba=ctx.getImageData(0,0,w,h).data;let gold=0;
+     for(let i=0;i<rgba.length;i+=4){
+      const r=rgba[i],g=rgba[i+1],b=rgba[i+2];
+      if(r>b+18&&g>b+15&&r>g*1.015&&r<g*1.32&&g>85)gold++;
+     }
+     crownCoverage=Number((gold/(w*h)).toFixed(3));
+    }
     const facadeGreenFraction=west?greenFraction(30,380,330,200,1.045,1.19):undefined;
     const gateCrowns=gate?[greenFraction(5,298,108,68,1.045,1.19),greenFraction(297,328,83,51,1.045,1.19)]:undefined;
     if(classroom){
@@ -172,9 +245,15 @@ try{
      const text=range.getBoundingClientRect(),box=select.getBoundingClientRect();
      if(caption.textContent!==select.selectedOptions[0].textContent||text.width===0||text.left<box.left||text.right>box.right||text.top<box.top||text.bottom>box.bottom)throw Error('Destination caption is clipped or out of date');
     }
-    return {roofSpread,shadedPaving,streetAggregate,grassColor,grassDetail,frontagePane,clockContrast,firstGlyphWidth,deskToPaper,gardenTurfFraction,facadeGreenFraction,gateCrowns,midtones:percentile(.5),p05:percentile(.05),p95:percentile(.95),toolbarHeight:toolbar.height,controlsFit:controls.every(Boolean),render:document.querySelector('#render-stats').textContent};
+    return {roofSpread,shadedPaving,streetAggregate,grassColor,grassDetail,frontagePane,clockContrast,firstGlyphWidth,deskToPaper,gardenTurfFraction,crownCoverage,bellStep,facadeGreenFraction,gateCrowns,midtones:percentile(.5),p05:percentile(.05),p95:percentile(.95),toolbarHeight:toolbar.height,controlsFit:controls.every(Boolean),render:document.querySelector('#render-stats').textContent};
    },{data:png.toString('base64'),roof:view==='academic-roofs'&&width===1000,classroom:view==='front-classroom'&&width===390,garden:view==='bell-view'&&width===1000,west:view==='west-academic'&&width===390,gate:view==='gate'&&width===390,street:view==='gate'&&width===1000,tower:view==='near'&&width===1000,walkway:view==='form6-walkway'&&width===390,
-    field:view==='near'?(width===1000?[540,550,100,64]:[127,685,74,54]):null});
+    field:view==='near'?(width===1000?[540,550,100,64]:[127,685,74,54]):null,
+    bell:view==='bell-view'?(width===1000?[429,163,140,74]:[127,239,135,103]):null});
+   if(metrics.crownCoverage!==undefined)assert(metrics.crownCoverage>.13&&metrics.crownCoverage<.40,'Bell crown loops must be visible through open sky below the toolbar');
+   if(metrics.bellStep){
+    const [r,g,b]=metrics.bellStep;
+    assert(g>=105&&g<=165&&r>g&&g>b&&r-b>=16,'Bell step lost its warm weathered stone finish');
+   }
    if(metrics.grassColor){
     const [r,g,b]=metrics.grassColor;
     assert(Math.abs(r-g)<=18&&g-b>=45,'Field turf lost its sunlit olive colour');
@@ -252,6 +331,12 @@ try{
    const stats=document.querySelector('#render-stats').dataset;
    return Number(stats.ticks)>tick&&Number(stats.camera.split(',')[1])<2.5;
   },beforeWalk);
+  // Closing the map via the same Menu control should return keyboard movement
+  // to the scene. The timed sample below then turns or walks without refocusing.
+  await viewer.locator('#tools-toggle').click();
+  await viewer.locator('#map-panel summary').click();
+  await viewer.locator('#tools-toggle').click();
+  await viewer.waitForFunction(()=>document.activeElement?.tagName==='CANVAS'&&!document.querySelector('#tools-panel').matches(':popover-open'));
   const pose=()=>viewer.locator('#render-stats').evaluate(el=>{
    const [x,,z,yaw]=el.dataset.camera.split(',').map(Number);
    return {x,z,yaw,frames:Number(el.dataset.frames)};
@@ -290,6 +375,19 @@ try{
    }else await page.keyboard.up('KeyE');
   }
   if(touch)await checkWalkingRotation(page,viewer);
+  else{
+   await page.keyboard.press('Escape');
+   assert(await viewer.locator('#walk').evaluate(el=>el===document.activeElement&&el.getAttribute('aria-pressed')==='false'));
+   await checkKeyboardTour(page,viewer);
+  }
+  await viewer.selectOption('#destination','bell-view');
+  await viewer.locator('#walk').click();
+  const ring=viewer.getByRole('button',{name:/Ring bell/});
+  await ring.waitFor();
+  assert.equal(await ring.locator('kbd').isVisible(),!touch);
+  if(touch)await ring.tap();else await page.keyboard.press('Enter');
+  await viewer.getByRole('button',{name:/Ringing|Bell swinging/}).waitFor();
+  await checkInteriorReturn(page,viewer,touch);
   assert.deepEqual(errors,[]);await page.close();
  }
  await writeFile(path.join(out,'metrics.json'),JSON.stringify({browser:browser.version(),renderers,results,motion},null,2));

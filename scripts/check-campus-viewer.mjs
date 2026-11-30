@@ -46,6 +46,13 @@ for(const lod of [0,1]){
  assert.equal(leaves.getAttribute('color').count,positions.count);
  leaves.dispose();repeat.dispose();
 }
+const farSource=fs.readFileSync(new URL('../blender/game/vegetation/canopy-far.glb',import.meta.url));
+const farModel=JSON.parse(farSource.subarray(20,20+farSource.readUInt32LE(12)));
+const farIndices=farModel.meshes.flatMap(mesh=>mesh.primitives).reduce((sum,p)=>sum+farModel.accessors[p.indices].count,0);
+const farLeaves=createCanopyLeaves(3);
+assert.equal(farIndices,farLeaves.index.count,'Rebuild the Blender distant crown after changing its generator');
+assert(farIndices/3<=512,'Distant crowns exceeded the playing-field draw budget');
+farLeaves.dispose();
 const matrix=new THREE.Matrix4().toArray();const trees=createVegetation({scene,data:{canopies:[{matrix},{matrix}]},farAsset});for(const lod of [0,1]){
  const source=fs.readFileSync(new URL('../blender/game/vegetation/canopy-'+(lod===0?'near':'medium')+'.glb',import.meta.url));
  const gltf=JSON.parse(source.subarray(20,20+source.readUInt32LE(12))),m=gltf.materials[0],actual=trees.batches[lod][0].material;

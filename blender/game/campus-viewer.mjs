@@ -18,6 +18,7 @@ import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {createCampusNavigation} from './campus-navigation.mjs';
+import {readStudyPose,studyPoseHash} from './campus-study-return.mjs';
 import {installCampusWalk} from './campus-walk.mjs';
 import {installCampusLighting} from './campus-lighting.mjs';
 import {installCampusInteractions} from './campus-interactions.mjs';
@@ -96,7 +97,7 @@ function setDestination(id){
 }
 function startDestinationWalk(d){
  const [x,z]=d.walkTarget??[d.target[0],d.target[2]];
- return walker.start(...d.spawn,x,z);
+ return walker.start(...d.spawn,x,z,d.walkLookHeight);
 }
 function choose(id){if(!coreReady)return;const d=destinations.find(d=>d.id===id)??destinations[0];setDestination(d.id);
  if(walker?.active){if(!startDestinationWalk(d)){notice('This walking start is unavailable. Choose another destination.');return;}}
@@ -105,15 +106,42 @@ function choose(id){if(!coreReady)return;const d=destinations.find(d=>d.id===id)
 }
 select.onchange=()=>{endTour();choose(select.value);};
 $('reset').onclick=()=>{endTour();walker?.stop();choose('wide');toolsPanel.hidePopover();select.focus();};
-$('tour-start').onclick=()=>{walker?.stop();tourIndex=0;advanceTour();};
+$('tour-start').onclick=()=>{
+ walker?.stop();tourIndex=0;advanceTour();
+ $('tour-next').focus({preventScroll:true});
+};
 function advanceTour(){choose(tourStops[tourIndex]);$('tour-start').hidden=true;$('tour-step').hidden=false;$('tour-next').hidden=false;$('tour-end').hidden=false;$('tour-step').textContent=`Stop ${tourIndex+1} of ${tourStops.length}`;$('tour-next').textContent=tourIndex===tourStops.length-1?'Finish tour':'Next stop';}
-$('tour-next').onclick=()=>{if(++tourIndex>=tourStops.length){endTour();return;}advanceTour();};$('tour-end').onclick=endTour;
+function finishTour(){endTour();$('tour-start').focus({preventScroll:true});}
+$('tour-next').onclick=()=>{if(++tourIndex>=tourStops.length){finishTour();return;}advanceTour();};
+$('tour-end').onclick=finishTour;
 const toolsPanel=$('tools-panel');
+const studyLinks=toolsPanel.querySelectorAll('a[data-interior-study]');
+function updateStudyLinks(){
+ if(!coreReady)return;
+ const walking=!!walker?.active;
+ const target=walking?camera.getWorldDirection(new THREE.Vector3()).add(camera.position):controls.target;
+ const hash=studyPoseHash(select.value,walking,camera.position.toArray(),target.toArray());
+ for(const link of studyLinks)link.hash=hash;
+}
+for(const link of studyLinks){
+ listen(link,'focus',updateStudyLinks);
+ listen(link,'contextmenu',updateStudyLinks);
+ listen(link,'auxclick',updateStudyLinks);
+ listen(link,'click',event=>{
+  updateStudyLinks();
+  if(coreReady&&!event.ctrlKey&&!event.metaKey&&!event.shiftKey&&!event.altKey){
+   history.replaceState({...history.state,studyDeparture:link.hash},'');
+   toolsPanel.hidePopover();
+  }
+ });
+}
 listen($('map-panel'),'toggle',()=>{if(coreReady)updateMap();invalidate();});
 listen(toolsPanel,'toggle',event=>{
+ if(event.newState==='open')updateStudyLinks();
  if(event.newState==='closed'){
   $('map-panel').open=false;
   $('settings').open=false;
+  if(walker?.active&&document.activeElement===$('tools-toggle'))renderer.domElement.focus({preventScroll:true});
  }
 });
 listen(window,'keydown',event=>{
@@ -123,7 +151,9 @@ listen(window,'keydown',event=>{
  }
 },{capture:true});
 function walkState(active){updateProjection(active);document.body.classList.toggle('walking',active);walkButton.textContent=active?'Exit walk':'Walk around';walkButton.setAttribute('aria-pressed',String(active));$('walk-help').textContent=active?(coarse.matches||small.matches?'Drag the scene to look':'WASD: move · Q/E: turn · R/F: look · N: notes · Enter: interact · Esc: exit'):(coarse.matches?'Drag to orbit · Pinch to zoom':'WASD to walk · Drag to orbit · Scroll to zoom');if(active&&document.body.classList.contains('outbreak'))$('walk-help').textContent=coarse.matches||small.matches?'Left pad to move · Drag to look':'WASD to move · Drag to look · Shift to run · Esc to leave';
- if(active)endTour();invalidate();}
+ if(active)endTour();
+ else if(document.activeElement===renderer.domElement)walkButton.focus({preventScroll:true});
+ invalidate();}
 function updateMap(){
  if(!walker?.active&&!$('map-panel').open)return;
  const point=walker?.active?camera.position:controls.target;camera.getWorldDirection(direction);
@@ -259,14 +289,23 @@ try{
  const campus=await load('./campus/campus-game.glb',event=>{if(event.total){$('load-progress').value=event.loaded/event.total;status.textContent=`Loading campus architecture · ${Math.round(event.loaded/event.total*100)}%`;}else status.textContent=`Loading campus architecture · ${(event.loaded/1e6).toFixed(1)} MB`;});
  openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);const comprehensive=addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);
  const fallbackLetters=refineEntranceLettering(campus.scene);
- refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
+ refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);const hallFloor=refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
  registerGlazing(campus.scene);
- for(const z of [-92,-80,-68,-56]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(7,8,z);scene.add(light);}
+ // The hall photo shows an even wash from the two long side galleries.
+ for(const z of [-87,-61])for(const x of [1,13]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(x,7,z);scene.add(light);}
  const walkerProxy={get active(){return walker?.active??false;}};
  lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker:walkerProxy,canopyBatches:[]});lighting.setGoldenHour($('light-mode').value==='golden');applyQuality();
  const returning=new URLSearchParams(location.search).get('view');
- const initialDestination=destinations.find(d=>d.id===returning)??destinations[0];
+ const fromHistory=performance.getEntriesByType('navigation')[0]?.type==='back_forward'&&history.state?.studyDeparture;
+ const pose=readStudyPose(location.hash||fromHistory||'');
+ const restoredPlace=destinations.find(d=>d.id===pose?.place);
+ const initialDestination=restoredPlace??destinations.find(d=>d.id===returning)??destinations[0];
  setDestination(initialDestination.id);view(initialDestination);$('location').textContent=initialDestination.name;
+ if(restoredPlace){
+  camera.position.fromArray(pose.eye);controls.target.fromArray(pose.target);controls.update();
+  const {studyDeparture,...rest}=history.state??{};
+  history.replaceState(rest,'',location.pathname+location.search);
+ }
  coreReady=true;select.disabled=false;$('reset').disabled=false;$('tour-start').disabled=false;$('loading').hidden=true;invalidate();
  // Enrich the already usable overview. Failures never tear down core architecture.
  const treesTask=task('Trees',async()=>{const results=await Promise.allSettled([json('./vegetation/placements.json'),load('./vegetation/canopy-far.glb')]);const failure=results.find(r=>r.status==='rejected');if(failure){for(const r of results.slice(1))if(r.status==='fulfilled')disposeObject(r.value.scene);throw failure.reason;}const [data,farAsset]=results.map(r=>r.value);if(disposed){disposeObject(farAsset.scene);return;}vegetation=createVegetation({scene,data,farAsset,exclude:inReplacementArea});lastVegetationPosition.setScalar(Infinity);vegetation.update(camera,quality);lighting.invalidate();});
@@ -326,6 +365,17 @@ try{
   const bytes=new Uint8Array(await response.arrayBuffer());
   if(!disposed)installGalleryLight(campus.scene,bytes);
  });void galleryTask.load();
+ if(hallFloor){
+  const hallReflection=task('Hall floor reflection',async()=>{
+   const texture=await new THREE.TextureLoader().loadAsync('./school/hall-reflection.jpg');
+   if(disposed){texture.dispose();return;}
+   // Reflect the indoor window bays from a baked room probe as the visitor
+   // moves. The floor retains the original base colour and varnish wear map.
+   texture.mapping=THREE.EquirectangularReflectionMapping;texture.colorSpace=THREE.SRGBColorSpace;
+   hallFloor.envMap=texture;hallFloor.envMapIntensity=1.5;hallFloor.roughness=.84;
+   hallFloor.needsUpdate=true;invalidate();
+  });loadOnApproach(hallReflection,p=>p.y<18&&Math.abs(p.x-7)<29&&Math.abs(p.z+74)<33);
+ }
  const nearCourtyards=p=>Math.hypot(p.x,p.y,p.z+62)<165;
  const branchesTask=task('Courtyard trees',async()=>{
   const asset=await load('./academic/courtyard-branches.glb');
@@ -373,7 +423,18 @@ try{
    requestWalk(){
     if(!document.body.matches('.playing,.outbreak')&&!toolsPanel.matches(':popover-open')&&!$('notes-dialog').open)walkButton.click();
    }});
-  walkButton.disabled=false;walkButton.onclick=()=>{if(walker.active){walker.stop();return;}const d=destinations.find(d=>d.id===select.value)??destinations[0];if(camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z))walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);else startDestinationWalk(d);};
+  if(restoredPlace&&pose.walking&&select.value===pose.place&&camera.position.distanceToSquared(new THREE.Vector3(...pose.eye))<.001){
+   const [x,,z]=pose.eye,[tx,ty,tz]=pose.target;
+   if(!walker.start(x,z,tx,tz,ty))view(restoredPlace);
+  }
+  walkButton.disabled=false;walkButton.onclick=()=>{
+   if(walker.active){walker.stop();return;}
+   const d=destinations.find(d=>d.id===select.value)??destinations[0];
+   const framedLandmark=d.walkLookHeight!==undefined&&camera.position.distanceToSquared(new THREE.Vector3(...d.position))<.01;
+   if(!framedLandmark&&camera.position.y<12&&navigation.valid(camera.position.x,camera.position.z)){
+    walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z);
+   }else startDestinationWalk(d);
+  };
   guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,loadModel:load,canvas:renderer.domElement,startWalk:()=>walkButton.click(),invalidate});
   cleanup.push(guestNotes.dispose);
   interactions=installCampusInteractions({scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);

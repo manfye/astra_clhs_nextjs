@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {academicRoofStudies,form6RoofStudy} from '../data/campus-building-studies.mjs';
 import {addAcademicWingRoofs,refineForm6Roof} from '../blender/game/campus-building-roofs.mjs';
-import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from '../blender/game/campus-building-windows.mjs';
+import {form6FrontageBays,addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from '../blender/game/campus-building-windows.mjs';
 import {disposeObject} from '../blender/game/campus-resources.mjs';
 const root=new THREE.Group(),legacyRoofGeometry=new THREE.BoxGeometry(8,1,8),legacyRoofMaterial=new THREE.MeshStandardMaterial({name:'Game / Material_584'});
 const legacyAcademic=new THREE.Mesh(legacyRoofGeometry,legacyRoofMaterial),remoteRoof=new THREE.Mesh(legacyRoofGeometry,legacyRoofMaterial);
@@ -28,6 +28,13 @@ const flatHit=roofRay.intersectObject(flat,true)[0];assert(flatHit&&Math.abs(fla
 const academicWindows=addAcademicWindowDivisions(root);academicWindows.updateMatrixWorld(true);assert(new THREE.Box3().setFromObject(academicWindows).min.y>4.9,'upper window bars preserve ground doors');
 function inside(x,z,points){let result=false;for(let i=0,j=points.length-1;i<points.length;j=i++){const a=points[i],b=points[j];if((a[1]>z)!==(b[1]>z)&&x<(b[0]-a[0])*(z-a[1])/(b[1]-a[1])+a[0])result=!result;}return result;}
 for(const mesh of academicWindows.children)for(let i=0;i<mesh.count;i++){const matrix=new THREE.Matrix4();mesh.getMatrixAt(i,matrix);const p=new THREE.Vector3().setFromMatrixPosition(matrix);assert(academicRoofStudies.every(w=>!inside(p.x,p.z,w.points)),'academic bars stay outside opaque source walls regardless of footprint winding');}
+const frontage=form6FrontageBays();
+assert.equal(frontage.windows.length,10);assert.equal(frontage.doors.length,3);
+for(const [i,door] of frontage.doors.entries()){
+ const center=new THREE.Vector3(door.x,2,door.z);
+ assert(frontage.cuts[i].containsPoint(center),'Door replacement missed its original window bay');
+ assert(frontage.windows.every(w=>Math.hypot(w.x-door.x,w.z-door.z)>2.5),'Sash crosses a door');
+}
 const windows=addForm6WindowDivisions(root),rails=addAcademicGalleryRails(root);windows.updateMatrixWorld(true);rails.updateMatrixWorld(true);
 assert(windows.children.every(m=>m.isInstancedMesh),'window bars remain batched');assert.equal(rails.children.length,2);
 assert(new THREE.Box3().setFromObject(rails).min.y>4.9,'new gallery details stay above ground walking');

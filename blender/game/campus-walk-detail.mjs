@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {form6FrontageBays} from './campus-building-windows.mjs';
 import {bellPassage} from './campus-bell-passage-layout.mjs';
 import {projectSurface} from './campus-scanned-finishes.mjs';
 import {cutMaterialBatches} from './geometry-cutout.mjs';
@@ -50,16 +51,17 @@ function fitGroundFinishes(root,kit){
  for(const retired of [...geometries,...oldMaterials,...textures])retired.dispose();
 }
 
+function kitTemplate(kit,name){return kit.children.find(o=>o.userData.name===name||o.name===name.replaceAll(' ','_'));}
 function instanceKit(group,kit,name,placements){
- const template=kit.children.find(o=>o.userData.name===name||o.name===name.replaceAll(' ','_'));
+ const template=kitTemplate(kit,name);
  if(!template)throw new Error('Missing Blender component '+name);
  const placement=new THREE.Matrix4(),matrix=new THREE.Matrix4();
  template.traverse(part=>{
   if(!part.isMesh)return;
   const batch=new THREE.InstancedMesh(part.geometry,part.material,placements.length);
   batch.name=name+' / '+part.material.name;
-  placements.forEach(({x,z},i)=>{
-   placement.makeTranslation(x,0,z);
+  placements.forEach(({x,z,angle=0},i)=>{
+   placement.makeRotationY(angle).setPosition(x,0,z);
    batch.setMatrixAt(i,matrix.multiplyMatrices(placement,part.matrixWorld));
   });
   batch.castShadow=batch.receiveShadow=true;batch.computeBoundingSphere();group.add(batch);
@@ -103,6 +105,21 @@ export function installWalkDetail(root,kit,obstacles){
  const boards=rooms.filter(x=>x+1.65<bellPassage.minX||x-1.65>bellPassage.maxX).map(x=>({x,z:-92.88}));
  const group=new THREE.Group();group.name='Photo study / front classroom furnishings';
  kit.updateWorldMatrix(true,true);
+ if(kitTemplate(kit,'Huai Ze Hall rear gallery')){
+  const opening=new THREE.Box3(new THREE.Vector3(-2.12,5.54,-95.18),new THREE.Vector3(16.12,6.90,-94.65));
+  cutMaterialBatches(root,new Set(['Game / Hall / warm white painted plaster','Game / Hall / actual transparent window glass']),[opening]);
+  const oldMotto=new THREE.Box3(new THREE.Vector3(5.70,4.97,-94.84),new THREE.Vector3(8.30,5.43,-94.80));
+  cutMaterialBatches(root,new Set(['Game / Dark metal.002']),[oldMotto]);
+  instanceKit(root,kit,'Huai Ze Hall rear gallery',[{x:7,z:-94.82}]);
+ }
+ if(kitTemplate(kit,'Form 6 corridor sash')){
+  const {windows,doors,cuts}=form6FrontageBays();
+  instanceKit(root,kit,'Form 6 corridor sash',windows);
+  if(kitTemplate(kit,'Form 6 corridor door')){
+   cutMaterialBatches(root,new Set(['Game / Material_582','Game / Material_583']),cuts);
+   instanceKit(root,kit,'Form 6 corridor door',doors);
+  }
+ }
  // Keep neighbouring rooms together. A single wing-wide bounding sphere submitted every
  // chair even when the camera could see only the furniture directly in front of it.
  const bays=Map.groupBy(stations,station=>Math.floor(station.x/12));

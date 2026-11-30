@@ -13,7 +13,7 @@ export function installCampusWalk({camera,canvas,orbit,navigation,requestWalk,on
  const resetJoystick=()=>{analog.x=analog.y=0;joystickPointer=null;base.style.left='50%';base.style.top='50%';knob.style.transform='translate(-50%,-50%)';};
  const clear=()=>{keys.clear();lookPointer=null;resetJoystick();};
  const stop=()=>{if(!active)return;active=false;settling=false;clear();zone.classList.remove('active');orbit.enabled=true;camera.getWorldDirection(forward);orbit.target.copy(camera.position).addScaledVector(forward,12);orbit.update();onState(false);invalidate();};
- const start=(x=7,z=-119,targetX=7,targetZ=-100)=>{if(!navigation.valid(x,z))return false;clear();active=true;settling=false;orbit.enabled=false;camera.position.set(x,navigation.floorAt(x,z)+1.68,z);camera.rotation.reorder('YXZ');camera.lookAt(targetX,camera.position.y,targetZ);zone.classList.add('active');canvas.focus({preventScroll:true});onState(true);invalidate();return true;};
+ const start=(x=7,z=-119,targetX=7,targetZ=-100,lookHeight)=>{if(!navigation.valid(x,z))return false;clear();active=true;settling=false;orbit.enabled=false;camera.position.set(x,navigation.floorAt(x,z)+1.68,z);camera.rotation.reorder('YXZ');camera.lookAt(targetX,lookHeight??camera.position.y,targetZ);zone.classList.add('active');canvas.focus({preventScroll:true});onState(true);invalidate();return true;};
  function keydown(event){
   if(event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
   if(!active){

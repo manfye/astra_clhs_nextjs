@@ -21,7 +21,7 @@ export const destinations = [
  {id:'east-academic',landscapeFov:64,portraitFov:79,name:'East academic courtyard · study',position:[39,3,-61],target:[62,6.1,-48],spawn:[39,-65.6]},
  {id:'academic-roofs',portraitFov:100,name:'Academic roofs & courtyards · study',position:[110,60,-120],target:[5,10,-58],spawn:[39,-65.6]},
  {id:'bell-passage',name:'Passage to bell courtyard',position:[-13.55,2.18,-107],target:[-13.55,2.18,-89],spawn:[-13.55,-104.6]},
- {id:'bell-view',name:'Bell courtyard',position:[-30,6,-90],target:[-30,5.5,-70],spawn:[-30,-77]},
+ {id:'bell-view',name:'Bell courtyard',portraitFov:64,position:[-46,2.05,-78],target:[-30,6.1,-70],spawn:[-37.4,-73.8],walkLookHeight:5.6},
  {id:'amphitheatre-view',name:'Amphitheatre · historical study',position:[40,3.5,-73],target:[40,1,-59],spawn:[40,-73]},
  {id:'form6-walkway',name:'Form 6 covered walkway · study',position:[walkwayStart.x,2.1,walkwayStart.z],target:[walkwayLook.x,2.05,walkwayLook.z],spawn:[walkwayStart.x,walkwayStart.z]},
  {id:'comprehensive-facade',name:'Comprehensive building · façade',position:[-10,28,110],target:[0,10,2],spawn:[heritageStart.x,heritageStart.z]},

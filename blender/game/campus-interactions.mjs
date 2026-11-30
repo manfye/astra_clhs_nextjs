@@ -21,10 +21,14 @@ export function installCampusInteractions({scene,campus,camera,walker,manifest,s
  mirror.position.fromArray(groups['Dewan foyer mirror'].position);mirror.rotation.y=Math.PI;mirror.camera.layers.enable(1);mirror.visible=false;scene.add(mirror);
  const reflectionBudget=createReflectionBudget();let reflectionRenders=0;const reflect=mirror.onBeforeRender;
  mirror.onBeforeRender=function(renderer,scene,camera){if(reflectionBudget.shouldRender(performance.now(),camera.matrixWorld.elements)){reflect.call(this,renderer,scene,camera);reflectionRenders++;}};
- const button=document.createElement('button');button.className='campus-interact';button.hidden=true;button.textContent='Enter · Ring bell';document.body.append(button);
+ const button=document.createElement('button');button.className='campus-interact';button.hidden=true;
+ button.setAttribute('aria-keyshortcuts','Enter');
+ const action=document.createElement('span'),keyHint=document.createElement('kbd');
+ action.textContent='Ring bell';keyHint.textContent='Enter';keyHint.setAttribute('aria-hidden','true');
+ button.append(action,keyHint);document.body.append(button);
  const caption=document.createElement('p');caption.className='mirror-memory';caption.setAttribute('aria-live','polite');caption.hidden=true;
  let delay=0;for(const char of '当年的你，现在还好吗？'){const span=document.createElement('span');span.textContent=char;span.style.transitionDelay=`${delay}ms`;caption.append(span);delay+=char==='，'?480:190;}document.body.append(caption);
- const bell=bellInteraction(bellPivot,message=>{button.textContent=message||'Enter · Ring bell';});
+ const bell=bellInteraction(bellPivot,message=>{action.textContent=message||'Ring bell';keyHint.hidden=Boolean(message);});
  const dwell=new MirrorDwell(),forward=new THREE.Vector3(),toMirror=new THREE.Vector3();let near=false,shown=false,bellRemaining=0,mirrorActive=false;
  const ring=()=>{if(near){bell.ring();bellRemaining=6;invalidate();}};button.addEventListener('click',ring);
  function key(e){if(e.target?.tagName==='CANVAS'&&e.code==='Enter'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&near){e.preventDefault();ring();}}

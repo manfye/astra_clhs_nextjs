@@ -5,7 +5,7 @@ import {campusLightPreset} from './campus-light-presets.mjs';
 import {createCampusSurfaceMap,addCampusSurfaceDetail} from './campus-surface-detail.mjs';
 /** Rendering-only refinements; source geometry, UVs and collision remain intact. */
 export function refineCampusMaterials(root){
- const seen=new Set();let surfaceMap;
+ const seen=new Set();let surfaceMap,hallFloor;
  const detail=(m,kind)=>{if(m.userData.campusSurfaceDetail)return;surfaceMap??=createCampusSurfaceMap();addCampusSurfaceDetail(m,surfaceMap,kind);};
  root.traverse(o=>{if(!o.isMesh)return;for(const m of Array.isArray(o.material)?o.material:[o.material]){
   if(m.name==='Game / Landscape / mixed tropical turf'){o.userData.noCastShadow=true;o.receiveShadow=true;}
@@ -19,10 +19,13 @@ export function refineCampusMaterials(root){
    for(const texture of [m.map,m.normalMap])if(texture){texture.anisotropy=8;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.needsUpdate=true;}
   }
   if(m.name.includes('court paint')){m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-2;}
-  if(m.name.includes('polished green sports floor')){m.roughness=.72;m.metalness=0;m.envMapIntensity=.18;/* Remove the exaggerated highlight modulation, retain authored floor colour. */m.roughnessMap=null;m.normalScale?.setScalar(.22);}
+  if(m.name==='Game / Hall / polished green sports floor'){
+   hallFloor=m;m.roughness=1;m.metalness=0;m.envMapIntensity=.08;m.normalScale?.setScalar(.22);
+  }
   if(/plaster|masonry|concrete/i.test(m.name)){m.roughness=Math.max(m.roughness??0,.82);m.envMapIntensity=.2;if(/plaster|masonry/i.test(m.name))detail(m,'plaster');}
   if(/fired clay/i.test(m.name)){m.roughness=.9;m.envMapIntensity=.18;}
  }});
+ return hallFloor;
 }
 export function addCampusAtmosphere(scene){
  const sky=new Sky();sky.name='Campus / hazy outdoor sky';sky.scale.setScalar(10000);sky.frustumCulled=false;sky.userData.noCastShadow=true;

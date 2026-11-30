@@ -24,10 +24,10 @@
     },
     {
       "source": "school/walk-detail.glb",
-      "source_sha256": "59e68a60eceab6beffb1ba872ba2942a2b03a13166ae6d2462fc0c10ef1fe4ee",
-      "optimized_sha256": "cd4c8b8e0bcc55b8529e9ec6bc3854938c1b04aed40222cc25699e21d01e4b8e",
-      "original_bytes": 3214536,
-      "optimized_bytes": 2283696,
+      "source_sha256": "09d8145b19207cbf4adc1b04b3f3001129e5834e0593b0d3121f7909eca923a6",
+      "optimized_sha256": "083b715eb7c01864a0355df7d48a58e71c3188d8eacdc2b50b6a4dcf423f3de4",
+      "original_bytes": 3234476,
+      "optimized_bytes": 2303636,
       "converted_images": 4,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
@@ -64,10 +64,10 @@
     },
     {
       "source": "school/planting.glb",
-      "source_sha256": "0f2312172a9dfaed36b2613006e4fc78ce87547dca81dff8b65df3d54d031783",
-      "optimized_sha256": "0f2312172a9dfaed36b2613006e4fc78ce87547dca81dff8b65df3d54d031783",
-      "original_bytes": 3957660,
-      "optimized_bytes": 3957660,
+      "source_sha256": "7f06ce0fc3fdc12e80ebc5877142da10129e03546ef798658999e494734232b5",
+      "optimized_sha256": "7f06ce0fc3fdc12e80ebc5877142da10129e03546ef798658999e494734232b5",
+      "original_bytes": 4235492,
+      "optimized_bytes": 4235492,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
@@ -124,10 +124,10 @@
     },
     {
       "source": "academic/courtyard-branches.glb",
-      "source_sha256": "7a21b3ad0fe878a451f5c41872eb7fa100a0ad4fd0c84061b07a8cdc1fc14f9e",
-      "optimized_sha256": "92b3d82013d583de56b540972dd7efaa61890a0b861d6bec7794303e724a4398",
-      "original_bytes": 1371192,
-      "optimized_bytes": 1275872,
+      "source_sha256": "e0a987dbd00625f544186eadab6ace6c70cb1ea0a5931abe2df66a29d72facb5",
+      "optimized_sha256": "edfec6b8557382bf7120dfdd7fe29d1f780bdb06d7c4ede3e92475626fae2075",
+      "original_bytes": 2355724,
+      "optimized_bytes": 2260404,
       "converted_images": 1,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
@@ -214,10 +214,10 @@
     },
     {
       "source": "vegetation/canopy-far.glb",
-      "source_sha256": "b0f3bd1631a7b0e8b2df27e32248250a9c96a415fda64b21c79110a1b27a2b0d",
-      "optimized_sha256": "89a42ec05e219b665617e7c7d9673890bfe7d32a947aeac26e104970696db144",
-      "original_bytes": 109048,
-      "optimized_bytes": 85920,
+      "source_sha256": "5d86a77d99306730851226d8b68fadc9e0917668f2eb4f91bc118a4d67b07e19",
+      "optimized_sha256": "9a2edec622877fddb4f49784c9bc6d635b22fb5c2cb521693593fccec4f2d692",
+      "original_bytes": 107572,
+      "optimized_bytes": 84440,
       "converted_images": 1,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

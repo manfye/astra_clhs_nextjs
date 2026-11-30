@@ -1,3 +1,5 @@
+import {setStudyReturnLink} from './campus-study-return.mjs';
+setStudyReturnLink(document.querySelector('a[href="./index.html"]'));
 import {installGymMirror} from './gym-study-mirror.mjs';
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';

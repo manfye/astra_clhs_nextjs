@@ -71,6 +71,25 @@ try{
    await page.keyboard.press('n');assert.equal(await view.locator('#note-text').inputValue(),'n');
    await view.getByLabel('Leave a memory here').fill('Meeting the class beside the bell.');
    await view.getByLabel('Batch year').fill('2012');
+   await page.keyboard.press('Escape');
+   await page.keyboard.press('n');
+   assert.equal(await view.locator('#note-text').inputValue(),'Meeting the class beside the bell.');
+   assert.equal(await view.getByLabel('Batch year').inputValue(),'2012');
+   // The server stores the note, but the browser loses its success response.
+   await view.evaluate(()=>{
+    const send=window.fetch;
+    window.fetch=async function(input,init){
+     const response=await send.call(this,input,init);
+     if(input==='/api/campus-notes'&&init?.method==='POST'&&response.status===201){
+      window.fetch=send;
+      throw new TypeError('Connection lost after saving.');
+     }
+     return response;
+    };
+   });
+   await view.locator('#note-submit').click();
+   await view.getByText(/Your draft is still here/).waitFor();
+   await page.keyboard.press('Escape');await page.keyboard.press('n');
    await view.locator('#note-submit').click();
    await view.getByText('Pinned here for other visitors.').waitFor();
    assert.equal(notes().length,1);
@@ -93,6 +112,8 @@ try{
   }
   else{
    const row=view.locator('#note-list li').filter({hasText:'Meeting the class beside the bell.'});
+   await view.locator('#note-text').fill('Back at the bell.');
+   await view.getByLabel(/^From/).fill('Lin');
    await row.getByRole('button',{name:'Show spot'}).click();
    await view.locator('#map-panel[open] #map-note-caption:visible').waitFor();
    assert.match(await view.locator('#map-note-caption').textContent(),/right here/i);
@@ -117,6 +138,14 @@ try{
    const pose=(await view.locator('#render-stats').getAttribute('data-camera')).split(',').map(Number);
    assert.equal(metres,Math.round(Math.hypot(note.x-pose[0],note.z-pose[2])),'distance follows the walking position');
    await page.keyboard.press('Escape');
+   await view.locator('#tools-toggle').tap();await view.locator('#notes-open').tap();
+   assert.equal(await view.locator('#note-text').inputValue(),'','The field must have its own draft');
+   await view.locator('#notes-close').tap();
+   await view.selectOption('#destination','bell-view');
+   await view.locator('#tools-toggle').tap();await view.locator('#notes-open').tap();
+   assert.equal(await view.locator('#note-text').inputValue(),'Back at the bell.');
+   assert.equal(await view.getByLabel(/^From/).inputValue(),'Lin');
+   await view.locator('#notes-close').tap();
   }
   assert(!await view.locator('#notes-dialog').isVisible());
   assert(await view.locator('body.walking').count());

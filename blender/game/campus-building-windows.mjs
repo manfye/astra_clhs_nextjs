@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import {cutMaterialBatches} from './geometry-cutout.mjs';
+import {form6Walkway,walkwayPoint} from '../../data/form6-walkway-study.mjs';
 import {form6RoofStudy,academicRoofStudies} from '../../data/campus-building-studies.mjs';
 
 /** Upper-floor divisions on existing generic glazing; ground rooms/doors stay intact. */
@@ -24,6 +25,30 @@ export function addAcademicWindowDivisions(root){
   const mesh=new THREE.InstancedMesh(new THREE.BoxGeometry(...size),material,matrices.length);matrices.forEach((m,i)=>mesh.setMatrixAt(i,m));mesh.name=name;mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();mesh.castShadow=mesh.receiveShadow=true;group.add(mesh);
  }
  root.add(group);return group;
+}
+
+// Match the original window row and project the three existing door stations
+// onto the enclosing mapped wall. The rooms behind it remain a closed study.
+export function form6FrontageBays(){
+ const [a,b]=[form6RoofStudy.points.at(-1),form6RoofStudy.points[0]];
+ const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz),count=Math.floor(length/3);
+ const angle=-Math.atan2(dz,dx),windows=[],doors=[],cuts=[];
+ for(let bay=1;bay<count;bay++){
+  const x=a[0]+dx*bay/count,z=a[1]+dz*bay/count,station=form6DoorStation(x,z);
+  if(station===undefined){windows.push({x,z,angle});continue;}
+  const original=walkwayPoint(6.15,station);
+  const along=((original.x-a[0])*dx+(original.z-a[1])*dz)/(length*length);
+  doors.push({x:a[0]+dx*along,z:a[1]+dz*along,angle});
+  // The source pane and frame are isolated boxes, including their back faces.
+  const halfX=(Math.abs(dx)*.90+Math.abs(dz)*.16)/length;
+  const halfZ=(Math.abs(dz)*.90+Math.abs(dx)*.16)/length;
+  cuts.push(new THREE.Box3(new THREE.Vector3(x-halfX,1.13,z-halfZ),new THREE.Vector3(x+halfX,2.87,z+halfZ)));
+ }
+ return {windows,doors,cuts};
+}
+function form6DoorStation(x,z){
+ const localZ=(x-form6Walkway.x)*Math.sin(form6Walkway.angle)+(z-form6Walkway.z)*Math.cos(form6Walkway.angle);
+ return [-15,-3,9].find(door=>Math.abs(localZ-door)<1.1);
 }
 
 /** Finer historical Form 6 grid fitted to existing modeled windows; no new rooms. */
@@ -52,8 +77,7 @@ export function addForm6WindowDivisions(root){
   }
   for(let floor=0;floor<2;floor++)for(let bay=1;bay<bays;bay++){
    const t=bay/bays,wallX=ax+dx*t,wallZ=az+dz*t;
-   const localZ=(wallX+51.9)*Math.sin(Math.atan2(16.12,43.12))+(wallZ-79.8)*Math.cos(Math.atan2(16.12,43.12));
-   if(edge===7&&floor===0&&[-15,-3,9].some(door=>Math.abs(localZ-door)<1.1))continue;
+   if(edge===7&&floor===0&&form6DoorStation(wallX,wallZ)!==undefined)continue;
    const x=wallX+nx*.15,z=wallZ+nz*.15,y=2+floor*3.8;
    for(const offset of [-.4,.4])box('Form 6 / intermediate vertical divisions',[.025,1.58,.035],[x+ux*offset,y,z+uz*offset],angle);
    for(const offset of [-.4,.4])box('Form 6 / horizontal divisions',[width,.025,.035],[x,y+offset,z],angle);

@@ -1,5 +1,6 @@
 """Build a classroom furniture kit and metric ground finishes for the school."""
 import math
+import sys
 import tempfile
 from pathlib import Path
 
@@ -40,21 +41,21 @@ station = group('Classroom desk and chair')
 board = group('Classroom board fittings')
 
 
-def bevel(obj, radius):
+def bevel(obj, radius, segments=3):
     mod = obj.modifiers.new('Soft manufactured edge', 'BEVEL')
-    mod.width, mod.segments = radius, 3
+    mod.width, mod.segments = radius, segments
     bpy.ops.object.modifier_apply(modifier=mod.name)
     normal = obj.modifiers.new('Face weighted normals', 'WEIGHTED_NORMAL')
     bpy.ops.object.modifier_apply(modifier=normal.name)
 
 
-def box(parent, mat, pos, size, radius):
+def box(parent, mat, pos, size, radius, segments=3):
     bpy.ops.mesh.primitive_cube_add(size=1, location=pos)
     obj = bpy.context.object
     obj.parent = parent
     obj.dimensions = size
     bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
-    bevel(obj, radius)
+    bevel(obj, radius, segments)
     obj.data.materials.append(mat)
     return obj
 
@@ -165,7 +166,55 @@ for text, x, z in [('A', .53, 2.21), ('B', .14, 2.21), ('C', .10, 2.55),
                    ('D', -.06, 2.21), ('E', -.56, 2.21), ('F', -.54, 2.63)]:
     caption(text, x, z, .039)
 
-for kit in (station, board, lesson):
+# One fitted ground-floor window for the covered Form 6 frontage. Local X
+# follows the mapped wall, +Y faces the path and Z is the existing sill height.
+sash = group('Form 6 corridor sash')
+powder = material('Form 6 / weathered aluminium', (.235, .263, .247), .49, .38)
+glazing = material('Form 6 / sheltered window glass', (.074, .156, .153), .22, .24)
+sill = material('Form 6 / cast window sill', (.42, .415, .379), .86)
+seal = material('Form 6 / sash gasket', (.043, .055, .051), .83)
+# The black rebate is visible between the glass and the narrow metal channel.
+box(sash, seal, (0, .088, 2), (1.725, .104, 1.67), .006, segments=1)
+for x in [-.849, .849]:
+    box(sash, powder, (x, .093, 2), (.041, .143, 1.68), .004, segments=1)
+for z in [1.179, 2.821]:
+    box(sash, powder, (0, .093, z), (1.73, .143, .038), .004, segments=1)
+for x in [-.411, 0, .411]:
+    box(sash, powder, (x, .153, 2), (.026 if x else .049, .027, 1.61), .003, segments=1)
+for z in [1.598, 2, 2.402]:
+    box(sash, powder, (0, .153, z), (1.666, .027, .024 if z != 2 else .040), .003, segments=1)
+# Small changes in pane slope break up the reflection of the tropical sky.
+# The coated panes remain opaque in the study's closed ground-floor shell.
+for col in range(4):
+    for row in range(4):
+        bpy.ops.mesh.primitive_plane_add(size=1, location=((col-1.5)*.412, .146, 2+(row-1.5)*.403))
+        pane = bpy.context.object
+        pane.parent = sash
+        pane.scale = (.391, .38, 1)
+        pane.rotation_euler.x = math.radians(-90 + .65*math.sin(col*1.85+row*2.3))
+        pane.data.materials.append(glazing)
+# Slope the sill outwards to a rounded drip edge.
+ledge = box(sash, sill, (0, .112, 1.137), (1.83, .224, .054), .008, segments=1)
+ledge.rotation_euler.x = math.radians(-4)
+
+# Three existing model door stations lie behind the mapped frontage. Fit the
+# shut leaves to that frontage, using the pale blue paint in the 2006 photo.
+door = group('Form 6 corridor door')
+enamel = material('Form 6 / faded blue enamel', (.245, .442, .457), .59)
+case = material('Form 6 / painted door casing', (.282, .389, .380), .64)
+box(door, seal, (0, .029, 1.585), (1.22, .062, 2.27), .004, segments=1)
+for sign in [-1, 1]:
+    box(door, enamel, (sign*.284, .074, 1.583), (.56, .029, 2.205), .005, segments=1)
+    box(door, case, (sign*.598, .065, 1.59), (.056, .11, 2.29), .004, segments=1)
+box(door, case, (0, .065, 2.723), (1.25, .11, .057), .005, segments=1)
+box(door, nickel, (-.083, .102, 1.49), (.035, .016, .125), .004, segments=1)
+tube(door, nickel, (-.083, .11, 1.51), (-.083, .145, 1.51), .012)
+tube(door, nickel, (-.083, .145, 1.51), (-.17, .145, 1.51), .012)
+
+sys.path.insert(0, str(Path(__file__).parent))
+from hall_gallery import model_gallery
+gallery = model_gallery(group, material, box)
+for kit in (station, board, lesson, sash, door, gallery):
     by_mat = {}
     for child in list(kit.children):
         by_mat.setdefault(child.data.materials[0], []).append(child)
@@ -270,7 +319,7 @@ with tempfile.TemporaryDirectory() as tmp:
     clumps = noise(70) - .5
     blades = rng.random((n, n)) - .5
     blades = (blades + np.roll(blades, (1, 1), axis=(0, 1))) / 2
-    shade = 1 + .47*clumps + .44*(noise(155)-.5) + .46*blades
+    shade = 1 + .30*clumps + .30*(noise(155)-.5) + .34*blades
     green = np.array([.415, .466, .181])
     straw = np.array([.585, .498, .192])
     grass_color = (green + (straw-green)*dry[:,:,None]) * shade[:,:,None]

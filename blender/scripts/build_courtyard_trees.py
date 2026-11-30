@@ -72,7 +72,8 @@ for start in range(0,len(placements),5):
     if courtyard==whole_site:continue
     if whole_site and bounds['minX']<x<bounds['maxX'] and bounds['minZ']<-north<bounds['maxZ']:continue
     if whole_site:
-        key=(math.floor(x/55),math.floor(north/55))
+        # Keep field and parking rows independently cullable at pedestrian eye level.
+        key=(math.floor(x/24),math.floor(north/24))
         vertices,faces,shades,surface_uv,centers=cells.setdefault(key,([],[],[],[],[]))
         centers.extend([round(x,3),round(-north,3)])
     if courtyard:garden_floor.append((x,north,start))
@@ -162,6 +163,12 @@ if garden_floor:
     sys.path.insert(0,str(Path(__file__).parent))
     from courtyard_litter import model_leaf_litter
     model_leaf_litter(garden_floor)
+    from bell_garden_hedges import model_bell_hedges
+    from amphitheatre_hedge import model_amphitheatre_hedge
+    hedges, floor, court, planters = json.loads(subprocess.check_output(['node', '--input-type=module', '-e',
+        "import {bellHedges,bellGarden,amphitheatre,amphitheatrePlanters} from './data/courtyard-studies.mjs'; console.log(JSON.stringify([bellHedges,bellGarden.soilFloor,amphitheatre,amphitheatrePlanters]))"], cwd=ROOT))
+    model_bell_hedges(hedges, floor)
+    model_amphitheatre_hedge(court, planters)
 
 bpy.ops.export_scene.gltf(filepath=str(OUT),export_format='GLB',export_animations=False,
                           export_extras=True,export_texcoords=True,export_vertex_color='ACTIVE',

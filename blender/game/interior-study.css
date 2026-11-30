@@ -1,0 +1,32 @@
+:root{color-scheme:light;font:15px/1.45 system-ui,sans-serif;color:#233b30;background:#dce1d9}
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;overflow:hidden}
+main{position:absolute;inset:0}
+canvas{display:block;touch-action:none}
+header{position:absolute;z-index:1;top:18px;left:18px;width:min(350px,calc(100% - 36px));max-height:calc(100dvh - 36px);overflow:auto;overscroll-behavior:contain;padding:8px 16px 13px;background:#fbfaf1f5;border:1px solid #bcc5b7;border-radius:6px;box-shadow:0 2px 10px #24352814}
+header>a{display:inline-flex;align-items:center;min-height:44px;color:#304e3f;text-decoration-thickness:1px;text-underline-offset:3px}
+h1{margin:1px 0 4px;font:600 1.4rem/1.16 Georgia,serif}
+p{margin:0 0 9px}
+header>p,small{color:#495b4e}
+.study-actions{position:relative;border-top:1px solid #d4d9ca;padding-top:5px}
+summary{display:list-item;width:fit-content;max-width:calc(100% - 98px);min-height:44px;padding:11px 0;cursor:pointer}
+button{position:absolute;top:5px;right:0;min-height:44px;padding:4px 12px;font:inherit;color:#233b30;background:#eef1e7;border:1px solid #c5cebd;border-radius:4px;cursor:pointer}
+small{display:block;font-size:.88rem}
+details p{margin:3px 0 0}
+details a{display:inline-flex;align-items:center;min-height:44px;color:#315b48}
+:where(a,summary,button):focus-visible{outline:3px solid #916b28;outline-offset:1px}
+canvas:focus-visible{outline:3px solid #315b48;outline-offset:-3px}
+
+@media(max-width:640px) and (orientation:portrait){
+ body{display:grid;grid-template-rows:minmax(0,1fr) auto}
+ main{position:relative;grid-row:1}
+ header{position:relative;inset:auto;grid-row:2;width:100%;max-height:44dvh;padding:2px max(14px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));border-radius:0;border-width:1px 0 0}
+}
+
+@media(orientation:landscape) and (max-height:520px) and (max-width:1024px){
+ body{display:grid;grid-template-columns:clamp(192px,35vw,262px) minmax(0,1fr)}
+ header{position:relative;inset:auto;width:auto;height:100%;max-height:100%;padding:4px 12px max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border-radius:0;border-width:0 1px 0 0}
+ main{position:relative;min-width:0}
+ summary{max-width:100%}
+ button{position:static;margin-top:2px}
+}

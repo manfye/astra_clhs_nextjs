@@ -100,7 +100,8 @@ export function addCourtyardStudies(root){
    s.set(.065+(k%3)*.012,.008,.032);q.setFromEuler(new THREE.Euler((k%5)*.19,a,(k%3-.8)*.3));tips.setMatrixAt(leafIndex,matrix.compose(p,q,s));tips.setColorAt(leafIndex,new THREE.Color().setHSL(.22+(k%5)*.012,.3,.48+(k%4)*.045));
   }index++;
  }
- for(const batch of [stems,tips]){batch.castShadow=true;batch.receiveShadow=true;batch.computeBoundingSphere();group.add(batch);}
+ const shrubs=new THREE.Group();shrubs.name='Bell garden / fallback shrubs';group.add(shrubs);
+ for(const batch of [stems,tips]){batch.castShadow=true;batch.receiveShadow=true;batch.computeBoundingSphere();shrubs.add(batch);}
  stems.name='Bell garden / exposed hedge stems';tips.name='Bell garden / sparse clipped hedge';
  disc.userData.finish='Amphitheatre clay';earth.userData.finish='Bell soil';
  path.userData.finish=crossing.userData.finish='Bell path';
@@ -134,14 +135,26 @@ export function installCourtFinishes(courtyard,library){
 
 
 export function installCourtyardBranches(root,asset){
- let bounds;
- asset.traverse(mesh=>{if(mesh.userData.bounds)bounds=mesh.userData.bounds;});
+ let bounds,clippedHedge;const hedgeParts=new Set();
+ asset.traverse(mesh=>{
+  if(mesh.userData.bounds)bounds=mesh.userData.bounds;
+  if(mesh.isMesh&&mesh.userData.amphitheatreHedge)clippedHedge=mesh;
+  if(mesh.isMesh&&mesh.userData.bellHedge)hedgeParts.add(mesh.material.name);
+ });
  if(!Array.isArray(bounds)||bounds.length!==8||!bounds.every(Number.isFinite)){
   disposeObject(asset);throw new Error('Missing courtyard tree bounds');
  }
  const cuts=[0,4].map(i=>new THREE.Box3(
   new THREE.Vector3(bounds[i],-.1,bounds[i+2]),new THREE.Vector3(bounds[i+1],9,bounds[i+3])));
  cutMaterialBatches(root,new Set(['Game / Material_466']),cuts);
+ if(clippedHedge){
+  const oldHedge=root.getObjectByName('Amphitheatre / clipped planter hedge');
+  if(oldHedge){oldHedge.removeFromParent();disposeObject(oldHedge);}
+ }
+ if(hedgeParts.has('Bell hedge / folded leaves')&&hedgeParts.has('Bell hedge / branching stems')){
+  const shrubs=root.getObjectByName('Bell garden / fallback shrubs');
+  if(shrubs){shrubs.removeFromParent();disposeObject(shrubs);}
+ }
  asset.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=!mesh.userData.gardenFloor;mesh.receiveShadow=true;}});
  root.add(asset);
 }
