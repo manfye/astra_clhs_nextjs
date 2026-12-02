@@ -33,7 +33,20 @@ key('keydown','KeyR');walker.update(.05);key('keyup','KeyR');assert(camera.rotat
 const before=camera.position.clone();key('keydown','KeyW');walker.update(.05);assert(camera.position.distanceTo(before)>.1,'focused canvas moves');
 canvas.dispatchEvent(new Event('blur'));const released=camera.position.clone();walker.update(.05);assert(camera.position.distanceTo(released)<.001,'blur clears held movement');assert(!walker.moving,'blur releases frame demand');
 document.activeElement={tagName:'SELECT'};const ignored=key('keydown','KeyW');walker.update(.05);assert(!ignored.defaultPrevented);assert(camera.position.distanceTo(released)<.001,'form focus does not move visitor');
-assert(!walker.start(10000,10000,0,0),'invalid teleport rejected');key('keydown','Escape');assert(!walker.active);walker.dispose();
+assert(!walker.start(10000,10000,0,0),'invalid teleport rejected');key('keydown','Escape');assert(!walker.active);
+// Walking forward along the visible opening meets its collision inset at the jamb.
+function walkPast(x,z,targetX,targetZ){
+ assert(walker.start(x,z,targetX,targetZ));
+ key('keydown','KeyW');
+ for(let i=0;i<105;i++)walker.update(.05);
+ key('keyup','KeyW');
+ return camera.position.z;
+}
+assert(walkPast(-14.06,-103.2,-14.06,-89)>-91.5,'walk through the field-side opening near its jamb');
+assert(walkPast(-13.05,-94.5,-12.99,-93.5)>-91.5,'walk past the opposite jamb with a slightly angled heading');
+assert(walkPast(-14.06,-91.7,-14.06,-106)<-103,'walk back from the courtyard near the jamb');
+assert(walkPast(-14.4,-103.2,-14.4,-89)<-102.3,'the masonry beside the visible opening still blocks walking');
+walker.dispose();
 // Trees retain spatial culling; idle updates must not upload instance buffers.
 const scene=new THREE.Scene(),farAsset={scene:new THREE.Group()};farAsset.scene.add(new THREE.Mesh(new THREE.BoxGeometry(),new THREE.MeshStandardMaterial()));
 for(const lod of [0,1]){

@@ -3,6 +3,30 @@ import {addHighClouds} from './campus-landscape.mjs';
 import {Sky} from 'three/addons/objects/Sky.js';
 import {campusLightPreset} from './campus-light-presets.mjs';
 import {createCampusSurfaceMap,addCampusSurfaceDetail} from './campus-surface-detail.mjs';
+/** Use tinted panes in the viewer without Three.js's extra scene-wide refraction pass. */
+export function useTintedGlazing(root,{seeThrough=false}={}){
+ const restore=[];
+ root.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
+   if(!material.transmission)continue;
+   const {transmission,transparent,opacity}=material;
+   const frontage=material.name==='Game / Exterior / subtle green clear glass';
+   const color=frontage?material.color.clone():null;
+   material.transmission=0;
+   if(frontage)material.color.setRGB(.215,.37,.25);
+   if(seeThrough){material.transparent=true;material.opacity=opacity*(1-transmission);}
+   material.needsUpdate=true;
+   restore.push(()=>{
+    Object.assign(material,{transmission,transparent,opacity});
+    if(color)material.color.copy(color);
+    material.needsUpdate=true;
+   });
+  }
+ });
+ return ()=>{for(const callback of restore)callback();};
+}
+
 /** Rendering-only refinements; source geometry, UVs and collision remain intact. */
 export function refineCampusMaterials(root){
  const seen=new Set();let surfaceMap,hallFloor;

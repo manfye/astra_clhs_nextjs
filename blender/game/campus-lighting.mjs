@@ -26,9 +26,12 @@ export function installCampusLighting({scene,camera,renderer,sun,fill,controls,w
  for(const list of canopyBatches)for(const batch of list){batch.castShadow=true;batch.receiveShadow=true;}
  function update(force=false){
   if(disposed)return;
-  focus.copy(walker.active?camera.position:controls.target);focus.y=0;
-  focus.x=Math.round(focus.x);focus.z=Math.round(focus.z);
-  const radius=walker.active?28:Math.max(18,Math.min(180,Math.ceil(camera.position.distanceTo(controls.target)*.7/4)*4));
+  const walking=walker.active;
+  focus.copy(walking?camera.position:controls.target);focus.y=0;
+  // The walking shadow covers a 56 m square. Reuse it for steps within a 4 m cell.
+  const grid=walking?4:1;
+  focus.x=Math.round(focus.x/grid)*grid;focus.z=Math.round(focus.z/grid)*grid;
+  const radius=walking?28:Math.max(18,Math.min(180,Math.ceil(camera.position.distanceTo(controls.target)*.7/4)*4));
   if(!force&&focus.distanceToSquared(lastFocus)<1&&radius===lastRadius)return;
   lastFocus.copy(focus);lastRadius=radius;sun.target.position.copy(focus);sun.position.copy(focus).add(offset);
   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.target.updateMatrixWorld(true);sun.shadow.needsUpdate=true;

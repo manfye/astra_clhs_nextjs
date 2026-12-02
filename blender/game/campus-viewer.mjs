@@ -25,7 +25,7 @@ import {installCampusWalk} from './campus-walk.mjs';
 import {installCampusLighting} from './campus-lighting.mjs';
 import {installCampusInteractions} from './campus-interactions.mjs';
 import {destinations,tourStops,nearestDestination,referencePhotos} from './campus-destinations.mjs';
-import {refineCampusMaterials,addCampusAtmosphere} from './campus-appearance.mjs';
+import {refineCampusMaterials,addCampusAtmosphere,useTintedGlazing} from './campus-appearance.mjs';
 import {refinePhotoClock,addPhotoWindowDivisions,addPhotoFlagpoles,addPhotoClockDial} from './campus-photo-details.mjs';
 import {refineClockCrown,refineTowerBells} from './campus-clock-crown.mjs';
 import {refineTowerWindows} from './campus-tower-windows.mjs';
@@ -66,9 +66,10 @@ select.value='wide';
 let disposed=false,graphicsLost=false,renderer,scene,camera,controls,academicRoofs,draco,atmosphere,lighting,vegetation,photoTrees,walker,interactions,penalty,basketball;
 let raf=0,detailsFrame=0,lastFrame=0,lastSample=0,dirty=true,frameCount=0,drawCount=0,tourIndex=-1;
 let autoLow=false,slowFrames=0,quality='high',coreReady=false,navReady=false,lastVegetationPosition=new THREE.Vector3(Infinity,Infinity,Infinity);
+let vegetationShadowsPending=false;
 const stats=$('render-stats'),statsSampler=createRenderSampler();
 const mirrorLocation=new THREE.Vector3(7,2,-100),courtLocation=new THREE.Vector3(-30,2,125);
-const cleanup=[],failed=new Map(),tasks=[],overviewTasks=[],glazing=[],direction=new THREE.Vector3();
+const cleanup=[],failed=new Map(),tasks=[],overviewTasks=[],restoreGlazing=[],direction=new THREE.Vector3();
 const listen=(target,event,fn,options)=>{target.addEventListener(event,fn,options);cleanup.push(()=>target.removeEventListener(event,fn,options));};
 const audio=installCampusAudio({control:$('campus-audio'),music:$('campus-music'),musicControl:$('music-toggle'),listen});
 cleanup.push(audio.dispose);
@@ -226,43 +227,6 @@ function applyQuality(){
 }
 $('quality').onchange=()=>{autoLow=false;slowFrames=0;applyQuality();};
 $('light-mode').onchange=()=>{if(!scene)return;const golden=$('light-mode').value==='golden';lighting?.setGoldenHour(golden);atmosphere?.setGoldenHour(golden);if(atmosphere)scene.environment=atmosphere.environment(renderer);invalidate();};
-function registerGlazing(root,tintedFallback=false){
- const materials=new Map();
- root.updateWorldMatrix(true,true);
- root.traverse(mesh=>{
-  if(!mesh.isMesh)return;
-  const material=mesh.material;
-  if(!material.transmission)return;
-  let entry=materials.get(material);
-  if(!entry){
-   entry={material,strength:material.transmission,opacity:material.opacity,transparent:material.transparent,tintedFallback,bounds:[]};
-   if(material.name==='Game / Exterior / subtle green clear glass'){
-    entry.originalTint=material.color.clone();
-    // Reflected daylight on the frontage panes when refraction is out of range.
-    entry.distantTint=new THREE.Color(.215,.37,.25);
-   }
-   materials.set(material,entry);glazing.push(entry);
-  }
-  mesh.geometry.computeBoundingBox();
-  entry.bounds.push(mesh.geometry.boundingBox.clone().applyMatrix4(mesh.matrixWorld));
- });
-}
-function setGlazingDetail(entry,full){
- const {material,strength,tintedFallback}=entry;
- const transmission=full?strength:0;
- const transparent=entry.transparent||(!full&&tintedFallback);
- if(material.transmission===transmission&&material.transparent===transparent)return;
- material.transmission=transmission;material.transparent=transparent;
- if(entry.distantTint)material.color.copy(full?entry.originalTint:entry.distantTint);
- material.opacity=!full&&tintedFallback?entry.opacity*(1-strength):entry.opacity;
- material.needsUpdate=true;
-}
-function updateGlazing(){
- for(const entry of glazing){
-  const near=quality!=='low'&&entry.bounds.some(box=>box.distanceToPoint(camera.position)<55);
-  setGlazingDetail(entry,near);
- }
-}
 function frame(time){
  raf=0;if(disposed||graphicsLost||document.hidden||!coreReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
  // OrbitControls emits change for every damping step that moves the camera.
@@ -274,8 +238,18 @@ function frame(time){
  const active=outbreak?.active?outbreak.running:walker?.moving||interactions?.animating||penalty?.active||basketball?.active;
  if(active&&$('quality').value==='auto'&&quality==='high'){slowFrames=dt>.028?slowFrames+1:Math.max(0,slowFrames-1);if(slowFrames>90){autoLow=true;applyQuality();}}
  if(time-lastSample>180||!active){
-  if(camera.position.distanceToSquared(lastVegetationPosition)>.04){if(vegetation?.update(camera,quality))lighting?.invalidate();if(photoTrees?.update(camera,quality))lighting?.invalidate();lastVegetationPosition.copy(camera.position);updateGlazing();}
+  if(camera.position.distanceToSquared(lastVegetationPosition)>.04){
+   const campusTreesChanged=vegetation?.update(camera,quality);
+   const frontageTreesChanged=photoTrees?.update(camera,quality);
+   if(campusTreesChanged||frontageTreesChanged)vegetationShadowsPending=true;
+   lastVegetationPosition.copy(camera.position);
+  }
   updateMap();maybeLoadNearby();lastSample=time;
+ }
+ // Camera-driven leaf detail can reuse the walking shadow until the sun's
+ // focus moves. Refresh once at rest so the parked view uses the final trees.
+ if(!active&&vegetationShadowsPending){
+  vegetationShadowsPending=false;lighting?.invalidate();dirty=true;
  }
  const exploring=Boolean(walker?.active&&!outbreak?.active&&!penalty?.active&&!basketball?.active);
  guestNotes?.update(exploring);
@@ -380,11 +354,11 @@ try{
  openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);const comprehensive=addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);
  const fallbackLetters=refineEntranceLettering(campus.scene);
  refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);academicRoofs=addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);const hallFloor=refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
- registerGlazing(campus.scene);
  // The hall photo shows an even wash from the two long side galleries.
  for(const z of [-87,-61])for(const x of [1,13]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(x,7,z);scene.add(light);}
  const walkerProxy={get active(){return walker?.active??false;}};
  lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker:walkerProxy,canopyBatches:[]});lighting.setGoldenHour($('light-mode').value==='golden');applyQuality();
+ restoreGlazing.push(useTintedGlazing(campus.scene));
  const returning=new URLSearchParams(location.search).get('view');
  const fromHistory=performance.getEntriesByType('navigation')[0]?.type==='back_forward'&&history.state?.studyDeparture;
  const pose=readStudyPose(location.hash||fromHistory||'');
@@ -544,10 +518,8 @@ try{
    if(disposed)return;
    const car=asset.scene;car.position.fromArray(placement.position);car.rotation.y=placement.rotation_y;
    car.traverse(mesh=>{if(mesh.isMesh){mesh.castShadow=!mesh.material.transmission;mesh.receiveShadow=true;}});
-   campus.scene.add(car);
-   // A loaded windscreen can trigger a second render of the whole campus.
-   // Use ordinary tinted glass on Low and beyond the close-up range on High.
-   registerGlazing(car,true);updateGlazing();lighting.invalidate();
+   restoreGlazing.push(useTintedGlazing(car,{seeThrough:true}));
+   campus.scene.add(car);lighting.invalidate();
   });
   const carLocation=new THREE.Vector3(...placement.position);
   loadOnApproach(carTask,p=>p.distanceTo(carLocation)<90);
@@ -584,7 +556,7 @@ export async function getSchoolExportScene(){
  await Promise.all(tasks.filter(t=>t.attempted).map(t=>t.load()));
  if(basketballTask)await basketballTask.load();
  if(failed.size)throw new Error('Missing school assets: '+[...failed.keys()].join(', '));
- for(const entry of glazing)setGlazingDetail(entry,true);
+ for(const restore of restoreGlazing)restore();
  updateAcademicRoofDetail(academicRoofs,null);
  walkDetail?.showForExport();
  return scene;

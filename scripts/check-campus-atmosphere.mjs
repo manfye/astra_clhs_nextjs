@@ -3,7 +3,7 @@ import {readFile} from 'node:fs/promises';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {finishPenangTerrain} from '../blender/game/campus-landscape.mjs';
 import * as THREE from 'three';
-import {addCampusAtmosphere} from '../blender/game/campus-appearance.mjs';
+import {addCampusAtmosphere,useTintedGlazing} from '../blender/game/campus-appearance.mjs';
 import {installCampusLighting} from '../blender/game/campus-lighting.mjs';
 import {disposeObject} from '../blender/game/campus-resources.mjs';
 import {campusLightPreset} from '../blender/game/campus-light-presets.mjs';
@@ -42,6 +42,11 @@ for(const golden of [false,true]){
  assert(!atmosphere.ground.castShadow,'context ground cannot shadow campus');
  const version=sun.shadow.camera.projectionMatrix.clone();lighting.update();assert.deepEqual(sun.shadow.camera.projectionMatrix.elements,version.elements,'idle lighting remains cached');
 }
+walker.active=true;
+camera.position.set(0,2,-104);lighting.update();sun.shadow.needsUpdate=false;
+camera.position.x=1.2;lighting.update();assert(!sun.shadow.needsUpdate,'walking within the cached shadow area does not redraw it');
+camera.position.x=3;lighting.update();assert(sun.shadow.needsUpdate,'walking into the next shadow area updates it');
+sun.shadow.needsUpdate=false;lighting.invalidate();assert(sun.shadow.needsUpdate,'scene changes still invalidate cached shadows');
 let cloudsFreed=0;
 atmosphere.sky.material.uniforms.cloudMap.value.addEventListener('dispose',()=>cloudsFreed++);
 let freed=0;atmosphere.sky.geometry.addEventListener('dispose',()=>freed++);atmosphere.sky.material.addEventListener('dispose',()=>freed++);lighting.dispose();disposeObject(scene);assert.equal(freed,2,'sky GPU resources disposed');
@@ -58,3 +63,20 @@ for(const kind of ['plaster','turf']){
 }
 let disposedFinish=0;finish.addEventListener('dispose',()=>disposedFinish++);disposeObject(root);assert.equal(disposedFinish,1,'shared shader texture released once');
 console.log('PASS: unified sunlight/fill/exposure presets, deterministic instanced surface detail and shared texture cleanup.');
+
+const glassScene=new THREE.Group(),car=new THREE.Group(),pane=new THREE.PlaneGeometry();
+const frontage=new THREE.MeshPhysicalMaterial({name:'Game / Exterior / subtle green clear glass',color:0xc4d6cb,transmission:1});
+const windscreen=new THREE.MeshPhysicalMaterial({opacity:.8,transmission:.6});
+const originalColor=frontage.color.clone();
+glassScene.add(new THREE.Mesh(pane,frontage),new THREE.Mesh(pane,frontage));
+car.add(new THREE.Mesh(pane.clone(),windscreen));
+const restoreFrontage=useTintedGlazing(glassScene),restoreCar=useTintedGlazing(car,{seeThrough:true});
+assert.equal(frontage.transmission,0,'building glass uses the ordinary render pass');
+assert.deepEqual(frontage.color.toArray(),[.215,.37,.25],'the frontage retains its green tint');
+assert.equal(windscreen.transmission,0,'car glass uses the ordinary render pass');
+assert(windscreen.transparent&&Math.abs(windscreen.opacity-.32)<1e-8,'the tinted windscreen still reveals the interior');
+restoreFrontage();restoreCar();
+assert(frontage.color.equals(originalColor)&&frontage.transmission===1,'export restores the shared authored pane');
+assert(!windscreen.transparent&&windscreen.opacity===.8&&windscreen.transmission===.6,'export restores the authored windscreen');
+disposeObject(glassScene);disposeObject(car);
+console.log('PASS: campus and car glazing use one render pass and restore the original materials for export.');

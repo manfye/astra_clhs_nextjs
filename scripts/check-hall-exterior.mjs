@@ -12,7 +12,12 @@ assert(Math.abs(area-96)<1e-5,'retain all surrounding wall area');
 for(let i=0;i<position.count;i++){assert(Math.abs(uv.getX(i)-(position.getX(i)/10+.5))<1e-6);assert(Math.abs(uv.getY(i)-(position.getY(i)/10+.5))<1e-6);}
 const mesh=new THREE.Mesh(result,new THREE.MeshBasicMaterial({side:THREE.DoubleSide})),ray=new THREE.Raycaster();
 for(const [x,y,expected] of [[0,0,false],[.9,.9,false],[1.1,0,true],[0,-1.1,true],[-4,4,true]]){ray.set(new THREE.Vector3(x,y,1),new THREE.Vector3(0,0,-1));assert.equal(ray.intersectObject(mesh).length>0,expected);}
+const sourceUV=source.getAttribute('uv');
+const readUV=sourceUV.getComponent;
+let uvReads=0;
+sourceUV.getComponent=function(...args){uvReads++;return readUV.apply(this,args);};
 assert.equal(subtractGeometryBox(source,new THREE.Matrix4().makeTranslation(20,0,0),cut),null,'disjoint geometry untouched');
+assert.equal(uvReads,0,'disjoint triangles never read their texture coordinates');
 const root=new THREE.Group(),legacy=new THREE.Mesh(new THREE.BoxGeometry(.1,10,20),new THREE.MeshStandardMaterial());legacy.position.set(-5.83,6,-75);legacy.material.name='Game / Material_458';root.add(legacy);
 const hall=new THREE.Mesh(new THREE.BoxGeometry(.1,10,20),new THREE.MeshStandardMaterial());hall.material.name='Game / Hall / warm white painted plaster';hall.position.copy(legacy.position);root.add(hall);const retained=hall.geometry;
 let disposed=false;legacy.geometry.addEventListener('dispose',()=>disposed=true);assert(exposeHallExterior(root)>0);assert(disposed);assert.equal(hall.geometry,retained,'detailed hall never cut');
