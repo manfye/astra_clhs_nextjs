@@ -8,6 +8,7 @@ import {installCampusLighting} from '../blender/game/campus-lighting.mjs';
 import {disposeObject} from '../blender/game/campus-resources.mjs';
 import {campusLightPreset} from '../blender/game/campus-light-presets.mjs';
 import {createCampusSurfaceMap,addCampusSurfaceDetail} from '../blender/game/campus-surface-detail.mjs';
+import {installClassroomLights} from '../blender/game/campus-walk-detail.mjs';
 globalThis.matchMedia=()=>({matches:false});
 const scene=new THREE.Scene(),atmosphere=addCampusAtmosphere(scene);
 assert(atmosphere.sky?.isSky,'outdoor sky replaces flat colour background');
@@ -80,3 +81,14 @@ assert(frontage.color.equals(originalColor)&&frontage.transmission===1,'export r
 assert(!windscreen.transparent&&windscreen.opacity===.8&&windscreen.transmission===.6,'export restores the authored windscreen');
 disposeObject(glassScene);disposeObject(car);
 console.log('PASS: campus and car glazing use one render pass and restore the original materials for export.');
+
+const classroom=new THREE.Group(),lightClassroom=installClassroomLights(classroom);
+const spots=()=>classroom.children.filter(child=>child.isSpotLight&&child.visible);
+assert.equal(spots().length,2,'the renderer sees both classroom lights before approaching the entrance');
+assert(spots().every(light=>light.intensity===0),'inactive classroom lights contribute no light');
+lightClassroom(-15);
+assert(spots().every(light=>light.intensity===30&&light.position.x===-15&&light.target.position.x===-15),'the same lights illuminate the occupied room');
+lightClassroom(undefined);
+assert.equal(spots().length,2,'leaving the room keeps the shader light count stable');
+assert(spots().every(light=>light.intensity===0),'leaving turns off the classroom lighting');
+console.log('PASS: classroom lighting changes intensity without changing the render light count.');

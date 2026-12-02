@@ -1,6 +1,6 @@
 import {installCampusAudio} from './campus-audio.mjs';
 import {loadCampusRelief} from './campus-surface-stream.mjs';
-import {installWalkDetail} from './campus-walk-detail.mjs';
+import {installClassroomLights,installWalkDetail} from './campus-walk-detail.mjs';
 import {openDisciplineConnections} from './campus-discipline-room.mjs';
 import {createScanApplicator} from './campus-scanned-finishes.mjs';
 import {fitSportsCourt,fitSiteTrees} from './campus-school-finish.mjs';
@@ -356,6 +356,7 @@ try{
  refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);academicRoofs=addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);const hallFloor=refineCampusMaterials(campus.scene);campus.scene.updateMatrixWorld(true);
  // The hall photo shows an even wash from the two long side galleries.
  for(const z of [-87,-61])for(const x of [1,13]){const light=new THREE.PointLight(0xfff3df,42,24,2);light.position.set(x,7,z);scene.add(light);}
+ const lightClassroom=installClassroomLights(campus.scene);
  const walkerProxy={get active(){return walker?.active??false;}};
  lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker:walkerProxy,canopyBatches:[]});lighting.setGoldenHour($('light-mode').value==='golden');applyQuality();
  restoreGlazing.push(useTintedGlazing(campus.scene));
@@ -480,7 +481,7 @@ try{
   const furnishingTask=task('Paving and classroom furnishings',async()=>{
    const asset=await load('./school/walk-detail.glb');
    if(disposed)return;
-   walkDetail=installWalkDetail(campus.scene,asset.scene,data.obstacles);
+   walkDetail=installWalkDetail(campus.scene,asset.scene,data.obstacles,lightClassroom);
    includeShelterMaterials(campus.scene);lighting.invalidate();
   });loadOnApproach(furnishingTask,p=>p.y<45);
   walker=installCampusWalk({camera,canvas:renderer.domElement,orbit:controls,navigation,onState:walkState,invalidate,

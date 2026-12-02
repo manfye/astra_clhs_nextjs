@@ -96,7 +96,26 @@ function deskContactShadows(stations){
  return batch;
 }
 
-export function installWalkDetail(root,kit,obstacles){
+/** Keep two light slots even outdoors so the doorway can reuse the same shaders. */
+export function installClassroomLights(root){
+ const lights=[-99,-95].map(z=>{
+  const light=new THREE.SpotLight(0xfff3dd,0,7.4,1.42,.82,2);
+  light.position.set(0,3.75,z);light.name='Teaching room fluorescent';
+  light.target.position.set(0,.5,z);root.add(light,light.target);
+  return light;
+ });
+ let lastRoom;
+ return room=>{
+  if(room===lastRoom)return;
+  lastRoom=room;
+  for(const light of lights){
+   light.intensity=room===undefined?0:30;
+   if(room!==undefined){light.position.x=room;light.target.position.x=room;}
+  }
+ };
+}
+
+export function installWalkDetail(root,kit,obstacles,lightClassroom){
  // Reuse the established furniture envelopes and leave the through-passage clear.
  const desks=obstacles.filter(o=>o.z>-101&&o.z<-94&&o.w===1.05&&o.d===1.45);
  const stations=desks.filter(d=>d.x+.53<bellPassage.minX||d.x-.53>bellPassage.maxX).map(d=>({x:d.x,z:d.z+.3}));
@@ -141,23 +160,13 @@ export function installWalkDetail(root,kit,obstacles){
  // geometries stay owned by the visible instance batches and ground surfaces.
  for(const sample of kit.children)if(sample.isMesh)sample.geometry.dispose();
  root.add(group);
- // Two nearby battens illuminate the occupied room at eye level. Their small
- // range bounds the cost and keeps the interior light local to the building.
- const lights=[-99,-95].map(z=>{
-  const light=new THREE.SpotLight(0xfff3dd,30,7.4,1.42,.82,2);
-  light.position.set(0,3.75,z);light.visible=false;light.name='Teaching room fluorescent';
-  light.target.position.set(0,.5,z);group.add(light,light.target);return light;
- });
- let lastRoom;
  function updateRoomLight(camera){
   const p=camera.position;
   // Inside furniture is subpixel in distant campus views. The offline export
   // explicitly includes the complete kit irrespective of its authoring camera.
   group.visible=rooms.some(x=>(x-p.x)**2+(p.z+97.5)**2+(p.y-1.8)**2<65**2);
   const room=p.y<4.2&&p.z>-103&&p.z<-92.5?rooms.find(x=>Math.abs(x-p.x)<2.31):undefined;
-  if(room===lastRoom)return;
-  for(const light of lights){light.visible=room!==undefined;if(light.visible){light.position.x=room;light.target.position.x=room;}}
-  lastRoom=room;
+  lightClassroom(room);
  }
  return {group,updateRoomLight,showForExport(){group.visible=true;}};
 }
