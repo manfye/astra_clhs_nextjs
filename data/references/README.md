@@ -161,3 +161,5 @@ The [matched tree close-ups](../../docs/reviews/2026-11-30-scanned-trees.jpg) us
 ## School anthem audio
 
 The explorer plays a 52-second instrumental arrangement of the school melody on soft keys. Pitch and phrasing follow the score published by SMJK Chung Ling, Penang. The soundtrack generator synthesizes the performance and accompaniment locally. Run `python3 scripts/render-campus-anthem.py` with NumPy and ffmpeg to rebuild the MP3. [School score](https://wp.clhs.edu.my/校歌/) · [Historical tune, Annie Lisle](https://www.loc.gov/collections/american-sheet-music-1820-to-1860/articles-and-essays/greatest-hits-1820-60-variety-music-cavalcade/1850-to-1860/)
+
+Zombie Escape uses an original 23-second synthesized loop with a low pulse. Run `python3 scripts/render-outbreak-loop.py` with NumPy and ffmpeg to rebuild its MP3.

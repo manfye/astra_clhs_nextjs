@@ -70,7 +70,7 @@ const stats=$('render-stats'),statsSampler=createRenderSampler();
 const mirrorLocation=new THREE.Vector3(7,2,-100),courtLocation=new THREE.Vector3(-30,2,125);
 const cleanup=[],failed=new Map(),tasks=[],overviewTasks=[],glazing=[],direction=new THREE.Vector3();
 const listen=(target,event,fn,options)=>{target.addEventListener(event,fn,options);cleanup.push(()=>target.removeEventListener(event,fn,options));};
-const audio=installCampusAudio({control:$('campus-audio'),music:$('campus-music'),listen});
+const audio=installCampusAudio({control:$('campus-audio'),music:$('campus-music'),musicControl:$('music-toggle'),listen});
 cleanup.push(audio.dispose);
 for(const id of ['quality','light-mode']){
  const control=$(id),key='clhs.explorer.'+id;
@@ -552,17 +552,18 @@ try{
   const carLocation=new THREE.Vector3(...placement.position);
   loadOnApproach(carTask,p=>p.distanceTo(carLocation)<90);
   const outbreakButton=$('outbreak-start');
-  const startOutbreak=async()=>{
+  const startOutbreak=async(event)=>{
    if(outbreakButton.disabled||penalty?.active||basketball?.active)return;
    outbreakButton.disabled=true;outbreakButton.textContent='Opening outbreak…';endTour();
    try{
+    audio.beginOutbreak(event?.isTrusted===true);
     if(!outbreak){
      const [{createOutbreak},asset]=await loadActivity(import('./campus-outbreak.mjs'),'./arcade/zombie-jelly.glb');
      if(disposed){disposeObject(asset.scene);return;}
      outbreak=createOutbreak({audio,scene,camera,walker,controls,navigation,boundary:data.boundary,model:asset.scene,destinations,invalidate});
     }
     if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value));
-   }catch(error){if(!disposed){console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}
+   }catch(error){if(!disposed){if(!outbreak?.active)audio.game(null);console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}
    finally{outbreakButton.disabled=false;outbreakButton.textContent='Zombie escape';}
   };
   navReady=true;maybeLoadNearby();outbreakButton.disabled=false;outbreakButton.onclick=startOutbreak;

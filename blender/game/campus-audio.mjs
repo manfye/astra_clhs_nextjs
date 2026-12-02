@@ -1,20 +1,26 @@
-/** One quiet music track and a shared effects bus for campus activities. */
-export function installCampusAudio({control,music,listen}){
+/** Background music and a shared effects bus for campus activities. */
+export function installCampusAudio({control,music,musicControl,listen}){
  const storageKey='clhs.explorer.audio';
  try{
   const saved=localStorage.getItem(storageKey);
   if([...control.options].some(o=>o.value===saved))control.value=saved;
  }catch{/* Sound preferences still work for this visit. */}
- let context,effects,musicGain,musicRouted=false,activated=false,gamePanel=null,closed=false,away=false;
+ let context,effects,musicGain,musicRouted=false,activated=false,gamePanel=null,outbreak=false,closed=false,away=false;
  let previous=control.value==='off'?'both':control.value;
  const voices=new Set();
+ const musicHome=musicControl.parentElement;
+ const gameControls=document.createElement('div');
+ gameControls.className='game-audio-controls';
  const mute=document.createElement('button');
  mute.type='button';mute.className='game-audio';mute.setAttribute('aria-keyshortcuts','M');
+ gameControls.append(mute);
  const audible=()=>activated&&!document.hidden&&!away&&!closed;
  const withMusic=()=>['both','music'].includes(control.value);
  const withEffects=()=>['both','effects'].includes(control.value);
  function sync(){
   const running=audible()&&control.value!=='off';
+  const level=outbreak ? .16 : gamePanel ? .09 : .21;
+  musicControl.textContent=withMusic()?'Stop music':'Play music';
   mute.textContent=control.value==='off'?'Unmute':'Mute';
   mute.setAttribute('aria-label',mute.textContent+' campus audio');
   if(running&&!context){
@@ -22,12 +28,12 @@ export function installCampusAudio({control,music,listen}){
     const Audio=window.AudioContext??window.webkitAudioContext;
     if(Audio){
      context=new Audio();effects=context.createGain();musicGain=context.createGain();
+     musicGain.gain.value=level;
      effects.connect(context.destination);musicGain.connect(context.destination);
      context.createMediaElementSource(music).connect(musicGain);musicRouted=true;
     }
    }catch{/* Native media playback also works without the effects bus. */}
   }
-  const level=gamePanel ? .12 : .30;
   if(!running||!withEffects())for(const voice of voices)voice.stop();
   if(!musicRouted)music.volume=level;
   if(context&&effects&&musicGain){
@@ -37,7 +43,8 @@ export function installCampusAudio({control,music,listen}){
    else if(!running&&context.state==='running')void context.suspend().catch(()=>{});
   }
   if(running&&withMusic()){
-   if(!music.getAttribute('src'))music.src=music.dataset.src;
+   const track=outbreak?music.dataset.outbreakSrc:music.dataset.src;
+   if(music.getAttribute('src')!==track)music.src=track;
    if(music.paused)void music.play().catch(()=>{});
   }else music.pause();
  }
@@ -45,7 +52,8 @@ export function installCampusAudio({control,music,listen}){
   if(!e.isTrusted||e.defaultPrevented||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.type==='keydown'&&(e.repeat||['Tab','Shift','Control','Alt','Meta','Escape'].includes(e.key)))return;
   const walkingKey=e.type==='keydown'&&e.target===document.body&&/^Key[WASD]$/.test(e.code);
-  if(!walkingKey&&!e.target.closest?.('canvas,#walk,#destination,#outbreak-start,#tour-start,#outbreak-hud,#outbreak-chime,#outbreak-fire,.campus-interact,.penalty-panel,.game-joystick-zone'))return;
+  if(e.target.closest?.('#music-toggle,.game-audio'))return;
+  if(!walkingKey&&!e.target.closest?.('canvas,#walk,#destination,#tour-start,#outbreak-hud,#outbreak-chime,#outbreak-fire,.campus-interact,.penalty-panel,.game-joystick-zone'))return;
   if(!activated||(withMusic()&&music.paused)||context?.state==='suspended'){activated=true;sync();}
  }
  function remember(){
@@ -59,6 +67,10 @@ export function installCampusAudio({control,music,listen}){
   remember();
  }
  listen(control,'change',remember);
+ listen(musicControl,'click',()=>{
+  control.value=withMusic()? (withEffects()?'effects':'off') : (withEffects()?'both':'music');
+  remember();
+ });
  listen(mute,'click',toggle);
  listen(document,'click',gesture,true);
  listen(document,'pointerup',gesture,true);
@@ -94,10 +106,16 @@ export function installCampusAudio({control,music,listen}){
    case 'score':tone(660,660,.20,.09);tone(880,880,.3,.08,.09);break;
   }
  }
- return {cue,game(panel){
-  gamePanel=panel;mute.remove();if(panel)panel.append(mute);sync();
+ sync();musicControl.hidden=false;
+ return {cue,beginOutbreak(activate){
+  outbreak=true;activated ||= activate;sync();
+ },game(panel){
+  gamePanel=panel;
+  if(panel){gameControls.prepend(musicControl);panel.append(gameControls);}
+  else{outbreak=false;musicHome.prepend(musicControl);gameControls.remove();}
+  sync();
  },dispose(){
-  closed=true;music.pause();music.removeAttribute('src');music.load();mute.remove();
+  closed=true;music.pause();music.removeAttribute('src');music.load();gameControls.remove();musicControl.hidden=true;
   for(const voice of voices)voice.stop();if(context)void context.close().catch(()=>{});
  }};
 }

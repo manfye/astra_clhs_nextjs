@@ -23,7 +23,9 @@
 <button class="arcade-link" id="outbreak-start" aria-label="Campus zombie escape" disabled>Zombie escape</button>
 </nav>
 <div class="tools">
+<div class="tools-actions"><button id="music-toggle" type="button" hidden>Stop music</button>
 <button id="tools-toggle" popovertarget="tools-panel">Menu</button>
+</div>
 <div id="tools-panel" popover>
 <details id="map-panel" name="campus-tools"><summary>Campus map</summary>
  <div class="map-content">
@@ -36,8 +38,8 @@
 <button id="notes-open" class="menu-action" aria-keyshortcuts="N" disabled>Notes at this spot <kbd>N</kbd></button>
 <button id="reset" class="menu-action" disabled>Reset view</button>
 <details id="settings" name="campus-tools"><summary>Settings &amp; help</summary><div class="tool-content">
-<label for="campus-audio">Sound</label><select id="campus-audio"><option value="both">Soft anthem + game effects</option><option value="effects">Game effects only</option><option value="music">Soft anthem only</option><option value="off">Off</option></select>
-<audio id="campus-music" preload="none" loop data-src="./audio/school-anthem.mp3"></audio>
+<label for="campus-audio">Sound</label><select id="campus-audio"><option value="both">Music + game effects</option><option value="effects">Game effects only</option><option value="music">Music only</option><option value="off">Off</option></select>
+<audio id="campus-music" preload="none" loop data-src="./audio/school-anthem.mp3" data-outbreak-src="./audio/outbreak-loop.mp3"></audio>
 <label for="quality">Detail level</label><select id="quality"><option value="auto">Auto</option><option value="low">Low · save power</option><option value="high">High</option></select>
 <label for="light-mode">Lighting</label><select id="light-mode"><option value="golden">Golden hour</option><option value="day">Daylight</option></select>
 <p><a data-interior-study href="./library-study.html">Explore the library reading room · interior study</a></p>
