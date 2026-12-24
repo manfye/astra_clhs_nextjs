@@ -319,8 +319,14 @@ try{
      for(let i=0;i<patch.length;i+=4)if(patch[i+1]>redRatio*patch[i]&&patch[i+1]>blueRatio*patch[i+2])green++;
      return Number((green/(w*h)).toFixed(3));
     }
-    // Ground beneath the left tree at the revised eye-level camera.
-    const gardenTurfFraction=garden?greenFraction(338,520,45,20,1.10,1.25):undefined;
+    // The right side of the bell garden: its bare bed with the lawn behind it.
+    const gardenTurfFraction=garden?greenFraction(640,524,120,70,1.10,1.25):undefined;
+    let gardenSoilFraction;
+    if(garden){
+     const patch=ctx.getImageData(0,0,120,70).data;let soil=0;
+     for(let i=0;i<patch.length;i+=4)if(patch[i]>1.12*patch[i+1]&&patch[i+1]>1.05*patch[i+2])soil++;
+     gardenSoilFraction=Number((soil/(120*70)).toFixed(3));
+    }
     const bellStep=garden?patchChannels(510,559,14,5):undefined;
     let crownCoverage;
     if(bell){
@@ -350,7 +356,7 @@ try{
      const text=range.getBoundingClientRect(),box=select.getBoundingClientRect();
      if(caption.textContent!==select.selectedOptions[0].textContent||text.width===0||text.left<box.left||text.right>box.right||text.top<box.top||text.bottom>box.bottom)throw Error('Destination caption is clipped or out of date');
     }
-    return {hallGlass,hallGold,roofSpread,shadedPaving,streetAggregate,grassColor,grassDetail,frontagePane,clockContrast,firstGlyphWidth,deskToPaper,gardenTurfFraction,crownCoverage,bellStep,facadeGreenFraction,gateCrowns,midtones:percentile(.5),p05:percentile(.05),p95:percentile(.95),toolbarHeight:toolbar.height,controlsFit:controls.every(Boolean),render:document.querySelector('#render-stats').textContent};
+    return {hallGlass,hallGold,roofSpread,shadedPaving,streetAggregate,grassColor,grassDetail,frontagePane,clockContrast,firstGlyphWidth,deskToPaper,gardenTurfFraction,gardenSoilFraction,crownCoverage,bellStep,facadeGreenFraction,gateCrowns,midtones:percentile(.5),p05:percentile(.05),p95:percentile(.95),toolbarHeight:toolbar.height,controlsFit:controls.every(Boolean),render:document.querySelector('#render-stats').textContent};
    },{data:png.toString('base64'),roof:view==='academic-roofs'&&width===1000,classroom:view==='front-classroom'&&width===390,garden:view==='bell-view'&&width===1000,west:view==='west-academic'&&width===390,gate:view==='gate'&&width===390,street:view==='gate'&&width===1000,tower:view==='near'&&width===1000,walkway:view==='form6-walkway'&&width===390,
     hall:view==='hall-gallery'?(width===1000?{glass:[430,298,12,14],badge:[479,242,42,36]}:{glass:[168,394,11,9],badge:[178,352,34,28]}):null,
     field:view==='near'?(width===1000?[540,550,100,64]:[127,685,74,54]):null,
@@ -389,7 +395,7 @@ try{
    if(metrics.gateCrowns)assert(metrics.gateCrowns.every(n=>n>.60&&n<.95),'Gate trees lost their visible crown or sky gaps');
    if(metrics.facadeGreenFraction!==undefined)assert(metrics.facadeGreenFraction<.40,'Foliage obscures the west courtyard facade');
    if(metrics.roofSpread!==undefined)assert(metrics.roofSpread<7,'Pale roof has lost its low-contrast finish');
-   if(metrics.gardenTurfFraction!==undefined)assert(metrics.gardenTurfFraction>.05&&metrics.gardenTurfFraction<.45,'Garden floor has lost its mix of visible soil and turf');
+   if(metrics.gardenTurfFraction!==undefined)assert(metrics.gardenTurfFraction>.05&&metrics.gardenTurfFraction<.45&&metrics.gardenSoilFraction>.2,'Garden floor has lost its mix of visible soil and turf');
    if(metrics.deskToPaper!==undefined){
     assert(metrics.deskToPaper>=.30&&metrics.deskToPaper<=.55,'Desk laminate lost its charcoal finish beside the white page');
    }

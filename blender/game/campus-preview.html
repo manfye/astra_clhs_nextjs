@@ -127,6 +127,7 @@
 </dialog>
 <section id="outbreak-hud" aria-label="Zombie escape" hidden>
  <div class="shooter-hurt" aria-hidden="true"></div>
+ <div id="outbreak-near" aria-hidden="true" hidden></div>
  <div class="shooter-mission"><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span><div class="shooter-merit"><span id="outbreak-level">Level 1</span><i></i></div></div>
  <div class="shooter-score"><span id="outbreak-points">0 pts</span><button id="outbreak-pause" aria-keyshortcuts="Escape">Pause</button></div>
  <div class="shooter-banner"><strong id="outbreak-banner-title"></strong><span id="outbreak-banner-detail"></span></div>
@@ -169,6 +170,7 @@
  </dl>
  <fieldset id="outbreak-modes" class="shooter-choice"><legend>Mode</legend><label><input type="radio" name="outbreak-mode" value="escape" checked>Full escape</label><label><input type="radio" name="outbreak-mode" value="defence">Hall defence</label></fieldset>
  <fieldset id="outbreak-levels" class="shooter-choice"><legend>Difficulty</legend><label><input type="radio" name="outbreak-level" value="easy">Easy</label><label><input type="radio" name="outbreak-level" value="normal" checked>Normal</label><label><input type="radio" name="outbreak-level" value="hard">Hard</label></fieldset>
+ <label id="outbreak-turning">Look speed <input id="outbreak-look" type="range" min="40" max="250" step="10" value="100" aria-valuetext="100%"><output id="outbreak-look-value">100%</output></label>
  <div id="outbreak-threat" role="group" aria-label="Threat level" hidden><span>Threat</span><button id="threat-down" aria-label="Lower threat">−</button><output id="threat-level"></output><button id="threat-up" aria-label="Raise threat">+</button><small id="threat-note"></small></div>
  <div class="shooter-actions"><button id="outbreak-play">Start escape</button><button id="outbreak-again" hidden>Play again</button><button id="outbreak-share" hidden>Share score</button><button id="outbreak-exit">Leave game</button></div>
  <details id="outbreak-locker"><summary>Your locker <span id="locker-merits"></span></summary><p>Earn merits in every round. These upgrades stay for good.</p><ul>

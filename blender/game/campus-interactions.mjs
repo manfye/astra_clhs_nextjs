@@ -58,7 +58,20 @@ export function installCampusInteractions({renderer,audio,scene,campus,camera,wa
  function reset(){dwell.reset();shown=false;caption.classList.remove('revealed');caption.hidden=true;}
  function blur(){near=false;button.hidden=true;reset();}
  addEventListener('keydown',key);addEventListener('blur',blur);document.addEventListener('visibilitychange',blur);
- return {get animating(){return bellRemaining>0||mirrorActive;},get reflectionRenders(){return reflectionRenders;},setQuality(quality){reflectionBudget.setQuality(quality);liveRange=quality==='low'?7:12;const target=mirror.getRenderTarget(),size=quality==='low'?256:512,samples=quality==='low'?0:4;if(target.width!==size||target.samples!==samples){target.samples=samples;target.setSize(size,size);target.dispose();}invalidate();},setStudent(asset){mixer.stopAllAction();mixer.uncacheRoot(studentAsset.scene);student.remove(studentAsset.scene);disposeObject(studentAsset.scene);studentAsset=asset;student.add(asset.scene);asset.scene.traverse(o=>o.layers.set(1));mixer=new THREE.AnimationMixer(asset.scene);for(const clip of asset.animations)mixer.clipAction(clip).play();hasStudent=true;void prepareMirror();},prepareMirror,update(dt,time){
+ /** In the zombie game the mirror is dull, dusty glass. Its stand-in reflects only sky, which glows at dusk. */
+ let clean=null;
+ function setDusty(on){
+  if(on===Boolean(clean))return;
+  if(on){
+   blur();mirrorActive=mirror.visible=student.visible=false;for(const mesh of staticMirror)mesh.visible=true;
+   clean=[...new Set(staticMirror.map(mesh=>mesh.material))].map(material=>({material,color:material.color.clone(),roughness:material.roughness,metalness:material.metalness}));
+   for(const {material} of clean){material.color.set('#8f8c8e');material.roughness=.36;material.metalness=.45;}
+  }else{
+   for(const {material,color,roughness,metalness} of clean){material.color.copy(color);material.roughness=roughness;material.metalness=metalness;}
+   clean=null;
+  }
+ }
+ return {setDusty,get animating(){return bellRemaining>0||mirrorActive;},get reflectionRenders(){return reflectionRenders;},setQuality(quality){reflectionBudget.setQuality(quality);liveRange=quality==='low'?7:12;const target=mirror.getRenderTarget(),size=quality==='low'?256:512,samples=quality==='low'?0:4;if(target.width!==size||target.samples!==samples){target.samples=samples;target.setSize(size,size);target.dispose();}invalidate();},setStudent(asset){mixer.stopAllAction();mixer.uncacheRoot(studentAsset.scene);student.remove(studentAsset.scene);disposeObject(studentAsset.scene);studentAsset=asset;student.add(asset.scene);asset.scene.traverse(o=>o.layers.set(1));mixer=new THREE.AnimationMixer(asset.scene);for(const clip of asset.animations)mixer.clipAction(clip).play();hasStudent=true;void prepareMirror();},prepareMirror,update(dt,time){
   const previousBellAngle=bellPivot.rotation.z;
   const active=walker.active&&!document.hidden&&document.hasFocus();near=active&&nearBell(camera.position.x,camera.position.z);button.hidden=!near;bellRemaining=Math.max(0,bellRemaining-dt);bell.update(dt);
   const distance=camera.position.distanceTo(mirror.position),visible=active&&mirrorReady&&distance<liveRange&&(distance<7||Math.abs(camera.position.x-mirror.position.x)<4)&&camera.position.z<mirror.position.z-.15;

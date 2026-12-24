@@ -108,7 +108,8 @@ function warm(){
 }
 cleanup.push(()=>clearTimeout(warmTimer));
 function updateFailureNotice(){const names=[...failed.keys()];notice(names.length?`${names.join(', ')} could not load. You can keep exploring.`:'');$('retry-extras').hidden=!names.length;}
-function task(name,run){const t=optionalTask(async()=>{await run();warm();failed.delete(name);updateFailureNotice();invalidate();},error=>{if(disposed)return;console.warn(`${name} unavailable`,error);failed.set(name,t);updateFailureNotice();});tasks.push(t);return t;}
+let shadeArrivals;
+function task(name,run){const t=optionalTask(async()=>{await run();if(!disposed)shadeArrivals?.();warm();failed.delete(name);updateFailureNotice();invalidate();},error=>{if(disposed)return;console.warn(`${name} unavailable`,error);failed.set(name,t);updateFailureNotice();});tasks.push(t);return t;}
 $('retry-extras').onclick=()=>{const retry=[...failed.values()];notice('Retrying optional details…');for(const t of retry)void t.load();};
 $('retry').onclick=()=>location.reload();
 async function json(path){const r=await fetch(path);if(!r.ok)throw new Error(`${path}: ${r.status}`);return r.json();}
@@ -286,7 +287,8 @@ function applyQuality(){
  lighting?.setQuality(quality);interactions?.setQuality(quality);lastVegetationPosition.setScalar(Infinity);invalidate();
 }
 $('quality').onchange=()=>{autoLow=false;slowFrames=0;applyQuality();};
-$('light-mode').onchange=()=>{if(!scene)return;const golden=$('light-mode').value==='golden';lighting?.setGoldenHour(golden);atmosphere?.setGoldenHour(golden);if(atmosphere)scene.environment=atmosphere.environment(renderer);invalidate();};
+function setDaylight(golden){lighting?.setGoldenHour(golden);atmosphere?.setGoldenHour(golden);if(atmosphere)scene.environment=atmosphere.environment(renderer);invalidate();}
+$('light-mode').onchange=()=>{if(scene)setDaylight($('light-mode').value==='golden');};
 function frame(time){
  raf=0;if(disposed||graphicsLost||document.hidden||!coreReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
  // OrbitControls emits change for every damping step that moves the camera.
@@ -379,6 +381,8 @@ listen(window,'focus',invalidate);
 try{
  scene=new THREE.Scene();scene.background=new THREE.Color('#ded8c5');camera=new THREE.PerspectiveCamera(52,innerWidth/innerHeight,.1,15000);
  renderer=new THREE.WebGLRenderer({antialias:true});
+ // Asking the driver for shader error reports stalls the page, so only local copies do.
+ renderer.debug.checkShaderErrors=/^(localhost|127\.|\[::1\])/.test(location.hostname);
  renderer.info.autoReset=false;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.95;document.body.append(renderer.domElement);applyQuality();
  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','Interactive campus overview. Drag to orbit or use arrow keys to pan.');renderer.domElement.setAttribute('aria-describedby','full-help');
  listen(renderer.domElement,'webglcontextlost',event=>{
@@ -474,6 +478,8 @@ try{
    shelterSurfaces.add(material);applyShelter?.(material);
   }
  }
+ // Downloads finish in any order, so whatever each one adds gets the school's skylight shading.
+ shadeArrivals=()=>includeShelterMaterials(campus.scene);
  const sportFinish=task('Covered court finishes',async()=>{
   const asset=await load('./school/sports-court.glb');
   if(disposed){disposeObject(asset.scene);return;}
@@ -636,7 +642,7 @@ try{
      const {createOutbreak}=await import('./campus-outbreak.mjs');
      if(disposed)return;
      outbreak=createOutbreak({audio,scene,campus:campus.scene,camera,walker,controls,navigation,layout:data,invalidate,
-      warm:root=>warmSurfaces({renderer,scene,camera,root,stopped:()=>disposed||graphicsLost}).catch(()=>{}),loadStudent:()=>load('./student/student-game.glb'),loadUndead:()=>load('./zombie/zombie-parts.glb'),loadWeapons:()=>load('./weapons/weapons.glb'),furnish:()=>furnishingTask.load(),invalidateShadow:()=>lighting.invalidate()});
+      warm:root=>warmSurfaces({renderer,scene,camera,root,stopped:()=>disposed||graphicsLost}).catch(()=>{}),loadStudent:()=>load('./student/student-game.glb'),loadUndead:()=>load('./zombie/zombie-parts.glb'),loadWeapons:()=>load('./weapons/weapons.glb'),furnish:()=>furnishingTask.load(),invalidateShadow:()=>lighting.invalidate(),dusk:on=>{setDaylight(on?'dusk':$('light-mode').value==='golden');interactions?.setDusty(on);}});
     }
     if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value),shared?.kind==='beat'?shared:null);
    }catch(error){if(!disposed){if(!outbreak?.active)audio.game(null);console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}

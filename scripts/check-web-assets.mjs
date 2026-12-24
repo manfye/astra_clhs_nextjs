@@ -60,10 +60,10 @@ console.log(JSON.stringify({originalBytes:before,optimizedBytes:after,savedBytes
 
 // The lighter opening model matches the complete one it came from, object for object.
 {
- const {selectLeanCampus}=await import('./select-web-asset.mjs'),{createCodec}=await import('./build-lean-campus.mjs');
+ const {selectLeanCampus}=await import('./select-web-asset.mjs'),{createCodec,trim,leanFiles}=await import('./build-lean-campus.mjs');
  const complete=path.join(optimized,coreAsset.source),chosen=await selectLeanCampus(root,complete);
  assert(chosen,'The lean campus is out of date. Run npm run build:lean');
- const full=unpackGlb(await readFile(complete)),lean=unpackGlb(await readFile(chosen)),codec=await createCodec();
+ const full=unpackGlb(await readFile(complete)),lean=unpackGlb(await readFile(chosen)),codec=await createCodec(),cuts=JSON.parse(await readFile(path.join(root,leanFiles.cuts)));
  for(const key of ['nodes','materials','textures','images','scenes'])assert.deepEqual(lean.doc[key],full.doc[key],'Lean campus '+key);
  assert(lean.bin.length<full.bin.length*.7);let triangles=0,kept=0;
  for(const [i,mesh] of full.doc.meshes.entries()){
@@ -72,7 +72,12 @@ console.log(JSON.stringify({originalBytes:before,optimizedBytes:after,savedBytes
   assert.equal(P.count,to.attributes.POSITION.length/3);assert.equal(lean.doc.accessors[b.indices].count,to.index.length);
   triangles+=from.index.length/3;kept+=to.index.length/3;
   if(/turf|Living foliage/.test(name))continue;
-  const Q=full.doc.accessors[a.attributes.POSITION];
+  let Q=full.doc.accessors[a.attributes.POSITION];
+  if(cuts[i]){
+   // Parts the viewer cuts lose only what lies wholly inside those cuts.
+   const p=trim(from,cuts[i]).attributes.POSITION;Q={min:[Infinity,Infinity,Infinity],max:[-Infinity,-Infinity,-Infinity]};
+   for(let n=0;n<p.length;n++){Q.min[n%3]=Math.min(Q.min[n%3],p[n]);Q.max[n%3]=Math.max(Q.max[n%3],p[n]);}
+  }
   for(let k=0;k<3;k++)assert(Math.abs(P.min[k]-Q.min[k])<.012&&Math.abs(P.max[k]-Q.max[k])<.012,name+' keeps its size');
  }
  assert(kept<triangles*.7);console.log('Lean campus: '+Math.round(kept/1000)+'k of '+Math.round(triangles/1000)+'k triangles, every object in place and in size.');

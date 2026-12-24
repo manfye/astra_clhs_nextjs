@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {createDisplays} from './outbreak-arms.mjs';
+import {groundShadow} from './ground-shadow.mjs';
 
 /** One mesh per material, so a loose weapon costs a handful of draws. */
 function compact(group){
@@ -38,9 +39,10 @@ export function createGear(){
  const parts=[tint(new THREE.CapsuleGeometry(.17,.46,5,18).translate(0,.42,0),0xb8432c),tint(new THREE.CylinderGeometry(.174,.174,.09,18).translate(0,.47,0),0xe8dfc4),tint(new THREE.CylinderGeometry(.16,.17,.06,18).translate(0,.04,0),0x33302c),tint(new THREE.CylinderGeometry(.035,.045,.12,10).translate(0,.88,0),0xa99c72),tint(new THREE.TorusGeometry(.09,.014,6,18).rotateX(Math.PI/2).translate(0,.93,0),0x33302c)].map(g=>g.index?g.toNonIndexed():g);
  const total=18,cans=new THREE.InstancedMesh(mergeGeometries(parts),new THREE.MeshStandardMaterial({name:'Gas canister',vertexColors:true,roughness:.45,metalness:.2}),total);for(const g of parts)g.dispose();
  cans.frustumCulled=false;cans.receiveShadow=true;root.add(cans);
- const none=new THREE.Matrix4().makeScale(0,0,0),matrix=new THREE.Matrix4(),canisters=Array.from({length:total},()=>({live:false,x:0,y:0,z:0}));for(let i=0;i<total;i++)cans.setMatrixAt(i,none);let can=0;
- function addCanister(at){const i=can=(can+1)%total,c=canisters[i];Object.assign(c,{live:true,x:at.x,y:at.floor,z:at.z});cans.setMatrixAt(i,matrix.makeRotationY(i*1.7).setPosition(c.x,c.y,c.z));cans.instanceMatrix.needsUpdate=true;return c;}
- function removeCanister(c){c.live=false;cans.setMatrixAt(canisters.indexOf(c),none);cans.instanceMatrix.needsUpdate=true;}
+ const shade=groundShadow(),shades=new THREE.InstancedMesh(shade.geometry.rotateX(-Math.PI/2).scale(.62,1,.86),shade.material,total);shades.frustumCulled=false;root.add(shades);
+ const none=new THREE.Matrix4().makeScale(0,0,0),matrix=new THREE.Matrix4(),canisters=Array.from({length:total},()=>({live:false,x:0,y:0,z:0}));for(let i=0;i<total;i++){cans.setMatrixAt(i,none);shades.setMatrixAt(i,none);}let can=0;
+ function addCanister(at){const i=can=(can+1)%total,c=canisters[i];Object.assign(c,{live:true,x:at.x,y:at.floor,z:at.z});cans.setMatrixAt(i,matrix.makeRotationY(i*1.7).setPosition(c.x,c.y,c.z));shades.setMatrixAt(i,matrix.makeTranslation(c.x,c.y+.019,c.z));cans.instanceMatrix.needsUpdate=shades.instanceMatrix.needsUpdate=true;return c;}
+ function removeCanister(c){c.live=false;const i=canisters.indexOf(c);cans.setMatrixAt(i,none);shades.setMatrixAt(i,none);cans.instanceMatrix.needsUpdate=shades.instanceMatrix.needsUpdate=true;}
 
  // --- launcher shells and spat globs
  const flying=Array.from({length:18},()=>({live:false,p:new THREE.Vector3(),v:new THREE.Vector3(),spec:null,mine:false,age:0}));
@@ -73,5 +75,5 @@ export function createGear(){
    if(moved)shots.instanceMatrix.needsUpdate=true;
   },
   reset(){clear();for(const c of canisters)if(c.live)removeCanister(c);flying.forEach((f,i)=>{f.live=false;shots.setMatrixAt(i,none);});shots.instanceMatrix.needsUpdate=true;},
-  dispose(){for(const g of Object.values(stand))for(const m of g.children)m.geometry.dispose();displays.dispose();ringShape.dispose();shaftShape.dispose();for(const m of Object.values(lights).flat())m.dispose();for(const m of [cans,shots]){m.geometry.dispose();m.material.dispose();m.dispose();}}};
+  dispose(){shades.geometry.dispose();shades.material.map.dispose();shades.material.dispose();shades.dispose();for(const g of Object.values(stand))for(const m of g.children)m.geometry.dispose();displays.dispose();ringShape.dispose();shaftShape.dispose();for(const m of Object.values(lights).flat())m.dispose();for(const m of [cans,shots]){m.geometry.dispose();m.material.dispose();m.dispose();}}};
 }

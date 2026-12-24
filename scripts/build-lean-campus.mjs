@@ -12,7 +12,7 @@ import {MeshoptSimplifier as simplifier} from 'meshoptimizer';
 import {serialize,unpackGlb} from './meshopt-glb.mjs';
 
 const root=new URL('../',import.meta.url),require=createRequire(import.meta.url),draco='KHR_draco_mesh_compression';
-export const leanFiles={source:'blender/web-assets/campus/campus-game.glb',model:'blender/web-assets/campus/campus-lean.glb',record:'blender/web-assets/campus/campus-lean.json'};
+export const leanFiles={source:'blender/web-assets/campus/campus-game.glb',cuts:'blender/web-assets/campus/campus-cuts.json',model:'blender/web-assets/campus/campus-lean.glb',record:'blender/web-assets/campus/campus-lean.json'};
 const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
 /** The bundled Draco files are classic scripts inside an ES module package. */
 async function library(name){
@@ -131,7 +131,23 @@ function lawnOnly({index,attributes}){
  return compact(new Uint32Array(kept),attributes);
 }
 
-export async function buildLean(data){
+/**
+ * Leave out triangles the viewer always cuts away before the first view (see record-campus-cuts.mjs).
+ * One stays inside each box, so every cut still finds its part. Pieces crossing an edge stay whole.
+ */
+export function trim({index,attributes},{matrix:m,boxes},margin=.004){
+ const p=attributes.POSITION,world=i=>[0,1,2].map(k=>m[k]*p[i*3]+m[4+k]*p[i*3+1]+m[8+k]*p[i*3+2]+m[12+k]),spots=Array.from({length:p.length/3},(_,i)=>world(i));
+ const left=boxes.map(()=>true),kept=[];
+ for(let i=0;i<index.length;i+=3){
+  const corners=[0,1,2].map(k=>spots[index[i+k]]);
+  const box=boxes.findIndex(b=>corners.every(v=>v.every((n,k)=>n>b[k]+margin&&n<b[k+3]-margin)));
+  if(box>=0&&!left[box])continue;
+  if(box>=0)left[box]=false;kept.push(index[i],index[i+1],index[i+2]);
+ }
+ return compact(new Uint32Array(kept),attributes);
+}
+
+export async function buildLean(data,cuts={}){
  await simplifier.ready;simplifier.useExperimentalFeatures=true;
  const codec=await createCodec(),{doc,bin}=unpackGlb(data),fresh=new Map(),report=[],owner=new Map();
  // Some meshes share a declared count. Each gets its own, since they no longer stay equal.
@@ -140,7 +156,7 @@ export async function buildLean(data){
   const link=p.extensions?.[draco];if(!link)continue;
   p.indices=own(p.indices,link.bufferView);for(const key of Object.keys(p.attributes))p.attributes[key]=own(p.attributes[key],link.bufferView);
  }
- for(const mesh of doc.meshes)for(const primitive of mesh.primitives){
+ for(const [part,mesh] of doc.meshes.entries())for(const primitive of mesh.primitives){
   const link=primitive.extensions?.[draco];if(!link)continue;
   if(fresh.has(link.bufferView))throw new Error('Shared mesh data is not supported');
   const name=doc.materials[primitive.material]?.name??'',before=codec.decode(doc,bin,primitive),old=doc.bufferViews[link.bufferView].byteLength;
@@ -149,6 +165,7 @@ export async function buildLean(data){
   if(/mixed tropical turf/.test(name))next=lawnOnly(before);
   else if(/^Game \/ Living foliage shade/.test(name))next=thinLeaves(before,2);
   else if(error&&faceted)next=shade(before);
+  if(cuts[part])next=trim(next,cuts[part]);
   next=weld(next,{POSITION:.0001,NORMAL:.004,TEXCOORD_0:.0001});
   if(error)next=simplify(next,error);
   const {bytes,ids}=codec.encode(next);
@@ -174,7 +191,7 @@ export async function buildLean(data){
  return {data:serialize(doc,Buffer.concat(chunks)),report};
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
- const source=readFileSync(new URL(leanFiles.source,root)),{data,report}=await buildLean(source);
+ const source=readFileSync(new URL(leanFiles.source,root)),{data,report}=await buildLean(source,JSON.parse(readFileSync(new URL(leanFiles.cuts,root))));
  writeFileSync(new URL(leanFiles.model,root),data);
  writeFileSync(new URL(leanFiles.record,root),JSON.stringify({source_sha256:digest(source),lean_sha256:digest(data),source_bytes:source.length,lean_bytes:data.length},null,1)+'\n');
  const total=key=>[0,1].map(i=>report.reduce((n,r)=>n+r[key][i],0));

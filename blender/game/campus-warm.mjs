@@ -27,7 +27,14 @@ export async function warmSurfaces({renderer,scene,camera,root=scene,target=null
  }
  // The page may close or drop a surface while the driver works, so never wait on those.
  for(const limit=performance.now()+15000;performance.now()<limit&&!stopped();await pause()){
-  for(const program of programs)if(!program.program||program.isReady())programs.delete(program);
+  began=performance.now();
+  for(const program of programs){
+   if(!program.program){programs.delete(program);continue;}
+   if(!program.isReady())continue;
+   // The first use of a program looks up its inputs. Left to the first frame, dozens add up to a pause.
+   program.getUniforms();program.getAttributes();programs.delete(program);
+   if(performance.now()-began>slice)break;
+  }
   if(!programs.size)break;
  }
  return !stopped();

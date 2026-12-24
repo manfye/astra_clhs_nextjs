@@ -21,7 +21,17 @@ export function addHighClouds(sky){
    float day=smoothstep(0.35,0.72,vSunDirection.y);
    vec3 clear=retColor*mix(vec3(0.96,0.97,1.0),vec3(0.34,0.62,1.22),day*smoothstep(0.0,0.35,direction.y));
    vec3 vapour=mix(vec3(1.48,1.15,0.93),vec3(1.52,1.65,1.85),day);
-   gl_FragColor=vec4(mix(clear,vapour,cover*0.76*(1.0-sundisk)),1.0);`
+   vec3 air=mix(clear,vapour,cover*0.76*(1.0-sundisk));
+   // The game's dusk: a burning band around the low sun under a violet sky.
+   float dusk=1.0-smoothstep(0.12,0.3,vSunDirection.y);
+   if(dusk>0.0){
+    float up=max(direction.y,0.0),towards=0.5+0.5*dot(normalize(direction.xz+1e-5),normalize(vSunDirection.xz));
+    vec3 band=mix(vec3(0.42,0.25,0.30),vec3(1.75,0.60,0.20),pow(towards,3.0));
+    vec3 evening=mix(band,vec3(0.13,0.13,0.27),smoothstep(0.0,0.42,up));
+    evening=mix(evening,mix(vec3(0.24,0.17,0.24),vec3(1.05,0.36,0.20),pow(towards,4.0)*(1.0-up)),cover*0.8);
+    air=mix(air,evening,dusk);
+   }
+   gl_FragColor=vec4(air,1.0);`
  );
 }
 
@@ -59,7 +69,8 @@ export function finishPenangTerrain(root,sky){
     float lowland=1.0-smoothstep(12.0,200.0,vLandPosition.y);
     // The coastal plain reads as hazy greenery and rooftops, not as cloud.
     vec3 plain=mix(vec3(0.24,0.31,0.19)*(0.82+0.36*mottle),air,0.16+0.80*(1.0-exp(-range/5200.0)));
-    gl_FragColor=vec4(mix(ridge,plain,0.85*lowland),1.0);
+    vec3 evening=mix(vec3(0.30,0.21,0.27),vec3(1.0),smoothstep(0.12,0.3,sun.y));
+    gl_FragColor=vec4(mix(ridge,plain,0.85*lowland)*evening,1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`

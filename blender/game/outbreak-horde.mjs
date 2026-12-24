@@ -160,7 +160,9 @@ export function createHorde(capacity=40,{light=false}={}){
     m.leg.multiplyMatrices(m.base,local(m.joint,side*.095,hips,0,crawl?1.42+leg*.25+settle*.1:rest(-leg*drag-(run?.2:.06),lie?.bent===i?-lie.knee:0)-buckle,0,side*(crawl?.16:rest(.03,lie?.legs[i]))));put('thigh',n*2+i,m.leg);
     m.out.multiplyMatrices(m.leg,local(m.joint,0,-.44,0,rest(.14+(crawl?.1:0)+Math.max(0,leg)*(run?1.25:.7)*drag+(run?.3:0),lie?.bent===i?.05+lie.knee*1.8:.05)+buckle*1.9));put('shin',n*2+i,m.out);
    }
-   local(m.out,a.x+.02,a.y+.021,a.z+.02,-Math.PI/2,0,0,Math.max(.001,rise*(1-sink*2))*a.scale);shadow.setMatrixAt(n,m.out);
+   // The shadow follows the trunk down and lengthens under a fallen body.
+   v.set(0,.12*fall,0).applyMatrix4(m.torso);const sx=v.x,sz=v.z;
+   local(m.out,sx,a.y+.021,sz,-Math.PI/2,0,a.angle+(lie?lie.twist*settle:0)-Math.PI/2,Math.max(.001,rise*(1-sink*2))*a.scale);m.out.scale(s.set(1+.6*fall,1+.1*fall,1));shadow.setMatrixAt(n,m.out);
    n++;
   }
   for(const [name,mesh] of Object.entries(batches)){mesh.count=name==='sac'?sacs:name==='helmet'?helmets:name==='vest'?vests:n*(['arm','thigh','shin'].includes(name)?2:1);mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;

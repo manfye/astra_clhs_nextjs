@@ -68,6 +68,18 @@ try{
  await desktop.waitForTimeout(1300);
  await explorer.getByRole('button',{name:'Resume'}).click();
  await explorer.locator('#outbreak-menu').waitFor({state:'hidden'});await locked(true);
+ // The look speed setting doubles how far the same mouse movement turns the view, and is remembered.
+ const turnedBy=async()=>{
+  const yaw=()=>served.evaluate(()=>Number(document.getElementById('render-stats').dataset.camera.split(',')[3]));
+  await desktop.waitForTimeout(500);const from=await yaw();await served.evaluate(()=>document.dispatchEvent(new MouseEvent('mousemove',{movementX:60})));
+  await desktop.waitForTimeout(600);const by=await yaw()-from;return Math.atan2(Math.sin(by),Math.cos(by));
+ };
+ const usual=await turnedBy();assert(Math.abs(usual)>.03,'Moving the mouse turns the view');
+ await desktop.keyboard.press('Escape');await explorer.getByRole('dialog',{name:'Paused'}).waitFor();
+ await explorer.getByRole('slider',{name:'Look speed'}).focus();for(let i=0;i<10;i++)await desktop.keyboard.press('ArrowRight');
+ assert.equal(await explorer.locator('#outbreak-look-value').textContent(),'200%');assert.equal(await served.evaluate(()=>localStorage.getItem('clhs.outbreak.look')),'200');
+ await desktop.waitForTimeout(1300);await explorer.getByRole('button',{name:'Resume'}).click();await explorer.locator('#outbreak-menu').waitFor({state:'hidden'});await locked(true);
+ assert(Math.abs(await turnedBy()/usual-2)<.05,'Doubling the look speed doubles the turn');
  await desktop.waitForTimeout(300); // Let the game see the capture before the browser takes it back.
  await served.evaluate(()=>document.exitPointerLock());
  await explorer.getByRole('dialog',{name:'Paused'}).waitFor();
@@ -110,6 +122,12 @@ try{
   await loop.locator('#outbreak-play').tap();await loop.locator('#outbreak-cards').waitFor({timeout:60000});assert.equal(await loop.locator('.upgrade-cards button:visible').count(),3);
   for(const box of await Promise.all([0,1,2].map(i=>loop.locator('#outbreak-card-'+i).boundingBox())))assert(box.height>=44&&box.x>=0&&box.x+box.width<=viewport.width,'Cards fit the screen');
   await loop.waitForTimeout(400);await loop.locator('#outbreak-card-1').tap();await loop.locator('#outbreak-cards').waitFor({state:'hidden'});await loop.locator('#outbreak-hud').waitFor();assert(await loop.locator('#outbreak-upgrade').isHidden());
+  // The upgrade button must never sit on the move control.
+  assert(await loop.evaluate(()=>{
+   const button=document.getElementById('outbreak-upgrade');button.hidden=false;const a=button.getBoundingClientRect();button.hidden=true;
+   const sticks=[...document.querySelectorAll('.game-joystick-zone *')].map(e=>e.getBoundingClientRect()).filter(b=>b.width);
+   return a.width>0&&sticks.length>0&&sticks.every(b=>a.right<=b.left||b.right<=a.left||a.bottom<=b.top||b.bottom<=a.top);
+  }),'The upgrade button is clear of the move control');
   if(process.env.SHOTS)await loop.screenshot({path:process.env.SHOTS+'/loop-'+viewport.width+'.png'});
   await loop.close();
  }

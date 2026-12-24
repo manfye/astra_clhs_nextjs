@@ -79,7 +79,7 @@ function makePickups(count=10){
   reset(){for(const item of items)item.mesh.visible=false;},dispose(){box.dispose();band.dispose();shell.dispose();core.dispose();}};
 }
 
-export function createOutbreak({audio,scene,campus,camera,walker,controls,navigation,layout,invalidate,warm,loadStudent,loadUndead,loadWeapons,furnish,invalidateShadow,random=Math.random}){
+export function createOutbreak({audio,scene,campus,camera,walker,controls,navigation,layout,invalidate,warm,loadStudent,loadUndead,loadWeapons,furnish,invalidateShadow,dusk,random=Math.random}){
  const group=new THREE.Group();group.name='Campus zombie escape';
  const light=matchMedia('(pointer: coarse)').matches,survivor=makeSurvivor(),beacon=makeBeacon(),horde=createHorde(capacity,{light}),arms=createArms(),effects=createShotEffects(),pickups=makePickups(),gear=createGear(),merits=createMerits(),savings=createLocker(globalThis.localStorage);
  let progress=createProgress(),boosts=progress.boosts,cards=[],cardsAt=0,offerAt=Infinity,banked=true,threat=0;
@@ -93,12 +93,12 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),coarse=matchMedia('(pointer: coarse)');
  const forward=new THREE.Vector3(),direction=new THREE.Vector3(),side=new THREE.Vector3(),rise=new THREE.Vector3(),point=new THREE.Vector3(),muzzle=new THREE.Vector3(),normal=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);
  let breakables=null,breakablesRequest,disposed=false;
- let mode='escape',siege=null,fuses=[],nextLoot=0,shake=0,met=new Set(),tower=null,towerBell=null,towerReady=0,friends=null,company=[],preparing=null,eager=false,nextClang=0;const armLift=new THREE.Quaternion(),armAxis=new THREE.Vector3(0,0,1);
+ let mode='escape',siege=null,fuses=[],nextLoot=0,shake=0,met=new Set(),tower=null,towerBell=null,towerReady=0,friends=null,company=[],preparing=null,eager=false,nextClang=0,nextThud=0;const armLift=new THREE.Quaternion(),armAxis=new THREE.Vector3(0,0,1);
  const boss=()=>actors.find(a=>a.kind==='titan'&&a.diedAt===undefined);
  let level=levels.normal,help=[],pace=1,student=null,studentRequest,undeadRequest,weaponRequest;
  let snapshot=null,phase='idle',roundStart,openingStart=null,wantedStart,arsenal,health,actors=[],time=0,stage=0,rescued=0,score=0,bestScore=0;
  let safeUntil=0,nextSpawn=0,nextFlood=0,nextHint=0,charged=true,stunnedUntil=0,recoil=0,settle=0,aiming=false,locked=false,bell,signalNear=false;
- let stats,moved,streak=0,streakUntil=0,feedUntil=0,bannerUntil=0,hurtUntil=0,markUntil=0,nextGroan=0,nextBeat=0,nextMerit=0;
+ let stats,moved,streak=0,streakUntil=0,feedUntil=0,bannerUntil=0,hurtUntil=0,markUntil=0,nextGroan=0,nextBeat=0,nextMerit=0,nextWatch=0;
 
  const text=(id,value)=>{const node=$(id);if(node.textContent!==value)node.textContent=value;};
  const target=()=>rescued===rescueGoal?beacon:survivor;
@@ -365,7 +365,10 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
     a.shove.x*=Math.exp(-7*dt);a.shove.z*=Math.exp(-7*dt);if(Math.hypot(a.shove.x,a.shove.z)<.2)a.shove=undefined;
    }
    if(dead){
-    if(!a.landed&&time-a.diedAt>fallTime){a.landed=true;cueAt('thud',a.x,a.z,22,undead[a.kind].heavy?1.6:.8);effects.burst(point.set(a.x,a.y+.06,a.z),'dust',undead[a.kind].heavy?14:5,normal.set(0,-.5,0),a.y);}
+    if(!a.landed&&time-a.diedAt>fallTime){a.landed=true;
+     // Bodies thrown by one explosion land together, and a pile of thuds would only be loud.
+     if(time>nextThud){cueAt('thud',a.x,a.z,22,undead[a.kind].heavy?1.6:.8);nextThud=time+.09;}
+     effects.burst(point.set(a.x,a.y+.06,a.z),'dust',undead[a.kind].heavy?14:5,normal.set(0,-.5,0),a.y);}
     continue;
    }
    const dx=p.x-a.x,dz=p.z-a.z,distance=Math.hypot(dx,dz),rule=undead[a.kind];
@@ -609,15 +612,30 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
   text('chime-state',stunned?'Stunned · '+Math.ceil(stunnedUntil-time)+'s':charged?'Stun the horde for '+(stunSeconds+boosts.stun)+'s':siege?'Ready next wave':'Rescue to recharge');
  }
  function marker(){
-  lootMarker();
+  lootMarker();watchBack();
   const node=$('outbreak-marker');if(!node.style)return;
   node.hidden=target().position.distanceTo(camera.position)<3.4;if(node.hidden)return;
   point.copy(guide);
   point.project(camera);const behind=point.z>1;
   let x=point.x,y=point.y;if(behind){x=-x;y=-.8;const m=Math.max(Math.abs(x),.001);x=x/m*.92;}
-  const wide=innerWidth/2,tall=innerHeight/2;const edge=1-36/wide;x=Math.max(-edge,Math.min(edge,x));y=Math.max(coarse.matches?-.12:-.6,Math.min(.62,y));
+  const wide=innerWidth/2,tall=innerHeight/2;const edge=1-36/wide,right=coarse.matches&&innerHeight<=500?1-190/wide:edge;x=Math.max(-edge,Math.min(right,x));y=Math.max(coarse.matches?-.12:-.6,Math.min(.62,y));
   node.style.transform='translate('+Math.round(wide+x*wide)+'px,'+Math.round(tall-y*tall)+'px) translate(-50%,-50%)';
   text('outbreak-distance',(Number.isFinite(routeLength)?Math.round(routeLength):Math.round(target().position.distanceTo(camera.position)))+' m');node.dataset.kind=rescued===rescueGoal?'beacon':'survivor';
+ }
+ /** Points to the closest zombie that is near enough to strike soon, out of view and not behind a wall. */
+ const warnWithin=5.5;
+ function watchBack(){
+  const node=$('outbreak-near');if(!node.style||time<nextWatch)return;nextWatch=time+.08;
+  const p=camera.position,floor=feet(),half=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect);let best=null,least=warnWithin,from=0;
+  for(const a of actors){
+   if(a.diedAt!==undefined||time-a.bornAt<.35)continue;
+   const dx=a.x-p.x,dz=a.z-p.z,away=Math.hypot(dx,dz);if(away>=least||Math.abs((a.y??floor)-floor)>1.6)continue;
+   const turn=heading()-Math.atan2(dx,dz),side=Math.atan2(Math.sin(turn),Math.cos(turn));
+   if(Math.abs(side)<half+.06||!clearLine(navigation,p.x,p.z,a.x,a.z,floor,a.y??floor))continue;
+   best=a;least=away;from=side;
+  }
+  node.hidden=!best;if(!best)return;
+  node.style.setProperty('--near-from',Math.round(from*180/Math.PI)+'deg');node.style.setProperty('--near',(.4+.55*(1-least/warnWithin)).toFixed(2));
  }
  /** The amber marker of the newest weapon drop, only while it is on screen or beside it. */
  function lootMarker(){
@@ -649,7 +667,7 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
  }
 
  // --- menus and round state
- let round=null,challenge=null;
+ let round=null,challenge=null,lookSpeed=1;
  function lockMouse(){
   if(!canvas)return;
   if(coarse.matches||!canvas.requestPointerLock){setLoose();return;}
@@ -667,7 +685,7 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
  function setKeys(hidden){for(const node of [fire,chime,...['outbreak-reload','outbreak-swap','outbreak-bash','outbreak-aim'].map($)])node.hidden=hidden;if(hidden)$('outbreak-upgrade').hidden=true;}
  function showMenu(kind,title,lines){
   menu.hidden=false;menu.dataset.kind=kind;text('outbreak-menu-title',title);text('outbreak-menu-text',lines);
-  $('outbreak-result').hidden=kind!=='result';$('outbreak-controls').hidden=kind==='result';$('outbreak-levels').hidden=$('outbreak-modes').hidden=kind==='paused';
+  $('outbreak-result').hidden=kind!=='result';$('outbreak-controls').hidden=kind==='result';$('outbreak-levels').hidden=$('outbreak-modes').hidden=kind==='paused';$('outbreak-turning').hidden=kind==='result';
   play.hidden=kind==='result';again.hidden=kind==='briefing';$('outbreak-share').hidden=kind!=='result';
   text('outbreak-play',kind==='paused'?'Resume':'Start escape');text('outbreak-again',kind==='paused'?'Restart':'Play again');
   hud.hidden=true;setKeys(true);$('outbreak-locker').hidden=kind==='paused';$('outbreak-locker').open=kind==='result';$('result-merits-row').hidden=kind!=='result';showLocker();
@@ -683,7 +701,7 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
   buildWalls();void findBreakables();
   phase='running';menu.hidden=true;hud.hidden=false;
   setKeys(false);
-  walker.tune?.({speed:pace*boosts.pace,look:1});canvas?.focus({preventScroll:true});lockMouse();invalidate();
+  walker.tune?.({speed:pace*boosts.pace,look:lookSpeed});canvas?.focus({preventScroll:true});lockMouse();invalidate();
  }
  function pause(){
   if(phase!=='running')return;
@@ -713,11 +731,11 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
   try{return run();}finally{if(kit)kit.visible=shown;}
  }
  function buildWalls(){if(campus&&!walls)walls=withFurniture(()=>createWalls(campus));}
- /** Heavy first-time work happens behind the briefing, a piece at a time. */
+ /** Heavy first-time work happens behind the briefing, a piece at a time, and without pauses once Play is pressed. */
  async function prepareRound(){
-  const rest=()=>new Promise(next=>setTimeout(next,60)),waiting=()=>phase==='briefing';
+  const rest=()=>new Promise(next=>setTimeout(next,eager?0:60)),waiting=()=>phase==='briefing';
   void bringStudent();void bringUndead();void bringWeapons();
-  await rest();await paths.survey(playArea,{stopped:()=>!waiting()});
+  await rest();await paths.survey(playArea,{stopped:()=>!waiting(),hurry:()=>eager});
   await rest();if(waiting()){const p=settleStart();route.flood(p.x,p.z,400,p.floor,playArea);}
   await furnish?.();
   await rest();if(waiting())buildWalls();
@@ -727,7 +745,7 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
  /** One pass over the model, shared by every round. A player who starts early gets it moments later. */
  function findBreakables(){
   if(!campus||!walls)return;
-  return breakablesRequest??=withFurniture(()=>createBreakables({campus,layout,walls,stopped:()=>disposed})).then(found=>{if(!found||disposed){found?.dispose();return;}breakables=found;group.add(found.root);}).catch(error=>{breakablesRequest=undefined;console.warn('Breakable furniture unavailable',error);});
+  return breakablesRequest??=withFurniture(()=>createBreakables({campus,layout,walls,stopped:()=>disposed,pause:()=>new Promise(next=>setTimeout(next,eager?0:16))})).then(found=>{if(!found||disposed){found?.dispose();return;}breakables=found;group.add(found.root);}).catch(error=>{breakablesRequest=undefined;console.warn('Breakable furniture unavailable',error);});
  }
  /** The sculpted zombies replace the simple ones as soon as they arrive. */
  function bringUndead(){return undeadRequest??=loadUndead?.().then(asset=>{if(!disposed){horde.dress(asset.scene);void warm?.(horde.root);invalidate();}}).catch(()=>{undeadRequest=undefined;});}
@@ -749,7 +767,7 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
  function begin(){
   round=null;
   // The same kind of haze as the campus, so no surface has to be rebuilt as the round opens.
-  scene.fog=new THREE.Fog(0x6d7b75,4,hazeOutside);
+  dusk?.(true);scene.fog=new THREE.Fog(0x54444c,4,hazeOutside);
   level=levels[document.querySelector('input[name="outbreak-level"]:checked')?.value]??levels.normal;threat=challenge?0:savings.threat;level=underThreat(level,threat);
   help=[...helpers];for(let i=help.length-1;i>0;i--){const k=Math.floor(random()*(i+1));[help[i],help[k]]=[help[k],help[i]];}pace=1;
   tidy();
@@ -762,8 +780,8 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
   const p=roundStart;if(!walker.start(p.x,p.z,p.x+p.dx,p.z+p.dz,undefined,p.floor)){if(snapshot)exit();return;}
   bank();progress=createProgress({...savings.owned});boosts=progress.boosts;banked=false;offerAt=progress.pending?2.5:Infinity;merits.reset();
   arsenal=createArsenal(boosts);if(boosts.repeater)arsenal.give('repeater');health=createHealth(100+boosts.health);stats={kills:0,heads:0,shots:0,hits:0,smashed:0,waves:0};
-  sites=['front','upstairs','wing'];score=0;award(0);actors=[];time=0;stage=0;rescued=0;nextLoot=38;charged=true;stunnedUntil=0;recoil=settle=0;moved=0;streak=0;
-  safeUntil=0;nextSpawn=1.2;nextFlood=nextHint=nextGroan=nextBeat=nextMerit=0;streakUntil=feedUntil=bannerUntil=hurtUntil=markUntil=0;lastX=p.x;lastZ=p.z;
+  sites=['front','upstairs','wing'];score=0;award(0);actors=[];time=nextClang=nextThud=0;stage=0;rescued=0;nextLoot=38;charged=true;stunnedUntil=0;recoil=settle=0;moved=0;streak=0;
+  safeUntil=0;nextSpawn=1.2;nextFlood=nextHint=nextGroan=nextBeat=nextMerit=nextWatch=0;streakUntil=feedUntil=bannerUntil=hurtUntil=markUntil=0;lastX=p.x;lastZ=p.z;
   for(const key of ['feed','banner','hurt','mark','alert','low'])hud.dataset[key]='';
   release();effects.reset();pickups.reset();chargeRing.setDrawRange(0,0);beacon.visible=false;survivor.visible=true;arms.rig.visible=true;
   camera.updateMatrixWorld(true);
@@ -800,7 +818,7 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
   eager=false;const saved=snapshot;snapshot=null;phase='idle';release();tidy();freeMouse();walker.tune?.({speed:1,look:1});walker.stop();
   group.removeFromParent();arms.rig.removeFromParent();camera.removeFromParent();saved.parent?.add(camera);
   bank();hud.hidden=menu.hidden=$('outbreak-cards').hidden=true;setKeys(true);
-  scene.fog=saved.fog;document.body.classList.remove('outbreak');audio?.game(null);bell?.dispose();bell=null;towerBell?.dispose();towerBell=tower=null;siege=null;camera.rotation.z=0;
+  scene.fog=saved.fog;dusk?.(false);document.body.classList.remove('outbreak');audio?.game(null);bell?.dispose();bell=null;towerBell?.dispose();towerBell=tower=null;siege=null;camera.rotation.z=0;
   if(saved.walking){
    forward.set(0,0,-1).applyQuaternion(saved.rotation);
    walker.start(saved.position.x,saved.position.z,saved.position.x+forward.x,saved.position.z+forward.z,undefined,saved.floor);
@@ -831,7 +849,7 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
   time+=dt;
   const p=camera.position,speed=dt?Math.hypot(p.x-lastX,p.z-lastZ)/dt:0;lastX=p.x;lastZ=p.z;moved+=(speed-moved)*Math.min(1,dt*14);
   const sprinting=moved>4&&!aiming;
-  walker.tune?.({speed:(aiming?.55:1)*pace*boosts.pace,look:aiming?(arsenal.rule.zoom<.5?.32:arsenal.rule.zoom<.7?.5:.7):1,touch:1.7,sprint:true,free:loose});
+  walker.tune?.({speed:(aiming?.55:1)*pace*boosts.pace,look:lookSpeed*(aiming?(arsenal.rule.zoom<.5?.32:arsenal.rule.zoom<.7?.5:.7):1),touch:1.7,sprint:true,free:loose});
   if(loose&&(edge.x||edge.y)){walker.look?.(edge.x*dt*680,edge.y*dt*260);arms.look(edge.x*6,edge.y*3);}
   if(time>=nextFlood){paths.flood(p.x,p.z,44,feet());nextFlood=time+.35;}
   if(!siege&&time>=nextSpawn){
@@ -878,6 +896,13 @@ export function createOutbreak({audio,scene,campus,camera,walker,controls,naviga
  const choices=[...document.querySelectorAll?.('input[name="outbreak-level"]')??[]],levelKey='clhs.outbreak.level';
  try{const saved=localStorage.getItem(levelKey);for(const choice of choices)if(choice.value===saved)choice.checked=true;}catch{/* Storage is optional. */}
  for(const choice of choices)on(choice,'change',()=>{try{localStorage.setItem(levelKey,choice.value);}catch{/* Storage is optional. */}});
+ const looking=$('outbreak-look'),lookKey='clhs.outbreak.look';
+ function setLookSpeed(percent){
+  if(!(percent>=40&&percent<=250))return;
+  lookSpeed=percent/100;looking.value=String(percent);looking.setAttribute('aria-valuetext',percent+'%');text('outbreak-look-value',percent+'%');
+ }
+ try{setLookSpeed(Number(localStorage.getItem(lookKey)));}catch{/* Storage is optional. */}
+ on(looking,'input',()=>{setLookSpeed(Number(looking.value));try{localStorage.setItem(lookKey,looking.value);}catch{/* Storage is optional. */}});
  const trigger=value=>{if(phase!=='running')return;arsenal.hold(value);invalidate();};
  const reload=()=>{if(phase==='running'&&arsenal.reload())audio?.cue('reload');};
  const swap=id=>{if(phase==='running'&&arsenal.swap(id)){audio?.cue('swap');aiming=false;}};

@@ -91,12 +91,12 @@ export function createPaths(navigation,boundary,shared){
   return count;
  }
  /** Check an area ahead of time in short slices, so the first long route does not stall the page. */
- async function survey(area,{stopped=()=>false,slice=5,pause=()=>new Promise(next=>setTimeout(next,8))}={}){
+ async function survey(area,{stopped=()=>false,hurry=()=>false,slice=5,pause=()=>new Promise(next=>setTimeout(next,hurry()?0:8))}={}){
   const c0=Math.max(0,Math.floor((area.x0-left)/cell)),c1=Math.min(columns-2,Math.ceil((area.x1-left)/cell)),r0=Math.max(0,Math.floor((area.z0-top)/cell)),r1=Math.min(rows-2,Math.ceil((area.z1-top)/cell));
   let began=performance.now();
   for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
    const i=r*columns+c;joined(i,i+1);joined(i,i+columns);
-   if(performance.now()-began>slice){await pause();if(stopped())return false;began=performance.now();}
+   if(performance.now()-began>(hurry()?28:slice)){await pause();if(stopped())return false;began=performance.now();}
   }
   return true;
  }

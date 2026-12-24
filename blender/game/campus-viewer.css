@@ -195,6 +195,9 @@ body.outbreak>canvas{outline:0;cursor:none;filter:saturate(.76) contrast(1.05) b
 #outbreak-hud[data-ammo="low"] #outbreak-magazine{color:#ffc86a}#outbreak-hud[data-ammo="empty"] #outbreak-magazine{color:#ff7d62}
 .shooter-hurt{inset:0;opacity:0;transition:opacity .35s;background:radial-gradient(ellipse at center,transparent 38%,#a11c0ea8)}
 .shooter-hurt::after{content:"";position:absolute;left:50%;top:50%;width:250px;height:250px;margin:-125px;border-radius:50%;border:9px solid transparent;border-top-color:#ff5a3c;transform:rotate(var(--hurt-from))}
+/* A zombie close by but out of view: a slim arc on the side it comes from, before it strikes. */
+#outbreak-near{left:50%;top:50%;width:216px;height:216px;margin:-108px;border-radius:50%;border:5px solid transparent;border-top-color:#ffb43c;opacity:var(--near,.5);transform:rotate(var(--near-from,0deg));filter:drop-shadow(0 0 3px #000)}
+#outbreak-hud[data-hurt="on"] #outbreak-near{visibility:hidden}
 #outbreak-hud[data-hurt="on"] .shooter-hurt{opacity:1;transition-duration:.04s}#outbreak-hud[data-low="on"]:not([data-hurt="on"]) .shooter-hurt{opacity:.38}#outbreak-hud[data-low="on"]:not([data-hurt="on"]) .shooter-hurt::after{opacity:0}
 #outbreak-hud[data-alert="frozen"]::before{background:radial-gradient(ellipse at center,transparent 45%,#2f8f9e8c)}
 #outbreak-chime{position:fixed;z-index:7;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translateX(-50%);background:#14231ecc;color:#fff6de;border:1px solid #edbd6b;border-radius:var(--radius);min-width:178px;padding:7px 14px;font-weight:700}
@@ -265,6 +268,7 @@ body.photo :is(.brand,.explore,.tools,.visit,.campus-interact,.mirror-memory,.ga
 @media(pointer:coarse),(max-width:767px){#outbreak-slots{display:none}.shooter-bars{top:max(142px,calc(env(safe-area-inset-top) + 126px));width:min(300px,64vw)}}
 @media(max-height:500px) and (pointer:coarse){.shooter-bars{left:max(22px,env(safe-area-inset-left));top:114px;width:210px;transform:none}}
 .shooter-choice label{-webkit-tap-highlight-color:transparent}
+#outbreak-turning:not([hidden]){display:flex;align-items:center;gap:12px;margin-top:10px;font-size:13px;font-weight:700;color:#ffd58a}#outbreak-look{flex:1;min-width:0;max-width:260px;height:44px;margin:0;accent-color:#ffd58a;touch-action:pan-y}#outbreak-look-value{min-width:44px;color:#f7f4e6;font-variant-numeric:tabular-nums}
 @media(max-height:500px){#outbreak-menu .shooter-actions{position:sticky;bottom:-16px;margin:14px -28px 0;padding:10px 28px 14px;background:#14231e}#outbreak-menu>div{padding-bottom:12px}#outbreak-menu .shooter-choice:not([hidden]){margin-top:12px}}
 /* Merits, upgrade cards and the locker. */
 .shooter-merit{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:10px;margin-top:9px;font-size:13px;font-weight:700;width:190px}.shooter-merit i{height:6px;border-radius:2px;background:linear-gradient(#ffc83d,#ffc83d) left/var(--merit,0%) 100% no-repeat #0b1613b3;transition:background-size .25s}
@@ -286,3 +290,18 @@ body.photo :is(.brand,.explore,.tools,.visit,.campus-interact,.mirror-memory,.ga
 #outbreak-threat button{width:44px;height:44px;padding:0;font-size:20px;font-weight:700;color:#f7f4e6;background:transparent;border:1px solid #f7f4e680;border-radius:var(--radius)}#outbreak-threat button:disabled{opacity:.4;cursor:default}
 /* Upright phones: names of new zombies go below the beacon and Titan bars. */
 @media(max-width:600px) and (min-height:501px){.shooter-banner{top:max(214px,calc(env(safe-area-inset-top) + 198px))}}
+/* Sideways phones: keep the ammunition box below the Fire button. */
+@media(max-height:500px) and (pointer:coarse){.shooter-ammo{padding:3px 10px 4px;line-height:1.1}#outbreak-weapon{font-size:12px}#outbreak-magazine{font-size:28px}#outbreak-reserve{font-size:15px}}
+/* The school front is nearly white in daylight, so game text always sits on its own dark backing. */
+.shooter-merit i,.shooter-health div,.shooter-bars i{background-color:#f7f4e63d}
+.shooter-mission,.shooter-health,.shooter-banner,.shooter-bars:has(div:not([hidden])){background:#0b1613b8;border-radius:6px}
+.shooter-mission{margin:-8px 0 0 -10px;padding:8px 12px 9px 10px}.shooter-health{padding:7px 12px 7px 10px;margin:0 0 -8px -10px}
+.shooter-banner{width:max-content;max-width:min(560px,90vw);padding:10px 20px 12px;box-sizing:border-box}
+.shooter-bars{padding:8px 12px;margin-top:-8px}
+#outbreak-points,#outbreak-feed:not(:empty),#outbreak-distance:not(:empty),#outbreak-loot-name:not(:empty){background:#0b1613a6;border-radius:4px;padding:2px 7px}
+@media(pointer:coarse){.shooter-health{margin:0 0 0 -10px}}
+@media(max-height:500px) and (pointer:coarse){.shooter-mission{padding-bottom:36px}.shooter-health{background:none}.shooter-banner{left:286px;right:180px;top:66px;transform:none;width:auto;padding:6px 12px 8px}.shooter-banner strong{font-size:22px}.shooter-banner span{margin-top:2px;font-size:14px;line-height:1.25}}
+@media(max-height:500px) and (pointer:coarse){.shooter-bars{left:max(14px,calc(env(safe-area-inset-left) - 10px));top:124px;margin:0;padding:4px 10px;gap:3px}
+ /* Clear of the move control, which sits just above. */
+ #outbreak-upgrade:not([hidden]){top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left))}}
+@media(max-width:380px) and (min-height:501px){.shooter-mission{padding-top:5px;padding-bottom:5px}.shooter-merit{margin-top:3px}.shooter-health{top:115px;padding-top:4px;padding-bottom:4px}}

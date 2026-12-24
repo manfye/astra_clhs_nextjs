@@ -27,6 +27,10 @@ export function useTintedGlazing(root,{seeThrough=false}={}){
  return ()=>{for(const callback of restore)callback();};
 }
 
+/** The lawn opens with the baked grass and gains the scanned grass nearby. These tints give both
+ * the same average colour, so the field does not change colour in front of the visitor. */
+export const lawnTint={baked:[1.243,.953,.625],scanned:[.9,1.01,1.35]};
+
 /** Rendering-only refinements; source geometry, UVs and collision remain intact. */
 export function refineCampusMaterials(root){
  const seen=new Set();let surfaceMap,hallFloor;
@@ -38,7 +42,7 @@ export function refineCampusMaterials(root){
    // The exported normal texture repeats 16 times per authored UV tile.
    // Keep subtle short-grass relief; the surface receives external shadows
    // but does not cast depth-map shadows onto itself (visible striping).
-   m.normalScale?.setScalar(.075);m.roughness=.98;m.metalness=0;m.envMapIntensity=.08;
+   m.normalScale?.setScalar(.075);m.roughness=.98;m.metalness=0;m.envMapIntensity=.08;m.color.setRGB(...lawnTint.baked);
    detail(m,'turf');
    for(const texture of [m.map,m.normalMap])if(texture){texture.anisotropy=8;texture.generateMipmaps=true;texture.minFilter=THREE.LinearMipmapLinearFilter;texture.needsUpdate=true;}
   }
@@ -89,7 +93,7 @@ export function addCampusAtmosphere(scene){
  ground.name='Campus / neutral context ground';ground.userData.noCastShadow=true;ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
  let goldenHour=true;const environments=new Map();
  function setGoldenHour(golden){goldenHour=golden;const preset=campusLightPreset(golden);const uniforms=sky.material.uniforms;
-  uniforms.sunPosition.value.fromArray(preset.direction);uniforms.turbidity.value=preset.turbidity;uniforms.rayleigh.value=preset.rayleigh;
+  uniforms.sunPosition.value.fromArray(preset.skyDirection??preset.direction);uniforms.turbidity.value=preset.turbidity;uniforms.rayleigh.value=preset.rayleigh;
   scene.background=new THREE.Color(preset.horizon);scene.fog.color.set(preset.horizon);
  }
  function environment(renderer){

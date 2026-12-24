@@ -177,7 +177,7 @@ The classroom duty board (`campus-chalkboard.mjs`) keeps its chalk in a bitmap. 
 
 ## Lean campus model
 
-Visitors download `blender/web-assets/campus/campus-lean.glb`, built from the complete campus by `npm run build:lean`. It joins duplicate corners, simplifies small rounded objects within 2 to 6 mm, halves the loose leaves in the planters and removes slivers scattered over the field. Packaging uses it only while its recorded hash matches the complete model. `FULL_CAMPUS=1 npm run prepare:campus` packages the complete model for comparison.
+Visitors download `blender/web-assets/campus/campus-lean.glb`, built from the complete campus by `npm run build:lean`. It leaves out pieces that the viewer always cuts away before the first view, such as roof tiles under the newer roofs. After changing those cuts, run `npm run record:cuts` against a local server and then `npm run build:lean`; `npm run test:graphics` fails if the two no longer agree. It joins duplicate corners, simplifies small rounded objects within 2 to 6 mm, halves the loose leaves in the planters and removes slivers scattered over the field. Packaging uses it only while its recorded hash matches the complete model. `FULL_CAMPUS=1 npm run prepare:campus` packages the complete model for comparison.
 
 `campus-grass.mjs` draws short grass near a visitor on the front field at high detail. The planting is illustrative.
 

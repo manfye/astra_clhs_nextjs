@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import {form6FrontageBays} from './campus-building-windows.mjs';
 import {bellPassage} from './campus-bell-passage-layout.mjs';
 import {projectSurface} from './campus-scanned-finishes.mjs';
+import {lawnTint} from './campus-appearance.mjs';
 import {cutMaterialBatches} from './geometry-cutout.mjs';
 
 function fitGroundFinishes(root,kit){
@@ -30,7 +31,7 @@ function fitGroundFinishes(root,kit){
   const mat=mesh.material;
   if(grass&&mat.name==='Game / Landscape / mixed tropical turf'&&mat.map!==grass.map){
    if(mat.map)textures.add(mat.map);
-   mat.map=grass.map;mat.needsUpdate=true;
+   mat.map=grass.map;mat.color.setRGB(...lawnTint.scanned);mat.needsUpdate=true;
   }
   const paved=mat.name==='Game / Landscape / aged concrete paving'||mesh.name==='Street / pavement';
   const outside=mesh.name==='Street / approximate asphalt extent'||mesh.name==='Street / approximate entrance apron';

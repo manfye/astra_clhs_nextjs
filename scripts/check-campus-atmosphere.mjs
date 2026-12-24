@@ -32,13 +32,16 @@ scene.add(terrain.scene);
 const sun=new THREE.DirectionalLight(),fill=new THREE.HemisphereLight(),camera=new THREE.PerspectiveCamera();camera.position.set(7,7,-140);scene.add(sun,fill);
 const renderer={shadowMap:{}},controls={target:new THREE.Vector3(7,8,-105)},walker={active:false};
 const lighting=installCampusLighting({scene,camera,renderer,sun,fill,controls,walker,canopyBatches:[]});
-for(const golden of [false,true]){
+for(const golden of [false,'dusk',true]){
  atmosphere.setGoldenHour(golden);lighting.setGoldenHour(golden);
  const preset=campusLightPreset(golden);
  assert.equal(fill.intensity,preset.fillIntensity);assert.equal(fill.color.getHexString(),preset.skyFill.slice(1));assert.equal(fill.groundColor.getHexString(),preset.groundFill.slice(1));
  assert.equal(renderer.toneMappingExposure,preset.exposure);assert.equal(scene.environmentIntensity,preset.environmentIntensity);
  const actual=sun.position.clone().sub(sun.target.position).normalize();
- assert(actual.dot(atmosphere.sky.material.uniforms.sunPosition.value.clone().normalize())>.99999,'sky sun matches cast-shadow direction');
+ const shown=atmosphere.sky.material.uniforms.sunPosition.value.clone().normalize();
+ // The game's dusk shows its sun lower than it shines, so shadows stay playable; both keep one bearing.
+ if(golden==='dusk'){assert(shown.y<.12&&shown.y>0&&shown.y<actual.y,'the dusk sun sits just above the horizon');actual.y=shown.y=0;actual.normalize();shown.normalize();}
+ assert(actual.dot(shown)>.99999,'sky sun matches cast-shadow direction');
  assert(!atmosphere.sky.castShadow,'sky cannot occlude campus sunlight');
  assert(!atmosphere.ground.castShadow,'context ground cannot shadow campus');
  const version=sun.shadow.camera.projectionMatrix.clone();lighting.update();assert.deepEqual(sun.shadow.camera.projectionMatrix.elements,version.elements,'idle lighting remains cached');
