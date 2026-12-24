@@ -9,6 +9,8 @@ import {installGalleryLight} from './campus-gallery-light.mjs';
 import {finishPenangTerrain} from './campus-landscape.mjs';
 import {addAcademicWingRoofs,refineForm6Roof,updateAcademicRoofDetail} from './campus-building-roofs.mjs';
 import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from './campus-building-windows.mjs';
+import {createHallSight} from './campus-hall-sight.mjs';
+import {hiddenFromHall} from './campus-hall-hidden.mjs';
 import {openBellPassage} from './campus-bell-passage.mjs';
 import {addHeritageWalkway} from './campus-heritage-walkway.mjs';
 import {inReplacementArea} from '../../data/comprehensive-building-study.mjs';
@@ -318,11 +320,15 @@ function frame(time){
  schoolMemories?.update(onGround);
  walkDetail?.updateRoomLight(camera);
  if(updateAcademicRoofDetail(academicRoofs,camera,renderer.domElement.height))lighting?.invalidate();
+ // Shadows drawn from inside the hall lack the trees outside, so walking out redraws them.
+ hallSight??=createHallSight(scene,hiddenFromHall);if(hallSight.leaving(camera))lighting?.invalidate();
  lighting?.update();
  grass?.update(camera,quality,time);
  if(dirty||active||flying||orbitMoving){
   renderer.info.reset();
-  try{renderer.render(scene,camera);}
+  try{
+   hallSight.draw(camera,()=>renderer.render(scene,camera));
+  }
   catch(error){
    console.error(error);
    graphicsLost=true;openingFailed('The browser could not render the 3D view.');
@@ -354,7 +360,7 @@ function frame(time){
  }
  if(continuing)invalidate();
 }
-let grass,studentTask,basketballTask,outbreak,walkDetail,guestNotes,schoolMemories;
+let hallSight,grass,studentTask,basketballTask,outbreak,walkDetail,guestNotes,schoolMemories;
 const closeDetails=[];
 function loadOnApproach(resource,inView){
  closeDetails.push({resource,inView});
@@ -629,7 +635,8 @@ try{
     if(!outbreak){
      const {createOutbreak}=await import('./campus-outbreak.mjs');
      if(disposed)return;
-     outbreak=createOutbreak({audio,scene,campus:campus.scene,camera,walker,controls,navigation,layout:data,invalidate});
+     outbreak=createOutbreak({audio,scene,campus:campus.scene,camera,walker,controls,navigation,layout:data,invalidate,
+      warm:root=>warmSurfaces({renderer,scene,camera,root,stopped:()=>disposed||graphicsLost}).catch(()=>{}),loadStudent:()=>load('./student/student-game.glb'),furnish:()=>furnishingTask.load(),invalidateShadow:()=>lighting.invalidate()});
     }
     if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value),shared?.kind==='beat'?shared:null);
    }catch(error){if(!disposed){if(!outbreak?.active)audio.game(null);console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}

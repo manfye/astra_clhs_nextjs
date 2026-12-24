@@ -43,6 +43,7 @@ export function createWalls(root,area=core){
  const place=first.slice(),members=new Uint32Array(first[first.length-1]);
  for(let i=0;i<count;i++){const [c0,c1,r0,r1]=span(i);for(let r=r0;r<=r1;r++)for(let k=c0;k<=c1;k++)members[place[r*columns+k]++]=i;}
 
+ let struck=-1;const gone=new Uint8Array(count);
  function meet(i,o,d){
   const s=i*9,ax=store[s],ay=store[s+1],az=store[s+2],ux=store[s+3]-ax,uy=store[s+4]-ay,uz=store[s+5]-az,vx=store[s+6]-ax,vy=store[s+7]-ay,vz=store[s+8]-az;
   const px=d.y*vz-d.z*vy,py=d.z*vx-d.x*vz,pz=d.x*vy-d.y*vx,det=ux*px+uy*py+uz*pz;
@@ -52,6 +53,21 @@ export function createWalls(root,area=core){
   const t=(vx*qx+vy*qy+vz*qz)/det;return t>.02?t:Infinity;
  }
  return {triangles:count,contains:(x,z)=>x>area.x0&&x<area.x1&&z>area.z0&&z<area.z1,
+  /** Let shots pass where an object has been destroyed. */
+  clear({x0,x1,y0,y1,z0,z1}){
+   for(let r=clamp(Math.floor(z0-area.z0),rows);r<=clamp(Math.floor(z1-area.z0),rows);r++)for(let k=clamp(Math.floor(x0-area.x0),columns);k<=clamp(Math.floor(x1-area.x0),columns);k++)for(let i=first[r*columns+k];i<first[r*columns+k+1];i++){
+    const s=members[i]*9;let held=true,above=false;
+    for(let e=0;e<9&&held;e+=3){const x=store[s+e],y=store[s+e+1],z=store[s+e+2];held=x>=x0&&x<=x1&&y>=y0-.02&&y<=y1&&z>=z0&&z<=z1;above||=y>y0+.015;}
+    if(held&&above)gone[members[i]]=1;
+   }
+  },
+  restore(){gone.fill(0);},
+  /** Which way the last struck surface faces, turned towards the shot. */
+  facing(target,d){
+   if(struck<0)return target.set(0,1,0);
+   const s=struck*9;e1.set(store[s+3]-store[s],store[s+4]-store[s+1],store[s+5]-store[s+2]);e2.set(store[s+6]-store[s],store[s+7]-store[s+1],store[s+8]-store[s+2]);
+   target.crossVectors(e1,e2).normalize();return target.dot(d)>0?target.negate():target;
+  },
   /** Distance to the first solid surface along a unit direction, or Infinity. */
   cast(o,d,range){
    let enter=0,leave=range;
@@ -66,7 +82,7 @@ export function createWalls(root,area=core){
    let nextX=d.x===0?Infinity:enter+(d.x>0?col+1-x:x-col)*wx,nextZ=d.z===0?Infinity:enter+(d.z>0?row+1-z:z-row)*wz;
    while(col>=0&&row>=0&&col<columns&&row<rows){
     const cell=row*columns+col,exit=Math.min(nextX,nextZ);
-    for(let i=first[cell];i<first[cell+1];i++){const t=meet(members[i],o,d);if(t<best)best=t;}
+    for(let i=first[cell];i<first[cell+1];i++){if(gone[members[i]])continue;const t=meet(members[i],o,d);if(t<best){best=t;struck=members[i];}}
     if(best<=exit||exit>leave)break;
     if(nextX<nextZ){col+=sx;nextX+=wx;}else{row+=sz;nextZ+=wz;}
    }

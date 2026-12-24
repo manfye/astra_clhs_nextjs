@@ -34,6 +34,7 @@ try{
  const frames=()=>served.evaluate(()=>Number(document.querySelector('#render-stats').dataset.frames));
  await explorer.getByRole('dialog',{name:'Zombie escape'}).waitFor();
  assert.equal(await explorer.locator('#outbreak-hud').isVisible(),false,'Nothing starts before the briefing is read');
+ assert.equal(await explorer.locator('input[name=outbreak-mode]').count(),2);
  await explorer.getByRole('button',{name:'Start escape'}).click();
  await locked(true);
  await explorer.locator('#outbreak-status').filter({hasText:'Find survivor 1 of 3'}).waitFor();

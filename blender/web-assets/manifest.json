@@ -184,11 +184,11 @@
     },
     {
       "source": "student/student-game.glb",
-      "source_sha256": "fa5cd43ea26ee765031c03e15b526f2ea83fe677dafe02dd2ec49f72e9af1a3d",
-      "optimized_sha256": "ce720a9fdc7004be7bbe4a4ee424f05193a16ebd3da935600e65fdc3a48f147c",
-      "original_bytes": 1189984,
-      "optimized_bytes": 547132,
-      "converted_images": 1,
+      "source_sha256": "88c78b1f2f731003e264fc7eb5a70eb417d930340b7eb1af166dfc11088a65ef",
+      "optimized_sha256": "2e714367d85f379ff0cf45f9532ee1f248c71ce4f5e81315842221f8235d3cdb",
+      "original_bytes": 1033200,
+      "optimized_bytes": 674900,
+      "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true
     },

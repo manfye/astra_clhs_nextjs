@@ -133,12 +133,14 @@
  <div class="shooter-sight" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
  <span id="outbreak-feed" aria-hidden="true"></span>
  <div id="outbreak-marker" aria-hidden="true"><i></i><span id="outbreak-distance"></span></div>
+ <div id="outbreak-loot" aria-hidden="true" hidden><i></i><span id="outbreak-loot-name"></span></div>
+ <div class="shooter-bars"><div id="outbreak-beacon" hidden><span>Beacon</span><i></i></div><div id="outbreak-boss" hidden><span>Titan</span><i></i></div></div>
  <div class="shooter-health" role="group" aria-label="Health"><span id="outbreak-health">100</span><div><i></i></div></div>
- <div class="shooter-ammo" role="group" aria-label="Ammunition"><span id="outbreak-weapon"></span><p><span id="outbreak-magazine"></span><small id="outbreak-reserve"></small></p></div>
+ <div class="shooter-ammo" role="group" aria-label="Ammunition"><span id="outbreak-slots" aria-hidden="true"></span><span id="outbreak-weapon"></span><p><span id="outbreak-magazine"></span><small id="outbreak-reserve"></small></p></div>
 </section>
 <button id="outbreak-fire" aria-keyshortcuts="Enter" hidden>Fire</button>
 <button id="outbreak-reload" class="shooter-key" aria-keyshortcuts="R" hidden>Reload</button>
-<button id="outbreak-swap" class="shooter-key" aria-keyshortcuts="1 2" hidden>Swap</button>
+<button id="outbreak-swap" class="shooter-key" aria-keyshortcuts="1 2 3 4 5" hidden>Swap</button>
 <button id="outbreak-aim" class="shooter-key" aria-keyshortcuts="C" aria-pressed="false" hidden>Aim</button>
 <button id="outbreak-bash" class="shooter-key" aria-keyshortcuts="V" hidden>Bash</button>
 <button id="outbreak-chime" hidden aria-keyshortcuts="Space">Ring bell <kbd>Space</kbd><small id="chime-state">Stun the horde for 3s</small></button>
@@ -146,13 +148,15 @@
  <h2 id="outbreak-menu-title"></h2><p id="outbreak-menu-text"></p>
  <dl id="outbreak-controls">
   <div><dt>WASD</dt><dd>Move, Shift to sprint</dd></div><div><dt>Mouse</dt><dd>Look, left to fire, right to aim</dd></div>
-  <div><dt>R</dt><dd>Reload</dd></div><div><dt>1 2 or wheel</dt><dd>Switch weapon</dd></div>
+  <div><dt>R</dt><dd>Reload</dd></div><div><dt>1 to 5 or wheel</dt><dd>Switch weapon</dd></div>
   <div><dt>V</dt><dd>Bash</dd></div><div><dt>Space</dt><dd>Bell, stuns the horde</dd></div>
  </dl>
  <p class="shooter-touch">Left pad moves, and pushing it further sprints. Drag the scene to look. Hold Fire to shoot, and slide it to steer.</p>
+ <fieldset id="outbreak-modes" class="shooter-choice"><legend>Mode</legend><label><input type="radio" name="outbreak-mode" value="escape" checked>Full escape</label><label><input type="radio" name="outbreak-mode" value="defence">Hall defence</label></fieldset>
+ <fieldset id="outbreak-levels" class="shooter-choice"><legend>Difficulty</legend><label><input type="radio" name="outbreak-level" value="easy">Easy</label><label><input type="radio" name="outbreak-level" value="normal" checked>Normal</label><label><input type="radio" name="outbreak-level" value="hard">Hard</label></fieldset>
  <dl id="outbreak-result" hidden>
   <div><dt>Score</dt><dd><span id="result-score"></span> <small id="result-best"></small></dd></div><div><dt>Time</dt><dd id="result-time"></dd></div>
-  <div><dt>Kills</dt><dd id="result-kills"></dd></div><div><dt>Headshots</dt><dd id="result-heads"></dd></div><div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div>
+  <div><dt>Kills</dt><dd id="result-kills"></dd></div><div><dt>Headshots</dt><dd id="result-heads"></dd></div><div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div><div><dt>Things smashed</dt><dd id="result-smashed"></dd></div>
  </dl>
  <div class="shooter-actions"><button id="outbreak-play">Start escape</button><button id="outbreak-again" hidden>Play again</button><button id="outbreak-share" hidden>Share score</button><button id="outbreak-exit">Leave game</button></div>
  <div id="outbreak-sound"></div>

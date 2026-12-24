@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import {createOutbreak} from '../blender/game/campus-outbreak.mjs';
 import {createPaths} from '../blender/game/outbreak-paths.mjs';
-import {createArsenal,createHealth,damageAt,weapons} from '../blender/game/outbreak-rules.mjs';
+import {createArsenal,createHealth,chooseKind,damageAt,defence,special,stages,undead,waveRule,weapons} from '../blender/game/outbreak-rules.mjs';
 import {indoors} from '../blender/game/outbreak-places.mjs';
 import {createWalls} from '../blender/game/outbreak-walls.mjs';
 import {createCampusNavigation} from '../blender/game/campus-navigation.mjs';
@@ -26,6 +26,15 @@ import {destinations} from '../blender/game/campus-destinations.mjs';
  for(let i=0;i<30;i++)health.update(.1);assert(health.value>40,'Health returns after a quiet spell');assert(health.hurt(200));
 }
 
+// Found weapons join the ones already carried, and a second one refills it.
+{
+ const gun=createArsenal();assert.equal(gun.swap(2),false,'Nothing in the third slot yet');assert(gun.give('rail'));assert.equal(gun.current,'rail');
+ for(let t=0;t<.5;t+=.01)gun.update(.01);gun.hold(true);assert.deepEqual(gun.update(.01),['shot']);gun.hold(false);assert.equal(gun.magazine,4);
+ assert.equal(gun.give('rail'),false);assert.equal(gun.magazine,5);assert(gun.swap());assert.equal(gun.current,'rifle','The wheel goes round every weapon');assert(gun.swap(2));assert.deepEqual(gun.carried,['rifle','scatter','rail']);
+ for(const {mix} of [...stages,...[1,2,3,4,5,9].map(waveRule)]){assert(Object.keys(mix).every(kind=>undead[kind]));assert(Object.values(mix).reduce((a,b)=>a+b)<.95,'Walkers stay in the mix');assert.equal(chooseKind(mix,()=>.9999),'walker');}
+ assert.equal(waveRule(defence.waves).titans,1);assert(waveRule(8).count>waveRule(5).count);assert(special.every(id=>weapons[id]));
+}
+
 // --- campus and page doubles
 const data=name=>JSON.parse(fs.readFileSync(new URL('../blender/game/'+name,import.meta.url)));
 const layout=data('campus/navigation.json');
@@ -39,7 +48,7 @@ const records=new Map();
 globalThis.localStorage={getItem:key=>records.get(key)??null,setItem:(key,value)=>records.set(key,value)};
 globalThis.document=Object.assign(new EventTarget(),{body:{classList:{add(){},remove(){}}},querySelector(){return null;},getElementById:el});
 const press=id=>el(id).dispatchEvent(new Event('click'));
-let seed=7;const random=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
+let seed=Number(process.env.SEED??7);const random=()=>{seed=seed*16807%2147483647;return seed/2147483647;};
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
 const controls={target:new THREE.Vector3(),update(){}};
 const walker={active:false,floor:0,start(x,z,tx,tz,look,feet){
@@ -47,16 +56,25 @@ const walker={active:false,floor:0,start(x,z,tx,tz,look,feet){
  this.floor=floor;this.active=true;camera.position.set(x,floor+1.68,z);
  camera.lookAt(tx,camera.position.y,tz);return true;
 },stop(){this.active=false;}};
-const game=createOutbreak({scene,camera,walker,controls,navigation,layout,invalidate(){},random});
+const heard=[],audio={cue:(name,volume,place)=>{if(place)heard.push({name,...place});},game(){}};
+const game=createOutbreak({audio,scene,camera,walker,controls,navigation,layout,invalidate(){},random});
+{
+ // Looking ahead in slices must give the same routes as working them out on demand.
+ const area={x0:-20,x1:30,z0:-125,z1:-90},ahead=createPaths(navigation,layout.boundary),cold=createPaths(navigation,layout.boundary);
+ assert(await ahead.survey(area,{pause:async()=>{}}));assert.equal(ahead.flood(7,-119,60,undefined,area),cold.flood(7,-119,60,undefined,area));
+ assert.equal(await createPaths(navigation,layout.boundary).survey(area,{slice:0,pause:async()=>{},stopped:()=>true}),false,'Closing the briefing stops the work');
+}
 const route=createPaths(navigation,layout.boundary),dt=1/30,aim=new THREE.Vector3(),wanted=new THREE.Quaternion(),look=new THREE.Object3D();
 const key=(type,code)=>{const e=new Event(type,{cancelable:true});Object.defineProperties(e,{code:{value:code},target:{value:{tagName:'CANVAS'}}});window.dispatchEvent(e);};
 
 /** Walks to each signal, turning at a human pace and shooting whatever comes close. */
-function play(limit=420,spawn){
- const visited=[];let routed=null,firing=false,mostAlive=0,highest=0,inside=0;
+function play(limit=900){
+ const visited=[];let routed=null,firing=false,mostAlive=0,highest=0,inside=0,waves=0;
  for(let t=0;t<limit&&game.running;t+=dt){
-  const {goal,actors,held,magazine}=game.state,p=camera.position;
-  if(routed!==goal||!routed.at?.equals(goal)){route.flood(goal.x,goal.z,400,goal.y);routed=goal;visited.push(game.state.site);routed.at=goal.clone();}
+  const {goal:signal,actors,siege,magazine,gear}=game.state,p=camera.position;
+  // Between waves, walk to the nearest weapon on offer. Otherwise stay by the beacon.
+  const pick=siege?.rest>0?gear.offers().map(s=>s.g.position).sort((a,b)=>a.distanceTo(p)-b.distanceTo(p))[0]:null,goal=pick??signal,held=siege&&!pick&&signal.distanceTo(p)<4.5;if(siege)waves=Math.max(waves,siege.wave);
+  if(routed!==goal||!routed.at?.equals(goal)){route.flood(goal.x,goal.z,400,goal.y);routed=goal;if(goal===signal&&game.state.site!==visited.at(-1))visited.push(game.state.site);routed.at=goal.clone();}
   const alive=actors.filter(a=>a.diedAt===undefined&&a.head);mostAlive=Math.max(mostAlive,alive.length);
   const threat=alive.filter(a=>Math.abs(a.floor-walker.floor)<1.5).map(a=>({a,d:Math.hypot(a.x-p.x,a.z-p.z)})).sort((x,y)=>x.d-y.d)[0];
   highest=Math.max(highest,walker.floor);if(indoors(p.x,p.z,walker.floor))inside+=dt;
@@ -64,7 +82,8 @@ function play(limit=420,spawn){
   const danger=threat&&threat.d<11;
   look.position.copy(p);if(danger)aim.set(threat.a.head.x,threat.a.head.y-.12,threat.a.head.z);else aim.set(next.x,p.y,next.z);
   if(aim.distanceTo(p)>.2){const m=new THREE.Matrix4().lookAt(p,aim,new THREE.Vector3(0,1,0));wanted.setFromRotationMatrix(m);camera.quaternion.rotateTowards(wanted,dt*3.4);}
-  const should=Boolean(danger&&camera.quaternion.angleTo(wanted)<.05);
+  // Weapons that fire once per press need the trigger let go in between.
+  const should=Boolean(danger&&camera.quaternion.angleTo(wanted)<.05&&(weapons[game.state.weapon].automatic||!firing));
   if(should!==firing){key(should?'keydown':'keyup','Enter');firing=should;}
   if(!danger&&magazine<12)press('outbreak-reload');
   if(threat?.d<2)press('outbreak-bash');
@@ -73,14 +92,16 @@ function play(limit=420,spawn){
    const step=Math.min(d,(danger?2:3.6)*dt),m=navigation.move({x:p.x,z:p.z,floor:walker.floor},(next.x-p.x)/d*step,(next.z-p.z)/d*step);
    walker.floor=m.floor;p.set(m.x,m.floor+1.68,m.z);
   }
+  // Circling the beacon is what keeps a defender clear of the spitters.
+  if(held){const turn=t*.75,x=signal.x+Math.cos(turn)*3.1-p.x,z=signal.z+Math.sin(turn)*3.1-p.z,far=Math.hypot(x,z)||1,step=Math.min(far,2.6*dt),m=navigation.move({x:p.x,z:p.z,floor:walker.floor},x/far*step,z/far*step);walker.floor=m.floor;p.set(m.x,m.floor+1.68,m.z);}
   game.update(dt);
  }
  if(firing)key('keyup','Enter');
- return {...game.state,mostAlive,highest,inside,visited};
+ return {...game.state,mostAlive,highest,inside,visited,waves};
 }
 
-const results=[];
-for(const destination of destinations){
+const results=[],only=Number(process.env.ROUNDS??0);
+for(const destination of only?destinations.slice(0,only):destinations){
  camera.position.set(0,120,0);game.start(destination);
  assert(game.active&&!game.running,'The briefing waits for the player');
  assert(camera.position.y===120&&!walker.active&&!camera.children.some(o=>o.visible),'The briefing keeps the opening view');assert(!el('outbreak-menu').hidden);
@@ -98,6 +119,7 @@ for(const destination of destinations){
  before.forEach(([x,z],i)=>assert(Math.hypot(game.state.actors[i].x-x,game.state.actors[i].z-z)<1e-6,'The bell stops the horde'));
  const end=play();
  results.push({name:destination.name,won:el('outbreak-menu-title').textContent==='Everyone made it',...end});
+ if(end.phase!=='finished')console.log('Still running:',destination.name,JSON.stringify({...end.siege,rule:0}),'player',camera.position.toArray().map(n=>+n.toFixed(1)).join(),'goal',end.goal.toArray().map(n=>+n.toFixed(1)).join(),JSON.stringify(end.actors.map(a=>[a.kind,+a.x.toFixed(1),+a.z.toFixed(1),+a.floor.toFixed(1),Math.round(a.health),a.aimed,a.strike&&+a.strike.toFixed(1),+(a.shove?.x??0).toFixed(1)])),'t',Math.round(end.time),end.magazine,end.reserve,end.weapon);
  assert.equal(end.phase,'finished','A round ends at '+destination.name);
  if(end.rescued===3){
   assert.deepEqual(end.visited.slice(0,3).map(s=>s.kind).sort(),['front','upstairs','wing'],'Every rescue is in another part of the school');
@@ -107,9 +129,9 @@ for(const destination of destinations){
  press('outbreak-exit');
  assert(!game.active&&!walker.active);assert.equal(camera.position.y,120);assert.equal(camera.children.length,0);
 }
-if(process.argv.includes('--table'))for(const r of results)console.log(r.won?'won ':'lost',r.name.padEnd(30),'rescued',r.rescued,'time',Math.round(r.time),'kills',r.stats.kills,'heads',r.stats.heads,'acc',Math.round(r.stats.hits/r.stats.shots*100),'health',Math.round(r.health),'crowd',r.mostAlive,'indoors',Math.round(r.inside/r.time*100)+'%','top',r.highest.toFixed(1),r.visited.map(s=>s.kind[0]).join(''));
+if(process.argv.includes('--table'))for(const r of results)console.log(r.won?'won ':'lost',r.name.padEnd(30),'rescued',r.rescued,'time',Math.round(r.time),'kills',r.stats.kills,'heads',r.stats.heads,'acc',Math.round(r.stats.hits/r.stats.shots*100),'health',Math.round(r.health),'crowd',r.mostAlive,'indoors',Math.round(r.inside/r.time*100)+'%','waves',r.waves,'guns',r.carried.length,'top',r.highest.toFixed(1),r.visited.map(s=>s.kind[0]).join(''));
 const wins=results.filter(r=>r.won).length;
-assert(wins>=results.length*.4,'A steady player can win: '+wins+' of '+results.length);
+assert(only||wins>=results.length*.4,'A steady player can win: '+wins+' of '+results.length);
 assert(results.every(r=>r.stats.kills>0));assert.equal(records.size,1);
 
 // A pane, a desk and a doorway: only solid surfaces stop a shot.
@@ -123,6 +145,45 @@ assert(results.every(r=>r.stats.kills>0));assert.equal(records.size,1);
  from.y=.5;assert(Math.abs(walls.cast(from,east,30)-3)<1e-4);from.set(-200,1.6,-60);assert(Math.abs(walls.cast(from,east,300)-204.9)<1e-3,'Shots from the field reach the building');
 }
 
+// The bronze bell, armour, chain explosions and the standalone defence.
+{
+ const pivot=new THREE.Group();pivot.name='Bell swing pivot';pivot.position.set(-30,6.2,-70);pivot.add(new THREE.Mesh(new THREE.SphereGeometry(.5),new THREE.MeshBasicMaterial()));scene.add(pivot);pivot.updateMatrixWorld(true);
+ const step=(n=1)=>{for(let i=0;i<n;i++)game.update(dt);},fireOnce=()=>{key('keydown','Enter');step();key('keyup','Enter');step(4);};
+ const stand=(x,z,tx,ty,tz)=>{walker.floor=navigation.floorAt(x,z);camera.position.set(x,walker.floor+1.68,z);camera.lookAt(tx,ty,tz);};
+ camera.position.set(0,120,0);game.start(destinations[0]);press('outbreak-play');step(20);
+ stand(-34,-75,-30,6.2,-70);const quiet=game.state.score;fireOnce();
+ assert(game.state.score>quiet,'A shot rings the bell');assert.equal(el('outbreak-banner-title').textContent,'The school bell');game.update(dt);
+ assert(game.state.actors.every(a=>a.stunned),'The bell freezes everyone');assert.notEqual(pivot.rotation.z,0,'The bell swings');
+ const twice=game.state.score;step(20);stand(-34,-75,-30,6.2,-70);fireOnce();assert.equal(game.state.score,twice,'Ringing it again so soon does not freeze them again');
+ press('outbreak-exit');assert.equal(pivot.rotation.z,0);
+
+ const page=document.querySelector;document.querySelector=q=>q.includes('outbreak-mode')?{value:'defence'}:null;
+ game.start(destinations[0]);press('outbreak-play');let {siege,gear,goal}=game.state;
+ assert.equal(game.state.mode,'defence');assert(siege&&!siege.wave);assert.equal(gear.offers().length,3,'Three weapons to choose from');assert(gear.canisters.some(c=>c.live));
+ const offer=gear.offers()[0],id=offer.id;stand(offer.g.position.x,offer.g.position.z,goal.x,1.6,goal.z);step();
+ assert.equal(game.state.weapon,id);assert.equal(gear.offers().length,0,'Taking one closes the others');
+ siege.rest=.01;step(60);assert.equal(siege.wave,1);assert(game.state.actors.length>0);
+ // Two bursters side by side: shooting one sets off the other, and both hurt the guard between them.
+ stand(goal.x,goal.z+4,goal.x,1.6,goal.z-4);siege.left=0;const [a,b,c]=[...game.state.actors,...game.state.actors,...game.state.actors];game.state.actors.length=0;
+ const make=(from,kind,x)=>Object.assign({...from},{kind,helmet:kind==='guard',health:undead[kind].health,scale:1,x,z:goal.z-4,y:goal.y,floor:goal.y,bornAt:-9,strike:undefined,shove:undefined,diedAt:undefined,head:undefined});
+ const left=make(a,'burster',goal.x-1),guard=make(b,'guard',goal.x),right=make(c,'burster',goal.x+1);game.state.actors.push(left,guard,right);left.health=1;step();
+ gear.addCanister({x:left.x,z:left.z,floor:goal.y});camera.lookAt(left.x,goal.y+.5,left.z);while(game.state.weapon!=='rifle')press('outbreak-swap');step(20);camera.lookAt(left.x,goal.y+.5,left.z);
+ const kills=game.state.stats.kills;fireOnce();step(30);assert.equal(game.state.stats.kills-kills,3,'One canister sets off the whole group');
+ step(3);assert(siege.rest>0,'The wave is cleared');assert.equal(gear.offers().length,3,'The next choice opens');
+ // A canister to the right is heard on the right, and one behind is duller.
+ const listen=(dx,dz)=>{heard.length=0;stand(goal.x,goal.z+8,goal.x,goal.y+1.68,goal.z);siege.rest=9;const can=gear.addCanister({x:goal.x+dx,z:goal.z+8+dz,floor:goal.y});camera.lookAt(can.x,goal.y+.5,can.z);while(game.state.weapon!=='rifle')press('outbreak-swap');step(20);camera.lookAt(can.x,goal.y+.5,can.z);key('keydown','Enter');step();key('keyup','Enter');camera.lookAt(goal.x,goal.y+1.68,goal.z);heard.length=0;step(6);return heard.find(h=>h.name==='blast');};
+ const east=listen(7,0),west=listen(-7,0),front=listen(0,-7),back=listen(0,7);
+ assert(east.pan>.5&&west.pan<-.5,'Sounds come from their side');assert(Math.abs(front.pan)<.2&&back.muffle>front.muffle,'and are duller from behind');
+ // One wedged outside is sent round again, so the wave can still end.
+ siege.rest=.01;step(3);siege.left=0;game.state.actors.length=1;stand(goal.x,goal.z+8,goal.x,1.6,goal.z);
+ {const lost=game.state.actors[0];for(let i=0;i<30*9&&game.state.actors.includes(lost);i++){lost.x=20.7;lost.z=-87.3;lost.floor=lost.y=.4;lost.kind='walker';lost.strike=undefined;step();}assert(!game.state.actors.includes(lost),'A stuck raider is replaced');assert.equal(siege.left+game.state.actors.length,1);}
+ game.state.actors.length=0;siege.left=0;step(2);assert(siege.rest>0);assert.equal(gear.offers().length,3,'Always three weapons to choose from');
+ // Left alone, the beacon falls.
+ for(let i=0;i<30*400&&game.running;i++){const g=game.state;stand(goal.x,goal.z+13,goal.x,1.6,goal.z);if(g.siege.wave>2)g.siege.hp=Math.min(g.siege.hp,20);game.update(dt);}
+ assert.equal(game.state.phase,'finished');assert(['The beacon fell','Overrun'].includes(el('outbreak-menu-title').textContent));assert.match(el('outbreak-menu-text').textContent,/\d waves? cleared/);assert(el('outbreak-share').hidden);
+ press('outbreak-exit');document.querySelector=page;scene.remove(pivot);
+}
+
 // Standing still loses, but never at once.
 camera.position.set(0,120,0);game.start(destinations[0]);press('outbreak-play');
 for(let i=0;i<30*180&&game.running;i++)game.update(dt);
@@ -132,4 +193,4 @@ key('keydown','Escape');assert(!game.running&&game.active,'Escape pauses');
 const frozen=game.state.time;game.update(1);assert.equal(game.state.time,frozen);
 key('keydown','Escape');assert(game.running,'Escape again resumes');
 press('outbreak-exit');assert.equal(scene.fog,null);game.dispose();
-console.log('Zombie escape: weapons, health, bell, pause and '+results.length+' bot rounds passed. The bot won '+wins+'.');
+console.log('Zombie escape: weapons, health, bells, explosions, hall defence, pause and '+results.length+' bot rounds passed. The bot won '+wins+'.');

@@ -4,7 +4,7 @@ import {mergeGeometries,mergeVertices} from 'three/addons/utils/BufferGeometryUt
 import {groundShadow} from './ground-shadow.mjs';
 import {undead} from './outbreak-rules.mjs';
 
-const skin=0x71805f,flesh=0x5a3b38,bone=0xb9b190,cloth=0x3c3a35,cloth2=0x4a4335,trouser=0x2b2d30,dark=0x12100f;
+const skin=0x93a57c,flesh=0x7d3f3a,bone=0xd0c8a6,cloth=0x77736a,cloth2=0x8a7a5c,trouser=0x4b5058,dark=0x12100f;
 const wobble=(x,y,z,k)=>Math.sin(x*k+1.7)*Math.sin(y*k*1.13+.4)*Math.sin(z*k*.93+2.2);
 function piece(geometry,color,{at=[0,0,0],turn=[0,0,0],size=[1,1,1],rough=.012,shade=.22}={}){
  const g=geometry.index?geometry:mergeVertices(geometry);g.deleteAttribute('uv');
@@ -18,7 +18,9 @@ function piece(geometry,color,{at=[0,0,0],turn=[0,0,0],size=[1,1,1],rough=.012,s
  }
  g.setAttribute('color',new THREE.BufferAttribute(c,3));g.computeVertexNormals();return g.toNonIndexed();
 }
-const ball=(r,w=14,h=10)=>new THREE.SphereGeometry(r,w,h),limb=(r,l)=>new THREE.CapsuleGeometry(r,l,4,10);
+// Phones use rounder shapes with fewer sides.
+let detail=1;const sides=n=>Math.max(5,Math.round(n*detail));
+const ball=(r,w=14,h=10)=>new THREE.SphereGeometry(r,sides(w),sides(h)),limb=(r,l)=>new THREE.CapsuleGeometry(r,l,detail<1?2:4,sides(10));
 /** Torn hem: an open sleeve whose lower edge is ragged. */
 function rag(top,bottom,height,color,options){
  const g=new THREE.CylinderGeometry(top,bottom,height,16,3,true),p=g.attributes.position;
@@ -58,21 +60,37 @@ const parts={
   ...[-1.5,-.5,.5,1.5].map(i=>piece(limb(.011,.07),i>1?bone:skin,{at:[i*.02,-.63,.085],turn:[-.5,0,i*.1],rough:.003})),
   piece(limb(.012,.05),skin,{at:[.05,-.56,.085],turn:[-.5,0,.7],rough:.003}),
  ],
+ /** Swollen growths on the ones that spit and burst. */
+ sac:()=>[[0,.24,.15,.13],[-.13,.4,.13,.085],[.14,.42,.12,.075],[-.09,.1,.14,.08],[.12,.13,.13,.07],[0,.56,.12,.06],[-.1,.46,-.16,.1],[.11,.34,-.17,.085]].map(([x,y,z,r])=>piece(ball(r,10,8),0xd8ff7a,{at:[x,y,z],rough:.02,shade:.5})),
+ helmet:()=>[piece(new THREE.SphereGeometry(.165,16,9,0,Math.PI*2,0,Math.PI*.56),0x26343c,{at:[0,.155,-.005],size:[1,1.12,1.14],rough:.003,shade:.12}),piece(new THREE.TorusGeometry(.16,.014,6,20),0x141b1f,{at:[0,.13,0],turn:[Math.PI/2,0,0],size:[1,1.14,1],rough:0}),piece(new THREE.BoxGeometry(.2,.05,.02),0x8fb0b8,{at:[0,.2,.17],turn:[-.3,0,0],rough:0,shade:.1})],
+ vest:()=>[piece(new THREE.CylinderGeometry(.25,.255,.4,14,2,true),0x26343c,{at:[0,.36,0],size:[1.08,1,.86],rough:.006,shade:.14}),...[-1,1].map(s=>piece(new THREE.BoxGeometry(.075,.2,.44),0x1b262c,{at:[s*.13,.56,0],turn:[0,0,s*-.12],rough:.004})),...[-.1,.02,.14].map(x=>piece(new THREE.BoxGeometry(.085,.1,.05),0x1b262c,{at:[x,.24,.225],rough:.004})),piece(new THREE.BoxGeometry(.18,.05,.012),0xd9d6c0,{at:[0,.47,.222],rough:0,shade:.1})],
  thigh:()=>[piece(limb(.078,.28),trouser,{at:[0,-.21,0]})],
  shin:()=>[piece(limb(.05,.28),skin,{at:[0,-.2,0]}),rag(.074,.082,.3,trouser,{at:[0,-.12,0]}),piece(ball(.062,10,8),0x1c1917,{at:[0,-.43,.055],size:[.85,.62,1.75]})],
 };
 export const hordeParts=Object.keys(parts);
 
+/** Build, colour and posture of each kind. `wide` swells the trunk. */
+const looks={
+ walker:{tint:[1,1,1]},runner:{tint:[1,1,1]},brute:{tint:[1,.72,.66]},crawler:{tint:[1.08,.9,.82]},
+ spitter:{tint:[.78,1.12,.62],sac:.72},burster:{tint:[1.18,1.06,.6],sac:1.25,wide:1.42},screamer:{tint:[1.32,1.3,1.42],wide:.82},
+ guard:{tint:[.86,.95,1.02],armour:true},titan:{tint:[1.05,.6,.52],wide:1.28,sac:.8},
+};
 const fallTime=.55,lieTime=2.2,riseTime=1.05;
-export function createHorde(capacity=40){
+export function createHorde(capacity=40,{light=false}={}){
+ detail=light?.64:1;
  const root=new THREE.Group();root.name='Campus undead';
  const body=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,side:THREE.DoubleSide});
- const glow=new THREE.MeshBasicMaterial({color:0xffb43c,toneMapped:false});
+ // A little sky light along the silhouette keeps the figures readable against dark rooms.
+ body.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`float rim=pow(1.0-abs(dot(normalize(vViewPosition),normal)),3.0);
+  outgoingLight+=vec3(0.30,0.36,0.34)*rim*(0.35+0.65*max(0.0,normal.y))+diffuseColor.rgb*0.05;
+  #include <opaque_fragment>`);};
+ body.customProgramCacheKey=()=>'undead-rim-v1';
+ const glow=new THREE.MeshBasicMaterial({color:0xffb43c,toneMapped:false}),ooze=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,emissive:0x7fae1e,emissiveIntensity:.75});
  const batches={};
  for(const [name,make] of Object.entries(parts)){
   const list=make(),pair=['arm','thigh','shin'].includes(name);
   const geometry=mergeVertices(mergeGeometries(list));for(const g of list)g.dispose();
-  const mesh=new THREE.InstancedMesh(geometry,name==='eyes'?glow:body,capacity*(pair?2:1));
+  const mesh=new THREE.InstancedMesh(geometry,name==='eyes'?glow:name==='sac'?ooze:body,capacity*(pair?2:1));
   mesh.name='Undead / '+name;mesh.frustumCulled=false;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   if(name!=='eyes'){mesh.setColorAt(0,new THREE.Color(1,1,1));mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);}
   root.add(mesh);batches[name]=mesh;
@@ -87,51 +105,54 @@ export function createHorde(capacity=40){
 
  /** Pose every actor and remember where its head is, for aiming. */
  function draw(actors,time){
-  let n=0;
+  let n=0,sacs=0,helmets=0,vests=0;
   for(const a of actors){
    if(n>=capacity)break;
    const kind=undead[a.kind],dead=a.diedAt!==undefined,since=dead?time-a.diedAt:0;
    const rise=ease(clamp((time-a.bornAt)/riseTime)),fall=dead?clamp(since/fallTime)**1.7:0;
-   const run=a.kind==='runner',g=a.gait,stride=dead?.1:run?.85:.42,swing=Math.sin(g)*stride;
+   const look=looks[a.kind],crawl=a.kind==='crawler',wide=look.wide??1,scream=clamp(1-Math.abs(time-(a.screamAt??-9)-.6)/.6);
+   const run=a.kind==='runner'||a.fury>time||a.rush&&!crawl&&!kind.heavy,g=a.gait,stride=dead?.1:run?.85:.42,swing=Math.sin(g)*stride;
    const stagger=clamp(1-(time-a.hitAt)/.28),strike=a.strike===undefined?0:Math.sin(clamp((time-a.strike)/(kind.windup*1.5))*Math.PI);
    const sink=dead?clamp((since-fallTime-lieTime*.6)/(lieTime*.4))*.5:0;
    const y=a.y-(1-rise)*1.85*a.scale-sink;
    local(m.base,a.x,y+(fall>.6?.1*a.scale:0),a.z,-fall*Math.PI/2*a.fallSide,a.angle,fall*a.phase*.05,a.scale);
    if(a.fallSide<0)local(m.base,a.x,y+.12*fall*a.scale,a.z,fall*Math.PI/2,a.angle,0,a.scale);
-   const bob=Math.abs(Math.cos(g))*.03*(dead?0:1),hips=.92-(run?.07:.02)+bob;
-   const lean=(run?.42:.16)+strike*.22-stagger*.4,roll=Math.sin(g)*(run?.05:.09)+a.lurch;
-   m.torso.multiplyMatrices(m.base,local(m.joint,0,hips,0,dead?0:lean,Math.sin(g)*.12,roll));
+   const bob=Math.abs(Math.cos(g))*.03*(dead?0:1),hips=crawl?.24:.92-(run?.07:.02)+bob;
+   const lean=crawl?1.22+strike*-.3:(run?.42:.16)+strike*.22-stagger*.4-scream*.45,roll=Math.sin(g)*(run?.05:.09)+a.lurch;
+   m.torso.multiplyMatrices(m.base,local(m.joint,0,hips,0,dead?(crawl?1.4:0):lean,Math.sin(g)*.12,roll));
    const flash=stagger*1.6;
-   tint.setRGB(a.tone+flash,a.tone*(a.kind==='brute'?.72:1)+flash,a.tone*(a.kind==='brute'?.66:1)+flash);
+   const fury=a.fury>time?.35:0;tint.setRGB(a.tone*look.tint[0]+flash+fury,a.tone*look.tint[1]+flash,a.tone*look.tint[2]+flash);
    if(a.stunned)tint.setRGB(.62,1.25,1.7);
    const put=(name,index,matrix)=>{batches[name].setMatrixAt(index,matrix);if(batches[name].instanceColor)batches[name].setColorAt(index,tint);};
-   put('torso',n,m.torso);
-   m.out.multiplyMatrices(m.torso,local(m.joint,0,.72,.055,(dead?.3:-lean*.75)-stagger*.35,Math.sin(g*.5+a.phase)*.16,a.lurch*2.2+Math.sin(g*.7)*.07));
+   m.out.copy(m.torso).scale(s.set(wide,1+(wide-1)*.25,wide));put('torso',n,m.out);
+   if(look.sac){const swell=a.kind==='burster'?1+.05*Math.sin(time*5+a.phase)+(dead?clamp(since*8)*.4:0):1;m.leg.copy(m.out).scale(s.setScalar(look.sac/wide*1.12*swell));put('sac',sacs++,m.leg);}
+   if(look.armour)put('vest',vests++,m.out);
+   m.out.multiplyMatrices(m.torso,local(m.joint,0,.72,.055,(dead?.3:-lean*.75)-stagger*.35-scream*.35,Math.sin(g*.5+a.phase)*.16,a.lurch*2.2+Math.sin(g*.7)*.07));
    if(a.headless){m.out.scale(s.setScalar(.001));}
-   put('head',n,m.out);
+   put('head',n,m.out);if(a.helmet&&!a.headless)put('helmet',helmets++,m.out);
    const pupil=dead?.001:1;m.leg.copy(m.out).scale(s.setScalar(pupil));batches.eyes.setMatrixAt(n,m.leg);
    (a.head??=new THREE.Vector3()).set(0,.125,.02).applyMatrix4(m.out);
    for(const [i,side] of [[0,-1],[1,1]]){
     const reach=run?-.75+Math.sin(g+side)*.75:-1.25+Math.sin(g*.5+side+a.phase)*.14+(side>0?.28:0);
-    const angle=dead?-2.4+side*.4:reach*rise-strike*(side>0?1.15:.9)-(1-rise)*2.7;
-    m.out.multiplyMatrices(m.torso,local(m.joint,side*.245,.57,.02,angle-lean*.6,0,side*(.1+fall*.7)));put('arm',n*2+i,m.out);
+    const angle=crawl&&!dead?-2.2+Math.sin(g*.8+(side>0?Math.PI:0))*.55-strike*.5:scream>0?-1.3-scream*1.5:dead?-2.4+side*.4:reach*rise-strike*(side>0?1.15:.9)-(1-rise)*2.7;
+    m.out.multiplyMatrices(m.torso,local(m.joint,side*.245*wide**.8,.57,.02,crawl&&!dead?angle:angle-lean*.6,0,side*(.1+fall*.7+scream*.5)));put('arm',n*2+i,m.out);
     const leg=side*swing,drag=!run&&side===a.limp?.45:1;
-    m.leg.multiplyMatrices(m.base,local(m.joint,side*.095,hips,0,-leg*drag-(run?.2:.06),0,side*.03));put('thigh',n*2+i,m.leg);
-    m.out.multiplyMatrices(m.leg,local(m.joint,0,-.44,0,.14+Math.max(0,leg)*(run?1.25:.7)*drag+(run?.3:0)));put('shin',n*2+i,m.out);
+    m.leg.multiplyMatrices(m.base,local(m.joint,side*.095,hips,0,crawl?1.42+leg*.25:-leg*drag-(run?.2:.06),0,side*(crawl?.16:.03)));put('thigh',n*2+i,m.leg);
+    m.out.multiplyMatrices(m.leg,local(m.joint,0,-.44,0,.14+(crawl?.1:0)+Math.max(0,leg)*(run?1.25:.7)*drag+(run?.3:0)));put('shin',n*2+i,m.out);
    }
    local(m.out,a.x+.02,a.y+.021,a.z+.02,-Math.PI/2,0,0,Math.max(.001,rise*(1-sink*2))*a.scale);shadow.setMatrixAt(n,m.out);
    n++;
   }
-  for(const [name,mesh] of Object.entries(batches)){mesh.count=n*(['arm','thigh','shin'].includes(name)?2:1);mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
+  for(const [name,mesh] of Object.entries(batches)){mesh.count=name==='sac'?sacs:name==='helmet'?helmets:name==='vest'?vests:n*(['arm','thigh','shin'].includes(name)?2:1);mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;}
   shadow.count=n;shadow.instanceMatrix.needsUpdate=true;
  }
  function spawn(kind,x,y,z,time,random){
   const rule=undead[kind];
-  return {kind,x,y,z,angle:random()*Math.PI*2,health:rule.health,scale:rule.scale*(.96+random()*.09),speed:rule.speed*(.88+random()*.24),
+  return {kind,helmet:kind==='guard',x,y,z,angle:random()*Math.PI*2,health:rule.health,scale:rule.scale*(.96+random()*.09),speed:rule.speed*(.88+random()*.24),
    tone:.78+random()*.4,phase:random()*6,lurch:(random()-.5)*.22,limp:random()<.5?-1:1,gait:random()*6,fallSide:random()<.7?1:-1,bornAt:time,hitAt:-9};
  }
  return {root,draw,spawn,ready:(a,time)=>time-a.bornAt>=riseTime*.85,expired:(a,time)=>a.diedAt!==undefined&&time-a.diedAt>fallTime+lieTime,
-  dispose(){for(const mesh of [...Object.values(batches),shadow]){mesh.geometry.dispose();mesh.dispose();}body.dispose();glow.dispose();source.material.map.dispose();source.material.dispose();}};
+  dispose(){for(const mesh of [...Object.values(batches),shadow]){mesh.geometry.dispose();mesh.dispose();}body.dispose();glow.dispose();ooze.dispose();source.material.map.dispose();source.material.dispose();}};
 }
 /** Distance along a unit ray to an actor, and whether it met the head. Null when it misses. */
 export function rayToUndead(origin,direction,a,ease=1){

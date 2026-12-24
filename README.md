@@ -175,6 +175,22 @@ A plain visit glides from above the town to the school front in under five secon
 
 The classroom duty board (`campus-chalkboard.mjs`) keeps its chalk in a bitmap. The duster smears and lifts it over several passes. A tap or Enter wipes a whole line for keyboard and touch visitors.
 
+## Lean campus model
+
+Visitors download `blender/web-assets/campus/campus-lean.glb`, built from the complete campus by `npm run build:lean`. It joins duplicate corners, simplifies small rounded objects within 2 to 6 mm, halves the loose leaves in the planters and removes slivers scattered over the field. Packaging uses it only while its recorded hash matches the complete model. `FULL_CAMPUS=1 npm run prepare:campus` packages the complete model for comparison.
+
+`campus-grass.mjs` draws short grass near a visitor on the front field at high detail. The planting is illustrative.
+
+## Drawing less inside the hall
+
+From inside the school hall, walls hide most of the campus. `npm run build:hall-sight` (with the site running) draws every object from a grid of standing points and writes the names of those never seen to `campus-hall-hidden.mjs`. The viewer skips them while someone stands in the hall. Run it again after changing the hall, its doors or the campus model.
+
+## Breakable furniture and rounds
+
+`outbreak-breakables.mjs` lets desks, chairs, teacher tables and entrance planters shatter during Zombie escape. Breaking one hides only its own triangles, clears its collision and lets shots through. Everything returns when a round restarts or ends. The briefing prepares routes, shot surfaces and materials, so starting a round does not freeze the page. Rounds have three difficulty levels, and each survivor gives a lasting benefit.
+
+After the third rescue, a beacon lights up in the school hall. Reaching it starts five defence waves (`waveRule` in `outbreak-rules.mjs`), with one weapon to choose before each and a Titan in the last. Hall defence can also be started from the briefing, where the waves never end. Raiders head for the beacon unless the player is close. `outbreak-gear.mjs` holds loose weapons, gas canisters and projectiles. Weapon drops appear about once a minute. Sounds in the round are panned to their side, fade with distance and are duller from behind (`cueAt`). Shooting the courtyard bell rings it and freezes the horde for four seconds, at most every 25 seconds.
+
 ## Smooth walking
 
 `blender/game/campus-warm.mjs` prepares newly loaded surfaces in small background slices. Without it, the first look into the mirror foyer froze the page for over a second. The live reflection waits until its own versions are ready. With a local preview running, `npm run test:walk` plans a route of about 13.5 km over every reachable place, including the upper corridors, and walks it in the real viewer. It fails on any pause over 150 ms, browser error or place a visitor gets stuck.

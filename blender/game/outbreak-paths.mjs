@@ -54,6 +54,11 @@ export function createPaths(navigation,boundary,shared){
   }
   return out;
  }
+ /** Check the ground around a point again after furniture there breaks or returns. */
+ function forget(x,z){
+  const c=Math.round((x-left)/cell),r=Math.round((z-top)/cell);
+  for(let dr=-4;dr<=4;dr++)for(let dc=-4;dc<=4;dc++){const i=(r+dr)*columns+c+dc;if(c+dc<0||c+dc>=columns||i<0||i>=cells)continue;open[i]=-1;for(const list of links)list[i]=-1;}
+ }
  function nearest(x,z,floor){
   const c=Math.round((x-left)/cell),r=Math.round((z-top)/cell);
   let best=-1,distance=Infinity;
@@ -85,7 +90,17 @@ export function createPaths(navigation,boundary,shared){
   }
   return count;
  }
- return {flood,shared:{open,upper,links},get reach(){return count?steps[queue[count-1]]*cell:0;},
+ /** Check an area ahead of time in short slices, so the first long route does not stall the page. */
+ async function survey(area,{stopped=()=>false,slice=5,pause=()=>new Promise(next=>setTimeout(next,8))}={}){
+  const c0=Math.max(0,Math.floor((area.x0-left)/cell)),c1=Math.min(columns-2,Math.ceil((area.x1-left)/cell)),r0=Math.max(0,Math.floor((area.z0-top)/cell)),r1=Math.min(rows-2,Math.ceil((area.z1-top)/cell));
+  let began=performance.now();
+  for(let r=r0;r<=r1;r++)for(let c=c0;c<=c1;c++){
+   const i=r*columns+c;joined(i,i+1);joined(i,i+columns);
+   if(performance.now()-began>slice){await pause();if(stopped())return false;began=performance.now();}
+  }
+  return true;
+ }
+ return {forget,survey,flood,shared:{open,upper,links},get reach(){return count?steps[queue[count-1]]*cell:0;},
   distance(x,z,floor){const n=nearest(x,z,floor);return n<0||stamp[n]!==round?Infinity:steps[n]*cell;},
   /** Nearest point on the walking grid. */
   snap(x,z,floor){const n=nearest(x,z,floor);return n<0?null:spot(n);},

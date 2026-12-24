@@ -12,7 +12,7 @@ export function installCampusInteractions({renderer,audio,scene,campus,camera,wa
  campus.traverse(o=>{if(o.isMesh&&o.userData.source_object)meshes.set(o.userData.source_object,o);});
  function members(label){return groups[label].objects.map(name=>{const mesh=meshes.get(name);if(!mesh)throw new Error(`Missing interactive mesh: ${name}`);return mesh;});}
  function regroup(label){const group=new THREE.Group();group.position.fromArray(groups[label].position);scene.add(group);group.updateMatrixWorld(true);for(const mesh of members(label))group.attach(mesh);return group;}
- const bellPivot=regroup('Bell swing pivot');
+ const bellPivot=regroup('Bell swing pivot');bellPivot.name='Bell swing pivot';
  const originalStudent=regroup('Student in white uniform and green shorts');originalStudent.visible=false;
  const student=new THREE.Group();student.add(studentAsset.scene);scene.add(student);
  let mixer=new THREE.AnimationMixer(studentAsset.scene);for(const clip of studentAsset.animations)mixer.clipAction(clip).play();

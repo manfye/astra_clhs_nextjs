@@ -29,7 +29,9 @@ export function installCampusAudio({control,music,musicControl,listen}){
     if(Audio){
      context=new Audio();effects=context.createGain();musicGain=context.createGain();
      musicGain.gain.value=level;
-     effects.connect(context.destination);musicGain.connect(context.destination);
+     // Overlapping explosions and gunfire are held just below the point where they would distort.
+     const limit=context.createDynamicsCompressor();limit.threshold.value=-9;limit.knee.value=6;limit.ratio.value=16;limit.attack.value=.002;limit.release.value=.16;
+     effects.connect(limit);limit.connect(context.destination);musicGain.connect(context.destination);
      context.createMediaElementSource(music).connect(musicGain);musicRouted=true;
     }
    }catch{/* Native media playback also works without the effects bus. */}
@@ -83,12 +85,19 @@ export function installCampusAudio({control,music,musicControl,listen}){
  listen(document,'visibilitychange',sync);
  listen(window,'pagehide',()=>{away=true;sync();});
  listen(window,'pageshow',()=>{away=false;sync();});
+ /** Where the current sound is heard from. Null means straight from the player's own hands. */
+ let out=null;
+ function placeAt({pan=0,gain=1,muffle=0}){
+  const level=context.createGain(),tone=context.createBiquadFilter();level.gain.value=gain;tone.type='lowpass';tone.frequency.value=16000*(1-muffle)**2+500;
+  level.connect(tone);if(context.createStereoPanner){const side=context.createStereoPanner();side.pan.value=Math.max(-1,Math.min(1,pan));tone.connect(side);side.connect(effects);}else tone.connect(effects);
+  return level;
+ }
  function tone(hz,end,duration,amplitude,delay=0,type='sine'){
   const start=context.currentTime+delay,osc=context.createOscillator(),gain=context.createGain();
   osc.type=type;osc.frequency.setValueAtTime(hz,start);osc.frequency.exponentialRampToValueAtTime(end,start+duration);
   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(amplitude,start+.008);
   gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-  osc.connect(gain);gain.connect(effects);voices.add(osc);
+  osc.connect(gain);gain.connect(out??effects);voices.add(osc);
   osc.onended=()=>{voices.delete(osc);osc.disconnect();gain.disconnect();};
   osc.start(start);osc.stop(start+duration+.02);
  }
@@ -99,12 +108,16 @@ export function installCampusAudio({control,music,musicControl,listen}){
   const start=context.currentTime+delay,source=context.createBufferSource(),filter=context.createBiquadFilter(),gain=context.createGain();
   source.buffer=hiss;source.loop=true;filter.type=type;filter.Q.value=sharp;filter.frequency.setValueAtTime(from,start);filter.frequency.exponentialRampToValueAtTime(to,start+duration);
   gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(amplitude,start+.004);gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
-  source.connect(filter);filter.connect(gain);gain.connect(effects);voices.add(source);
+  source.connect(filter);filter.connect(gain);gain.connect(out??effects);voices.add(source);
   source.onended=()=>{voices.delete(source);source.disconnect();filter.disconnect();gain.disconnect();};
   source.start(start,Math.random()*.6);source.stop(start+duration+.02);
  }
- function cue(name,volume=1){
+ /** `place` has a side from -1 (left) to 1 (right), a loudness, and how muffled it sounds. */
+ function cue(name,volume=1,place=null){
   if(!audible()||!withEffects()||context?.state!=='running'||!effects)return;
+  out=place?placeAt(place):null;try{sound(name,volume);}finally{out=null;}
+ }
+ function sound(name,volume){
   switch(name){
    case 'bell':for(const [ratio,amp,time] of [[1,.12,2.8],[2.4,.045,1.7],[3,.024,1.2],[4.2,.012,.7]])tone(390*ratio,390*ratio,time,amp);break;
    case 'rifle':noise(5200,420,.13,.3);tone(420,70,.1,.24,0,'square');tone(1900,480,.06,.06,0,'sawtooth');noise(900,200,.32,.05,.05);break;
@@ -112,6 +125,21 @@ export function installCampusAudio({control,music,musicControl,listen}){
    case 'hit':noise(1700,500,.07,.2,0,'bandpass',1.4);tone(1250,900,.045,.05);break;
    case 'splat':noise(900,130,.24,.36);tone(150,55,.2,.2);break;
    case 'headshot':noise(2600,180,.25,.38);tone(1500,700,.09,.12);tone(130,50,.22,.2);break;
+   case 'smash':noise(3000,260,.3,.42);noise(1500,700,.12,.2,.05,'bandpass',2);for(const [i,hz] of [310,235,420,190].entries())tone(hz*(.9+Math.random()*.25),hz*.55,.07,.13,i*.055+Math.random()*.03,'square');noise(700,180,.4,.12,.14);break;
+   case 'pot':noise(4200,900,.2,.3);for(const [i,hz] of [1650,2300,1980,2750].entries())tone(hz*(.92+Math.random()*.2),hz*.8,.09,.05,i*.04+Math.random()*.03,'triangle');noise(800,160,.34,.16,.05);break;
+   case 'crack':noise(2200,700,.05,.14,0,'bandpass',1.6);tone(260,150,.04,.07,0,'square');break;
+   case 'blast':noise(1400,60,.9,.6*volume);noise(5200,500,.16,.3*volume);tone(95,28,.6,.5*volume);noise(420,90,1.3,.16*volume,.12);break;
+   case 'launch':noise(900,240,.16,.3);tone(190,70,.16,.34);tone(120,60,.1,.16,.03,'square');break;
+   case 'repeater':noise(4200,500,.07,.24);tone(310,80,.06,.18,0,'square');break;
+   case 'rail':tone(2400,180,.34,.13,0,'sawtooth');tone(140,40,.4,.36);noise(7000,900,.28,.2);tone(700,1400,.5,.03,.3);break;
+   case 'scream':{const v=.12*volume;tone(720,1180,.28,v,0,'sawtooth');tone(1190,640,.75,v,.26,'sawtooth');tone(1230,610,.75,v*.7,.28,'square');noise(2600,1100,1,v*1.3,.05,'bandpass',2.4);break;}
+   case 'spit':noise(900,300,.2,.2*volume,0,'bandpass',1.4);tone(240,110,.18,.09*volume);break;
+   case 'splash':noise(1500,240,.26,.26*volume);tone(190,90,.16,.09*volume);break;
+   case 'clang':for(const [hz,v] of [[1420,.08],[2210,.05],[3170,.03]])tone(hz,hz*.985,.34,v,0,'triangle');noise(4000,1500,.05,.18);break;
+   case 'horn':for(const hz of [147,185,220])tone(hz,hz*.98,1.3,.075,0,'sawtooth');tone(73,71,1.4,.16);break;
+   case 'weapon':for(const [i,hz] of [392,523,784].entries())tone(hz,hz,.16,.08,i*.07,'triangle');noise(1800,2600,.08,.12,.04,'bandpass',2);break;
+   case 'tread':tone(74,34,.2,.3);noise(260,70,.16,.16);break;
+   case 'stomp':tone(70,26,.5,.55);noise(500,70,.5,.4);break;
    case 'swing':noise(500,1500,.17,.13,0,'bandpass',1.2);break;
    case 'reload':tone(260,180,.05,.12,.12,'square');noise(2400,1400,.05,.13,.14,'bandpass',2);tone(180,280,.05,.12,.95,'square');noise(2000,3000,.05,.14,.96,'bandpass',2);break;
    case 'loaded':tone(520,760,.09,.07);noise(3000,2000,.04,.12,0,'bandpass',3);break;

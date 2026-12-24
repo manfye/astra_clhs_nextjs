@@ -15,7 +15,7 @@ export function indexedGroundValidator(boundary,solids,obstacles,cellSize=12){
  return (x,z)=>{
   if(!inPolygon(x,z,boundary)||edgeDistance(x,z,boundary)<=.25)return false;
   const nearby=cells.get(`${Math.floor(x/cellSize)},${Math.floor(z/cellSize)}`)??EMPTY;
-  for(const item of nearby){if(item.rect?rectBlocks(x,z,item.rect):inPolygon(x,z,item.polygon)||edgeDistance(x,z,item.polygon)<.25)return false;}
+  for(const item of nearby){if(item.rect?!item.rect.broken&&rectBlocks(x,z,item.rect):inPolygon(x,z,item.polygon)||edgeDistance(x,z,item.polygon)<.25)return false;}
   return true;
  };
 }

@@ -86,7 +86,7 @@ const classroom=new THREE.Group(),lightClassroom=installClassroomLights(classroo
 const spots=()=>classroom.children.filter(child=>child.isSpotLight&&child.visible);
 assert.equal(spots().length,2,'the renderer sees both classroom lights before approaching the entrance');
 assert(spots().every(light=>light.intensity===0),'inactive classroom lights contribute no light');
-lightClassroom(-15);
+lightClassroom({x:-15,z:-97});
 assert(spots().every(light=>light.intensity===30&&light.position.x===-15&&light.target.position.x===-15),'the same lights illuminate the occupied room');
 lightClassroom(undefined);
 assert.equal(spots().length,2,'leaving the room keeps the shader light count stable');

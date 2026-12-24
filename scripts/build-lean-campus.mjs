@@ -133,7 +133,13 @@ function lawnOnly({index,attributes}){
 
 export async function buildLean(data){
  await simplifier.ready;simplifier.useExperimentalFeatures=true;
- const codec=await createCodec(),{doc,bin}=unpackGlb(data),fresh=new Map(),report=[];
+ const codec=await createCodec(),{doc,bin}=unpackGlb(data),fresh=new Map(),report=[],owner=new Map();
+ // Some meshes share a declared count. Each gets its own, since they no longer stay equal.
+ const own=(accessor,view)=>{if(!owner.has(accessor))owner.set(accessor,view);if(owner.get(accessor)===view)return accessor;const next=doc.accessors.push(structuredClone(doc.accessors[accessor]))-1;owner.set(next,view);return next;};
+ for(const mesh of doc.meshes)for(const p of mesh.primitives){
+  const link=p.extensions?.[draco];if(!link)continue;
+  p.indices=own(p.indices,link.bufferView);for(const key of Object.keys(p.attributes))p.attributes[key]=own(p.attributes[key],link.bufferView);
+ }
  for(const mesh of doc.meshes)for(const primitive of mesh.primitives){
   const link=primitive.extensions?.[draco];if(!link)continue;
   if(fresh.has(link.bufferView))throw new Error('Shared mesh data is not supported');

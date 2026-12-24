@@ -253,3 +253,16 @@ body.photo :is(.brand,.explore,.tools,.visit,.campus-interact,.mirror-memory,.ga
 @media(max-height:500px){#capture-tools{top:64px}}
 #outbreak-menu[data-kind="result"] .shooter-touch{display:none}
 @media(max-width:700px) and (min-height:501px){.walking .visit{max-width:calc(100vw - 200px)}}
+#outbreak-menu .shooter-choice:not([hidden]){display:flex;gap:8px;margin:20px 0 0;padding:0;border:0}.shooter-choice legend{float:left;margin:0 10px 0 0;padding:0;font-size:13px;font-weight:700;color:#ffd58a;line-height:44px}
+.shooter-choice label{position:relative;display:grid;place-items:center;min-width:76px;min-height:44px;padding:0 12px;border:1px solid #f7f4e680;border-radius:var(--radius);font-weight:700;cursor:pointer}
+.shooter-choice input{position:absolute;inset:0;margin:0;opacity:0;cursor:pointer}.shooter-choice label:has(:checked){background:#f7f4e6;color:#14231e}.shooter-choice label:has(:focus-visible){outline:3px solid #ffd58a;outline-offset:2px}
+@media(max-width:480px){.shooter-choice{flex-wrap:wrap}.shooter-choice legend{width:100%;line-height:1.4}.shooter-choice label{flex:1;min-width:0}}
+.shooter-choice legend{min-width:58px}.shooter-choice+.shooter-choice{margin-top:10px!important}
+#outbreak-slots{display:block;margin-bottom:4px;font-size:12px;color:#d7dccb;white-space:pre}
+.shooter-bars{left:50%;top:22px;transform:translateX(-50%);width:min(320px,34vw);display:grid;gap:7px}.shooter-bars div:not([hidden]){display:grid;grid-template-columns:56px 1fr;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.shooter-bars i{height:8px;border-radius:2px;background:linear-gradient(#78f8df,#78f8df) left/var(--beacon,100%) 100% no-repeat #0b1613b3}#outbreak-boss i{background-image:linear-gradient(#ff6a4d,#ff6a4d);background-size:var(--boss,100%) 100%}
+#outbreak-loot:not([hidden]){left:0;top:0;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:700;color:#ffd58a;white-space:nowrap;will-change:transform}#outbreak-loot i{width:12px;height:12px;border-radius:50%;background:#ffb84a;border:2px solid #14231e}
+@media(pointer:coarse),(max-width:767px){#outbreak-slots{display:none}.shooter-bars{top:max(142px,calc(env(safe-area-inset-top) + 126px));width:min(300px,64vw)}}
+@media(max-height:500px) and (pointer:coarse){.shooter-bars{left:max(22px,env(safe-area-inset-left));top:114px;width:210px;transform:none}}
+.shooter-choice label{-webkit-tap-highlight-color:transparent}
+@media(max-height:500px){#outbreak-menu .shooter-actions{position:sticky;bottom:-16px;margin:14px -28px 0;padding:10px 28px 14px;background:#14231e}#outbreak-menu>div{padding-bottom:12px}#outbreak-menu .shooter-choice:not([hidden]){margin-top:12px}}
