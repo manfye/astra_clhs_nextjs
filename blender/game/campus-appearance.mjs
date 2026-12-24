@@ -51,11 +51,41 @@ export function refineCampusMaterials(root){
  }});
  return hallFloor;
 }
+// Neutral sheet #d8d9c9 under the mapped land cover, both toned to tropical green.
+const landTone=new THREE.Color(.50,.62,.36);
+const contextGround=new THREE.Color('#d8d9c9').multiply(landTone);
+
+// Repaint noted in the 2025 photographs: white structure, cream infill panels and
+// railings. The authored textures keep their wear; only the tint changes.
+const repaint=new Map([
+ ['Game / Material_401',[1.13,1.12,1.08]],['Game / Material_499',[1.13,1.12,1.08]],['Game / Material_458',[1.10,1.06,.96]],
+ ['Game / Material_583',[1.10,1.09,1.05]],['Gallery limewash','#eee4c6'],['Sheltered concrete','#e4e2d8'],
+ ['Painted steel balustrade','#e8dcae'],['Plaster window hood','#e9d79c'],['Painted jamb','#efece0'],
+ ['Oxidised window frame','#4d5a54'],['Cast concrete sill','#dcd9cc'],
+]);
+export function repaintSchool(root){
+ const seen=new Set();
+ root.traverse(mesh=>{
+  if(!mesh.isMesh)return;
+  for(const m of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
+   const tint=repaint.get(m.name);
+   if(!tint||seen.has(m)||m.userData.repainted)continue;
+   seen.add(m);m.userData.repainted=true;
+   if(Array.isArray(tint))m.color.setRGB(...tint);else m.color.set(tint);
+  }
+ });
+}
+
+/** Green the pale map sheet to the same tone as the ground beyond it. */
+export function toneSurroundings(root){
+ root.traverse(mesh=>{if(mesh.isMesh&&/land cover/i.test(mesh.material.name))mesh.material.color.copy(landTone);});
+}
+
 export function addCampusAtmosphere(scene){
  const sky=new Sky();sky.name='Campus / hazy outdoor sky';sky.scale.setScalar(10000);sky.frustumCulled=false;sky.userData.noCastShadow=true;
  sky.material.uniforms.mieCoefficient.value=.004;sky.material.uniforms.mieDirectionalG.value=.78;
- addHighClouds(sky);scene.add(sky);scene.fog=new THREE.Fog('#e4ded0',500,1200);
- const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshStandardMaterial({color:'#d8d9c9',roughness:1}));
+ addHighClouds(sky);scene.add(sky);scene.fog=new THREE.Fog('#e4ded0',620,2100);
+ const ground=new THREE.Mesh(new THREE.PlaneGeometry(3000,3000),new THREE.MeshStandardMaterial({color:contextGround,roughness:1}));
  ground.name='Campus / neutral context ground';ground.userData.noCastShadow=true;ground.rotation.x=-Math.PI/2;ground.position.y=-.18;ground.receiveShadow=true;scene.add(ground);
  let goldenHour=true;const environments=new Map();
  function setGoldenHour(golden){goldenHour=golden;const preset=campusLightPreset(golden);const uniforms=sky.material.uniforms;

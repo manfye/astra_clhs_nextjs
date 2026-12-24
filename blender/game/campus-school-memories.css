@@ -10,19 +10,24 @@ body:has(dialog[open], :popover-open) #memory-discover { display: none; }
 #memory-close { min-width: 44px; font-size: 24px; padding: 0; }
 #school-memory section > p, #memory-recess small { color: var(--muted); }
 #memory-recess small { display: block; margin-top: 12px; }
-.duty-board {
-  background: linear-gradient(112deg, #394e44, #233e35 75%); color: #f2f0d9;
-  border: 6px solid #8b7351; border-bottom-width: 9px; padding: 16px 20px;
-  box-shadow: inset 0 2px 6px #152721; min-height: 222px;
-}
-.chalk-heading { font: italic 22px Georgia, serif; margin: 0 0 8px; }
-#duty-rows { touch-action: none; user-select: none; }
-#duty-rows button { width: 100%; display: flex; align-items: center; gap: 16px; color: inherit; background: transparent; border: 0; border-top: 1px solid #c9ceb74d; border-radius: 0; font: italic 18px Georgia, serif; text-align: left; touch-action: none; padding: 7px 2px; }
-#duty-rows button small { font: 12px/1.3 monospace; text-transform: uppercase; }
-#duty-rows button:disabled { opacity: 1; cursor: default; }
-#duty-rows button:disabled > * { visibility: hidden; }
-#chalk-farewell { margin: 28px 2px 12px; font: italic 25px/1.5 Georgia, serif; transform: rotate(-2deg); }
-#chalk-farewell em { font-size: .78em; }
+.duty-board { position: relative; height: 262px; padding: 18px 22px; overflow: visible; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab;
+ border: 11px solid #7c5836; border-bottom-width: 19px; border-image: linear-gradient(100deg,#6b4a2c,#96703f 18%,#7a5735 42%,#a27a4a 70%,#6a4829) 1;
+ background: radial-gradient(ellipse at 28% 18%,#3d5a4c,transparent 62%),radial-gradient(ellipse at 80% 90%,#1f352c,transparent 60%),#2c463a;
+ box-shadow: inset 0 2px 9px #0c1a14b3,0 3px 8px #2b1f1440; }
+.duty-board:active { cursor: none; }
+.chalk-layer { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+/* The words stay in the page for keyboards and screen readers; the bitmap draws them. */
+.chalk-heading { margin: 0 0 14px; font: 24px/1.2 Georgia, serif; color: transparent; }
+#duty-rows button { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 14px; color: transparent; background: transparent; border: 0; font: 21px/1.2 Georgia, serif; text-align: left; touch-action: none; padding: 6px 2px; cursor: inherit; }
+#duty-rows button small { width: 48px; font: inherit; font-size: 17px; }
+#duty-rows button:disabled { opacity: 1; }
+#duty-rows button:focus-visible { outline: 2px dashed #f1f2e6b3; outline-offset: -3px; }
+#chalk-farewell { margin: 30px 2px; font: 25px/1.5 Georgia, serif; color: transparent; }
+#chalk-duster { position: absolute; left: 0; top: 0; width: 92px; height: 38px; pointer-events: none; border-radius: 4px; will-change: transform; z-index: 1;
+ background: linear-gradient(#ffffff38,transparent 30%),repeating-linear-gradient(3deg,#a9773f 0 3px,#b98549 3px 7px,#a06f39 7px 9px);
+ box-shadow: 0 0 0 1px #5d3d1f,0 5px 0 -1px #d9d6c6,0 7px 0 -1px #8d8a7c,0 12px 12px #0009; }
+#chalk-duster.resting { height: 15px; transition: transform .28s ease-out; box-shadow: 0 0 0 1px #5d3d1f,0 4px 0 -1px #d9d6c6,0 7px 5px #0007; }
+@media (prefers-reduced-motion: reduce) { #chalk-duster.resting { transition: none; } }
 #recess-form, .order-stub { padding: 20px; background: #f5e9c9; border-block: 1px dashed #a29269; }
 #recess-form label, .order-stub em { display: block; font: italic 18px/1.4 Georgia, serif; }
 #recess-order { width: 100%; min-height: 44px; margin: 10px 0 16px; padding: 4px 2px; border: none; border-bottom: 1px solid #a9a387; background: transparent; font: 20px Georgia, serif; color: #253a48; }

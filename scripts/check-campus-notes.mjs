@@ -70,11 +70,11 @@ try{
   if(writer){
    await page.keyboard.press('n');assert.equal(await view.locator('#note-text').inputValue(),'n');
    await view.getByLabel('Leave a memory here').fill('Meeting the class beside the bell.');
-   await view.getByLabel('Batch year').fill('2012');
+   await view.locator('#notes-dialog').getByLabel('Batch year').fill('2012');
    await page.keyboard.press('Escape');
    await page.keyboard.press('n');
    assert.equal(await view.locator('#note-text').inputValue(),'Meeting the class beside the bell.');
-   assert.equal(await view.getByLabel('Batch year').inputValue(),'2012');
+   assert.equal(await view.locator('#notes-dialog').getByLabel('Batch year').inputValue(),'2012');
    // The server stores the note, but the browser loses its success response.
    await view.evaluate(()=>{
     const send=window.fetch;
@@ -215,7 +215,7 @@ try{
   const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1000,height:680},hasTouch:touch,isMobile:touch});
   await page.goto(base+'/campus/index.html?view=front-classroom');
   await page.locator('#walk:enabled').click({timeout:120000});
-  const canvas=page.locator('canvas').first(), bounds=await canvas.boundingBox();
+  const canvas=page.locator('body>canvas').first(), bounds=await canvas.boundingBox();
   // Turn toward the side wall using the real walk control.
   for(const drag of [220,225]){
    await page.mouse.move(bounds.width*.8,bounds.height*.5);await page.mouse.down();

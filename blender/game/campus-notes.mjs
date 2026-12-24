@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import {pickNoteWall} from './campus-wall-picking.mjs';
+import {shownNote} from './note-wall-anchor.mjs';
 import {installPaperSlips} from './campus-paper-slips.mjs';
 import {nearestDestination,noteLandmarks} from './campus-destinations.mjs';
 
-export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,floorAt,loadModel,invalidate}){
+export function installCampusNotes({scene,camera,walker,canvas,startWalk,notice=()=>{},valid,floorAt,loadModel,invalidate}){
  const byId=id=>document.getElementById(id);
  const dialog=byId('notes-dialog'),form=byId('note-form'),status=byId('note-status');
  const list=byId('note-list'),more=byId('notes-more'),submit=byId('note-submit');
@@ -25,7 +26,8 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,f
   const label=metres<2?'Note · right here':'Note · '+metres+' m away';
   if(caption.textContent!==label)caption.textContent=label;
  }
- function showSpot(note){
+ function showSpot(saved){
+  const note=shownNote(saved);
   if(!marker){
    const icon=document.createElement('canvas');icon.width=icon.height=96;
    const brush=icon.getContext('2d');
@@ -88,6 +90,8 @@ export function installCampusNotes({scene,camera,walker,canvas,startWalk,valid,f
   byId('tools-panel').hidePopover();
   if(!walker.active)startWalk();
   if(!walker.active)return;
+  // Pins store ground coordinates only, so one left upstairs would land below.
+  if(walker.upstairs){notice('Campus notes work on the ground floor. Go downstairs to read or leave one.');return;}
   const {x,z}=camera.position,area=nearestDestination(x,z,noteLandmarks);
   // A small step still counts as returning to a draft. Keep its original pin coordinates.
   location={x,z,area};let nearest=1;

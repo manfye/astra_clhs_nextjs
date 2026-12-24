@@ -72,7 +72,7 @@ async function checkInteriorReturn(page,viewer,touch){
   await viewer.selectOption('#destination','form6-walkway');
  }else{
   // Leave the saved destination pose so a reset to its walking start would fail.
-  await viewer.locator('canvas').first().focus();
+  await viewer.locator('body>canvas').first().focus();
   await page.keyboard.down('KeyE');await page.waitForTimeout(320);await page.keyboard.up('KeyE');
  }
  await viewer.locator('#tools-toggle').click();
@@ -204,7 +204,7 @@ try{
    assert.equal(matched.length,1,`${file} must be fetched once`);
    assert(matched[0].startTime<architecture,`${file} must start before the campus download completes`);
   }
-  const gpu=await viewer.locator('canvas').evaluate(canvas=>{
+  const gpu=await viewer.locator('body>canvas').evaluate(canvas=>{
    const gl=canvas.getContext('webgl2'),info=gl.getExtension('WEBGL_debug_renderer_info');
    return {backend:info?gl.getParameter(info.UNMASKED_RENDERER_WEBGL):gl.getParameter(gl.RENDERER),
     bufferWidth:gl.drawingBufferWidth,bufferHeight:gl.drawingBufferHeight};
@@ -264,7 +264,7 @@ try{
       return values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
      });
     }
-    const frontagePane=tower?patchChannels(361,318,13,11):undefined;
+    const frontagePane=tower?patchChannels(453,312,10,13):undefined;
     const shadedPaving=walkway?patchChannels(187,684,16,16):undefined;
     const streetAggregate=street?patchChannels(450,556,45,20):undefined;
     let hallGlass,hallGold;
@@ -298,14 +298,14 @@ try{
     if(tower){
      // Saved front-on desktop view. Compare the centre with its own surrounding bezel.
      canvas.width=40;canvas.height=84;
-     ctx.drawImage(image,478,211,40,84,0,0,40,84);
+     ctx.drawImage(image,478,218,40,84,0,0,40,84);
      const patch=ctx.getImageData(0,0,40,84).data,centre=[],rim=[],ink=[];
      for(let y=0;y<84;y++)for(let x=0;x<40;x++){
       const i=4*(40*y+x),luma=.2126*patch[i]+.7152*patch[i+1]+.0722*patch[i+2];
       const r=Math.hypot(x-20,y-20);
-      if(r<5)centre.push(luma);
-      if(r>=10.8&&r<12.5)rim.push(luma);
-      if(y>=70&&x>=10&&x<=30&&luma<108)ink.push(x);
+      if(r<4)centre.push(luma);
+      if(r>=8.4&&r<9.6)rim.push(luma);
+      if(y>=50&&y<=64&&x>=13&&x<=26&&luma<108)ink.push(x);
      }
      const median=values=>values.sort((a,b)=>a-b)[Math.floor(values.length/2)];
      clockContrast=Math.round(median(centre)-median(rim));

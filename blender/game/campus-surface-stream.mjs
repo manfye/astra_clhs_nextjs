@@ -21,7 +21,7 @@ export async function loadCampusRelief(scene,url,expectedBytes,disposed){
    const image=new Image();image.src=obj;await image.decode();
    if(disposed())return;
    for(const texture of textures){
-    texture.image=image;texture.needsUpdate=true;
+    texture.dispose();texture.image=image;texture.needsUpdate=true;
    }
   }finally{URL.revokeObjectURL(obj);}
  }));

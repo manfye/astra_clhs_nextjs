@@ -10,6 +10,8 @@ export const destinations = [
  {id:'hills',portraitFov:68,name:'Penang hills from the field',position:[30,3.1,-166],target:[-85,15,-189],spawn:[30,-166]},
  {id:'entrance-detail',name:'Clock-tower entrance',portraitFov:76,position:[16,2,-124],target:[7,4.58,-108.5],spawn:[16,-124]},
  {id:'discipline-room',name:'Discipline Room',position:[31,2.08,-100.4],target:[30.8,2.08,-92],spawn:[31,-100.4]},
+ {id:'front-stairs',name:'Front staircase · study',noteViewOnly:true,portraitFov:76,position:[-10.6,2.08,-104.9],target:[-3,2.5,-104.2],spawn:[-8.4,-104.9]},
+ {id:'first-floor-gallery',name:'First-floor corridor · front block',noteViewOnly:true,floor:4.2,portraitFov:72,position:[-7,5.88,-104.6],target:[-30,5.1,-105.6],spawn:[-7,-104.6]},
  {id:'front-classroom',name:'Front classroom',position:[-42.6,2.09,-101.25],target:[-42.6,1.75,-93.4],spawn:[-42.6,-101.25]},
  {id:'front-gallery',name:'Front classroom gallery',position:[46,1.95,-114],target:[34,2.7,-103.5],spawn:[46,-114]},
  {id:'middle',name:'Inside dewan',position:[7,2,-91],target:[7,4,-55],spawn:[7,-91]},
@@ -50,4 +52,6 @@ const walkingDestinations=destinations.slice(1);
 // New camera views must not change the storage area of notes pinned earlier.
 export const noteLandmarks=walkingDestinations.filter(d=>!d.noteViewOnly).filter((d,i,all)=>
  all.findIndex(e=>e.spawn[0]===d.spawn[0]&&e.spawn[1]===d.spawn[1])===i);
+/** Places on the visitor's own storey. */
+export const walkingPlaces=upstairs=>walkingDestinations.filter(d=>(d.floor!==undefined)===upstairs);
 export function nearestDestination(x,z,candidates=walkingDestinations){return candidates.reduce((best,d)=>Math.hypot(x-d.spawn[0],z-d.spawn[1])<Math.hypot(x-best.spawn[0],z-best.spawn[1])?d:best);}

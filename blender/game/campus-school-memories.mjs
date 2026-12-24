@@ -1,3 +1,4 @@
+import {installChalkboard} from './campus-chalkboard.mjs';
 // These walk-up encounters are interpretations. Their source notes live in data/references.
 export function installSchoolMemories({canvas,camera,destinations,valid}){
  const $=id=>document.getElementById(id);
@@ -44,31 +45,19 @@ export function installSchoolMemories({canvas,camera,destinations,valid}){
  },{capture:true});
  on($('memory-close'),'click',()=>dialog.close());
  on(dialog,'close',()=>canvas.focus({preventScroll:true}));
- const rows=$('duty-rows'), duties=[...rows.children], reset=$('chalk-reset');
- function erase(row){
-  if(!duties.includes(row)||row.disabled)return;
-  row.disabled=true;
-  if(duties.every(button=>button.disabled)){
-   rows.hidden=true;$('chalk-farewell').hidden=false;reset.hidden=false;
-   $('chalk-status').textContent='Under the duty list, someone left a farewell.';
-   reset.focus({preventScroll:true});
-  }
- }
- on(rows,'click',event=>erase(event.target.closest('button')));
- on(rows,'pointerdown',event=>{
-  if(!event.isPrimary||event.button!==0)return;
-  rows.setPointerCapture(event.pointerId);erase(event.target.closest('button'));
- });
- on(rows,'pointermove',event=>{
-  if(rows.hasPointerCapture(event.pointerId)){
-   erase(document.elementFromPoint(event.clientX,event.clientY)?.closest('button'));
-  }
- });
+ const rows=[...$('duty-rows').children],reset=$('chalk-reset'),hint=$('chalk-status').textContent;
+ const chalkboard=installChalkboard({board:$('duty-board'),rows,heading:$('chalk-heading'),farewell:$('chalk-farewell'),duster:$('chalk-duster'),signal:controller.signal,
+  onRow(row){
+   const left=rows.filter(r=>!r.disabled);
+   if(left.length){$('chalk-status').textContent=left.length+(left.length===1?' line':' lines')+' left.';if(document.activeElement===row||document.activeElement===document.body)left[0].focus({preventScroll:true});}
+  },
+  onClean(){
+   $('duty-rows').hidden=$('chalk-heading').hidden=true;$('chalk-farewell').hidden=false;reset.hidden=false;
+   $('chalk-status').textContent='The board is clean. Someone left a farewell.';reset.focus({preventScroll:true});
+  }});
  on(reset,'click',()=>{
-  for(const row of duties)row.disabled=false;
-  rows.hidden=false;$('chalk-farewell').hidden=true;reset.hidden=true;
-  $('chalk-status').textContent='Swipe down the duty list, or tap each line to erase it.';
-  duties[0].focus();
+  $('duty-rows').hidden=$('chalk-heading').hidden=false;$('chalk-farewell').hidden=true;reset.hidden=true;
+  $('chalk-status').textContent=hint;chalkboard.reset();rows[0].focus();
  });
  const form=$('recess-form'), input=$('recess-order'), ticket=$('recess-ticket');
  on(input,'input',()=>input.setCustomValidity(''));

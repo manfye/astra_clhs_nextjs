@@ -17,7 +17,7 @@ export function installGalleryLight(root, bytes) {
  const materials = new Set();
  const bounds = new THREE.Box3();
  root.traverse(mesh => {
-  if (!mesh.isMesh || !mesh.visible || mesh.isInstancedMesh) return;
+  if (!mesh.isMesh || !mesh.visible || mesh.isInstancedMesh || mesh.userData.skipGalleryBake) return;
   if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
   if (!bounds.copy(mesh.geometry.boundingBox).applyMatrix4(mesh.matrixWorld).intersectsBox(region)) return;
   for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) {
@@ -31,7 +31,7 @@ export function installGalleryLight(root, bytes) {
   // disposeObject discovers textures on materials, including this shared volume.
   material.galleryVisibility = texture;
   const isGalleryWall = material.name === 'Game / Material_401';
-  material.customProgramCacheKey = () => priorKey + '/gallery-skylight-v1/' + isGalleryWall;
+  material.customProgramCacheKey = () => priorKey + '/gallery-skylight-v2/' + isGalleryWall;
   material.onBeforeCompile = function(shader, renderer) {
    prior.call(this, shader, renderer);
    shader.uniforms.galleryVisibility = {value: texture};
@@ -53,7 +53,7 @@ export function installGalleryLight(root, bytes) {
       float passage = smoothstep(0.8, 2.0, abs(vGalleryPosition.x + 13.55));
       weight *= mix(passage, 1.0, smoothstep(3.4, 4.3, vGalleryPosition.y));
       float sky = texture(galleryVisibility, (grid+0.5)/(limits+1.0)).r;
-      float ambient = mix(1.0, 0.24+0.76*sky, weight * smoothstep(0.0, 1.5, limits.y-grid.y));
+      float ambient = mix(1.0, 0.40+0.60*sky, weight * smoothstep(0.0, 1.5, limits.y-grid.y));
       reflectedLight.indirectDiffuse *= ambient;
       reflectedLight.indirectSpecular *= ambient;
      }`);
@@ -61,8 +61,8 @@ export function installGalleryLight(root, bytes) {
     // The shared legacy plaster also appears elsewhere. Tint only the field-
     // facing ground-floor wall at its Blender ray-tested depth.
     shader.fragmentShader = shader.fragmentShader.replace('#include <color_fragment>', `#include <color_fragment>
-     bool sideGallery = (vGalleryPosition.x > -54.5 && vGalleryPosition.x < -13.5)
-                     || (vGalleryPosition.x > 26.5 && vGalleryPosition.x < 66.5);
+     bool sideGallery = (vGalleryPosition.x > -54.5 && vGalleryPosition.x < -5.0)
+                     || (vGalleryPosition.x > 19.0 && vGalleryPosition.x < 66.5);
      if (sideGallery && abs(vGalleryPosition.z + 102.375) < 0.03 && vGalleryPosition.y < 4.08) {
       float upperPaint = smoothstep(1.575, 1.59, vGalleryPosition.y);
       diffuseColor.rgb *= mix(vec3(1.24,0.88,0.54),vec3(1.16,1.02,0.83),upperPaint);

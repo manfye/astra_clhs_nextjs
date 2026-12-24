@@ -2,9 +2,13 @@ import fs from 'node:fs';
 import ts from 'typescript';
 import {wingSpecs,roomWalls} from '../src/components/navigation.ts';
 import {COURT_ID,FRONT_BUILDING_ID,landmarkObstacles,form6Obstacles,frontClassrooms} from '../src/components/site-layout.ts';
+import {centreBlockObstacles} from '../data/centre-block-study.mjs';
 const root=new URL('../',import.meta.url),output=new URL('blender/game/campus/',root);
 const data=JSON.parse(fs.readFileSync(new URL('src/components/campus-data.json',root)));
-const obstacles=[...landmarkObstacles,...form6Obstacles,{x:-30,z:-70,w:5,d:5}];
+// The classic view keeps the first, wider centre block; this viewer has the photographed one.
+const earlierCentre=landmarkObstacles.slice(0,2);
+if(earlierCentre.some(o=>o.w!==17.5))throw new Error('The front block obstacles moved');
+const obstacles=[...centreBlockObstacles,...landmarkObstacles.slice(2),...form6Obstacles,{x:-30,z:-70,w:5,d:5}];
 for(const wing of wingSpecs){const sign=wing.rotation?-1:1;
  for(let n=0;n<5;n++){const z=wing.z+n*12;obstacles.push(...roomWalls(wing.x,z,wing.rotation));
   for(let r=0;r<5;r++)for(const x of [-3.7,-2.35,-1,1,2.35,3.7])obstacles.push({x:wing.x+sign*x,z:z+sign*(-2.8+r*1.45+.26),w:1.17,d:1.16});

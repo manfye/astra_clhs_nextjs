@@ -97,7 +97,7 @@ The replacement is confirmed by opening coverage and photographed in the alumni 
 The [library source assessment](online/2026-10-02-library.md) records the issue 37 page 35 photograph used for a separate reading-room model. Its furniture arrangement and dimensions are approximate; no floor or precise position within the comprehensive building is asserted. Open it through Settings & help. Desktop and 390×844 mobile visual review, zoom/reset and return navigation were subsequently checked after explicit browser approval; see `docs/reviews/2026-10-02-library-study.md`.
 
 ## Staircases and toilets — evidence required, 2 October 2026
-The user explicitly requested online verification and instructed that these features should not be added if suitable evidence cannot be found. The [research assessment](online/2026-10-02-stairs-toilets.md) found historical toilet references but no adequate current placement/layout evidence or supported staircase configuration. Neither feature was added; do not substitute invented placements under the earlier general approximation policy.
+The user explicitly requested online verification and instructed that these features should not be added if suitable evidence cannot be found. The [research assessment](online/2026-10-02-stairs-toilets.md) found historical toilet references but no adequate current placement/layout evidence or supported staircase configuration. Neither feature was added; do not substitute invented placements under the earlier general approximation policy. The user later identified one staircase, in the front block beside the clock tower. It was added on 24 December 2026 with an interpretive layout; toilets and other staircases remain absent.
 
 ## Historical classroom references — 3 October 2026
 The [2010 classroom assessment](online/2026-10-03-historical-classrooms.md) records two directly inspected Nick Chan photographs: classroom furnishings/louvres and the 2TA4 door/transom. They support historical detail vocabulary but not current room locations. Existing fans and desks were checked in the generation scripts; no duplicate furnishings or arbitrary room labels were added.
@@ -163,3 +163,7 @@ The [matched tree close-ups](../../docs/reviews/2026-11-30-scanned-trees.jpg) us
 The explorer plays a 52-second instrumental arrangement of the school melody on soft keys. Pitch and phrasing follow the score published by SMJK Chung Ling, Penang. The soundtrack generator synthesizes the performance and accompaniment locally. Run `python3 scripts/render-campus-anthem.py` with NumPy and ffmpeg to rebuild the MP3. [School score](https://wp.clhs.edu.my/校歌/) · [Historical tune, Annie Lisle](https://www.loc.gov/collections/american-sheet-music-1820-to-1860/articles-and-essays/greatest-hits-1820-60-variety-music-cavalcade/1850-to-1860/)
 
 Zombie Escape uses an original 23-second synthesized loop with a low pulse. Run `python3 scripts/render-outbreak-loop.py` with NumPy and ffmpeg to rebuild its MP3.
+
+## Frontage, roofs and neighbourhood, 24 December 2026
+
+The [photo rebuild notes](online/2026-12-24-photo-rebuild.md) list the photographs behind the narrower centre block, hipped academic roofs and white paint. The surrounding homes and trees are illustrative.

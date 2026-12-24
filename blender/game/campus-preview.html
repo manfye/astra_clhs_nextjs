@@ -73,16 +73,17 @@
 <dialog id="school-memory" aria-labelledby="memory-title">
  <header><h2 id="memory-title" tabindex="-1"></h2><button id="memory-close" aria-label="Close school memory">×</button></header>
  <section id="memory-classroom" hidden>
-  <div class="duty-board">
-   <p class="chalk-heading">Class duty</p>
+  <div class="duty-board" id="duty-board">
+   <p class="chalk-heading" id="chalk-heading">Class duty</p>
    <div id="duty-rows">
     <button aria-label="Erase Monday's duty"><small>Mon</small><span>Sweep the floor</span></button>
     <button aria-label="Erase Tuesday's duty"><small>Tue</small><span>Dust the ledge</span></button>
     <button aria-label="Erase Wednesday's duty"><small>Wed</small><span>Clean the board</span></button>
    </div>
    <p id="chalk-farewell" hidden>Save me a seat at recess.<br><em>Even at the reunion.</em></p>
+   <i id="chalk-duster" aria-hidden="true"></i>
   </div>
-  <p id="chalk-status" role="status">Swipe down the duty list, or tap each line to erase it.</p>
+  <p id="chalk-status" role="status">Rub the duster over the chalk, or tap a line to wipe it.</p>
   <button id="chalk-reset" hidden>Put the roster back</button>
  </section>
  <section id="memory-recess" hidden>
@@ -124,13 +125,61 @@
  <section class="nearby-notes" aria-labelledby="nearby-title"><h3 id="nearby-title">Notes left nearby</h3><p id="notes-read-status" role="status"></p><ul id="note-list"></ul><button id="notes-more" hidden>More notes</button></section>
  </div>
 </dialog>
-<section id="outbreak-hud" aria-label="Campus zombie escape" hidden>
- <div><strong>Campus zombie escape</strong> <span id="outbreak-points">0 pts</span> <span id="jelly-count">0 jellies popped</span><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span></div>
- <button id="outbreak-again" hidden>Play again</button><button id="outbreak-exit">Exit game</button>
+<section id="outbreak-hud" aria-label="Zombie escape" hidden>
+ <div class="shooter-hurt" aria-hidden="true"></div>
+ <div class="shooter-mission"><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span></div>
+ <div class="shooter-score"><span id="outbreak-points">0 pts</span><button id="outbreak-pause" aria-keyshortcuts="Escape">Pause</button></div>
+ <div class="shooter-banner"><strong id="outbreak-banner-title"></strong><span id="outbreak-banner-detail"></span></div>
+ <div class="shooter-sight" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
+ <span id="outbreak-feed" aria-hidden="true"></span>
+ <div id="outbreak-marker" aria-hidden="true"><i></i><span id="outbreak-distance"></span></div>
+ <div class="shooter-health" role="group" aria-label="Health"><span id="outbreak-health">100</span><div><i></i></div></div>
+ <div class="shooter-ammo" role="group" aria-label="Ammunition"><span id="outbreak-weapon"></span><p><span id="outbreak-magazine"></span><small id="outbreak-reserve"></small></p></div>
 </section>
-<div id="jelly-reticle" aria-hidden="true" hidden></div>
-<button id="outbreak-fire" aria-keyshortcuts="Enter" hidden>Shoot pulse</button>
-<button id="outbreak-chime" hidden aria-keyshortcuts="Space">Ring bell <kbd>Space</kbd><small id="chime-state">Freeze jellies for 3s</small></button>
+<button id="outbreak-fire" aria-keyshortcuts="Enter" hidden>Fire</button>
+<button id="outbreak-reload" class="shooter-key" aria-keyshortcuts="R" hidden>Reload</button>
+<button id="outbreak-swap" class="shooter-key" aria-keyshortcuts="1 2" hidden>Swap</button>
+<button id="outbreak-aim" class="shooter-key" aria-keyshortcuts="C" aria-pressed="false" hidden>Aim</button>
+<button id="outbreak-bash" class="shooter-key" aria-keyshortcuts="V" hidden>Bash</button>
+<button id="outbreak-chime" hidden aria-keyshortcuts="Space">Ring bell <kbd>Space</kbd><small id="chime-state">Stun the horde for 3s</small></button>
+<section id="outbreak-menu" role="dialog" aria-labelledby="outbreak-menu-title" hidden><div>
+ <h2 id="outbreak-menu-title"></h2><p id="outbreak-menu-text"></p>
+ <dl id="outbreak-controls">
+  <div><dt>WASD</dt><dd>Move, Shift to sprint</dd></div><div><dt>Mouse</dt><dd>Look, left to fire, right to aim</dd></div>
+  <div><dt>R</dt><dd>Reload</dd></div><div><dt>1 2 or wheel</dt><dd>Switch weapon</dd></div>
+  <div><dt>V</dt><dd>Bash</dd></div><div><dt>Space</dt><dd>Bell, stuns the horde</dd></div>
+ </dl>
+ <p class="shooter-touch">Left pad moves, and pushing it further sprints. Drag the scene to look. Hold Fire to shoot, and slide it to steer.</p>
+ <dl id="outbreak-result" hidden>
+  <div><dt>Score</dt><dd><span id="result-score"></span> <small id="result-best"></small></dd></div><div><dt>Time</dt><dd id="result-time"></dd></div>
+  <div><dt>Kills</dt><dd id="result-kills"></dd></div><div><dt>Headshots</dt><dd id="result-heads"></dd></div><div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div>
+ </dl>
+ <div class="shooter-actions"><button id="outbreak-play">Start escape</button><button id="outbreak-again" hidden>Play again</button><button id="outbreak-share" hidden>Share score</button><button id="outbreak-exit">Leave game</button></div>
+ <div id="outbreak-sound"></div>
+</div></section>
+<div id="capture-tools" role="group" aria-label="Photos and links"><button id="photo-open" aria-keyshortcuts="P" disabled>Photo</button><button id="spot-open" disabled>Share spot</button></div>
+<section id="photo-mode" aria-label="Photo mode" hidden>
+ <div id="photo-frame" aria-hidden="true"></div>
+ <div id="photo-bar">
+  <div id="photo-shapes" role="group" aria-label="Photo shape"><button data-shape="portrait" aria-pressed="true">Portrait</button><button data-shape="story" aria-pressed="false">Story</button><button data-shape="wide" aria-pressed="false">Wide</button></div>
+  <label id="photo-zoom-field">Zoom <input id="photo-zoom" type="range" min="1" max="3" step="0.05" value="1"></label>
+  <button id="photo-light">Daylight</button>
+  <button id="photo-shutter" aria-keyshortcuts="P">Take photo</button>
+  <button id="photo-close">Done</button>
+ </div>
+</section>
+<dialog id="share-dialog" aria-labelledby="share-title" aria-describedby="share-hint">
+ <header><h2 id="share-title" tabindex="-1"></h2><button id="share-close" type="button" aria-label="Close sharing">×</button></header>
+ <img id="share-preview" alt="" hidden>
+ <form id="share-form">
+  <label id="share-caption-field" hidden>Caption<input id="share-caption" maxlength="60" autocomplete="off"></label>
+  <div id="share-signature" hidden><label>Name <small>(optional)</small><input id="share-name" maxlength="24" autocomplete="off"></label><label>Batch year <small>(optional)</small><input id="share-batch" inputmode="numeric" maxlength="4" placeholder="2008" autocomplete="off"></label></div>
+  <label>Link<span class="share-link-row"><input id="share-link" readonly><button id="share-copy" type="button">Copy link</button></span></label>
+ </form>
+ <p id="share-hint"></p>
+ <div class="share-actions"><button id="share-send" type="button" hidden>Share</button><button id="share-save" type="button" hidden>Save picture</button></div>
+ <p id="share-status" role="status"></p>
+</dialog>
 <p id="walk-help">WASD to walk · Drag to orbit · Scroll to zoom</p>
 <div id="notice" role="status" hidden><span></span><button id="retry-extras" hidden>Retry extras</button></div>
 <footer>Map data © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap contributors</a></footer>

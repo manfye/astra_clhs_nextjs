@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
 const base=process.env.CAMPUS_TEST_URL??'http://127.0.0.1:3000';
-const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});
+const browser=await chromium.launch({channel:'chrome',args:process.platform==='darwin'?['--use-angle=metal']:['--enable-unsafe-swiftshader']});
 const errors=[];
 try{
  const desktop=await browser.newPage({viewport:{width:960,height:640}});
@@ -29,23 +29,51 @@ try{
  await served.waitForFunction(carRequested);
  await explorer.locator('#destination').selectOption('west-academic',{timeout:120000});
  await explorer.getByRole('button',{name:'Campus zombie escape'}).click();
- await explorer.locator('body.walking.outbreak').waitFor();
- await explorer.locator('#outbreak-guide').filter({hasText:'Amber signal'}).waitFor();
- const canvas=explorer.locator('body > canvas');
- await canvas.click({position:{x:480,y:350}});
- await served.waitForFunction(()=>document.pointerLockElement===document.querySelector('body > canvas'));
+ await explorer.locator('body.outbreak').waitFor();
+ const locked=value=>served.waitForFunction(v=>(document.pointerLockElement===document.querySelector('body > canvas'))===v,value);
+ const frames=()=>served.evaluate(()=>Number(document.querySelector('#render-stats').dataset.frames));
+ await explorer.getByRole('dialog',{name:'Zombie escape'}).waitFor();
+ assert.equal(await explorer.locator('#outbreak-hud').isVisible(),false,'Nothing starts before the briefing is read');
+ await explorer.getByRole('button',{name:'Start escape'}).click();
+ await locked(true);
+ await explorer.locator('#outbreak-status').filter({hasText:'Find survivor 1 of 3'}).waitFor();
  const yaw=await served.evaluate(()=>document.querySelector('#render-stats').dataset.camera.split(',')[3]);
  await desktop.mouse.move(570,370);
  await served.waitForFunction(angle=>document.querySelector('#render-stats').dataset.camera.split(',')[3]!==angle,yaw);
- await explorer.locator('#jelly-count').filter({hasText:'1 jelly popped'}).waitFor();
- await desktop.mouse.down();await desktop.mouse.up();
+ // Holding the button keeps firing; a tap of R refills the magazine from the reserve.
+ const magazine=explorer.locator('#outbreak-magazine');
+ assert.equal(await magazine.textContent(),'30');
+ await desktop.mouse.down();
+ await served.waitForFunction(()=>Number(document.querySelector('#outbreak-magazine').textContent)<=27);
+ await desktop.mouse.up();
+ await desktop.keyboard.press('r');
+ await magazine.filter({hasText:/^30$/}).waitFor();
+ assert(Number(await explorer.locator('#outbreak-reserve').textContent())<120);
+ await desktop.mouse.down({button:'right'});
+ await explorer.locator('#outbreak-hud[data-aim="on"]').waitFor();
+ await desktop.mouse.up({button:'right'});
+ await desktop.keyboard.press('2');
+ await explorer.locator('#outbreak-weapon').filter({hasText:'Scatter blaster'}).waitFor();
  await desktop.keyboard.press('Space');
- await explorer.locator('#chime-state').filter({hasText:'Frozen'}).waitFor();
+ await explorer.locator('#chime-state').filter({hasText:'Stunned'}).waitFor();
  assert(await explorer.locator('#outbreak-chime').isDisabled());
+ await desktop.keyboard.press('Escape');
+ await explorer.getByRole('dialog',{name:'Paused'}).waitFor();await locked(false);
+ const paused=await magazine.textContent();let drawn=Infinity;
+ // Campus details still loading may redraw the view once each. Drawing must then stop.
+ for(let i=0;i<20&&drawn;i++){const before=await frames();await desktop.waitForTimeout(500);drawn=await frames()-before;}
+ assert.equal(await magazine.textContent(),paused);assert.equal(drawn,0,'A paused game stops drawing');
+ // Chrome refuses to capture the mouse again for about a second after Escape.
+ await desktop.waitForTimeout(1300);
+ await explorer.getByRole('button',{name:'Resume'}).click();
+ await explorer.locator('#outbreak-menu').waitFor({state:'hidden'});await locked(true);
+ await desktop.waitForTimeout(300); // Let the game see the capture before the browser takes it back.
+ await served.evaluate(()=>document.exitPointerLock());
+ await explorer.getByRole('dialog',{name:'Paused'}).waitFor();
  const campusUrl=desktop.frames().find(frame=>frame.url().includes('/campus/')).url();
  assert.match(campusUrl,/index\.html/);
- await desktop.keyboard.press('Escape');
- await explorer.locator('#outbreak-hud').waitFor({state:'hidden'});
+ await explorer.getByRole('button',{name:'Leave game'}).click();
+ await explorer.locator('#outbreak-menu').waitFor({state:'hidden'});
  assert.equal(await explorer.locator('#destination').inputValue(),'west-academic');
  await explorer.getByRole('button',{name:'Menu',exact:true}).click();
  await explorer.locator('#map-panel summary').click();
@@ -54,8 +82,21 @@ try{
  await explorer.locator('#tools-panel').waitFor({state:'hidden'});
  assert.equal(await explorer.locator('a[href*="zombie-arena"]').count(),0);
  await desktop.goto(base+'/campus/zombie-arena.html?return=field-view');
- await desktop.locator('body.walking.outbreak').waitFor({timeout:120000});
+ await desktop.locator('body.outbreak').waitFor({timeout:120000});
  assert.equal(await desktop.locator('#destination').inputValue(),'field-view');
+ // Embedded browsers can refuse mouse capture. The view must still follow the mouse.
+ await desktop.addInitScript(()=>{HTMLCanvasElement.prototype.requestPointerLock=()=>Promise.reject(new Error('refused'));});
+ await desktop.goto(base+'/campus/index.html?mode=outbreak&view=front-classroom');
+ await desktop.locator('#outbreak-play').click({timeout:60000});
+ await desktop.locator('#outbreak-banner-title').filter({hasText:'Move the mouse to look'}).waitFor();
+ const angle=()=>desktop.evaluate(()=>Number(document.querySelector('#render-stats').dataset.camera.split(',')[3]));
+ await desktop.mouse.move(420,300);await desktop.waitForTimeout(300);const from=await angle();
+ await desktop.mouse.move(540,300,{steps:4});await desktop.waitForTimeout(300);const to=await angle();
+ assert(Math.abs(to-from)>.2,'Mouse look works without capture');
+ await desktop.mouse.move(945,300);await desktop.waitForTimeout(300);const edge=await angle();
+ await desktop.waitForTimeout(400);assert.notEqual(await angle(),edge,'Holding the mouse at the edge keeps turning');
+ await desktop.mouse.move(480,300);await desktop.mouse.wheel(0,120);
+ await desktop.locator('#outbreak-weapon').filter({hasText:'Scatter blaster'}).waitFor();
  await desktop.close();
 
  const mobile=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
@@ -74,14 +115,35 @@ try{
  await phone.locator('#reset:enabled').tap();
  assert.equal(await phone.locator('#tools-panel').isVisible(),false);
  await phone.getByRole('button',{name:'Campus zombie escape'}).tap({timeout:120000});
+ await phone.getByRole('button',{name:'Start escape'}).tap();
  await phone.locator('.game-joystick-zone.active').waitFor();
+ const buttons=['outbreak-aim','outbreak-fire','outbreak-reload','outbreak-swap','outbreak-bash','outbreak-chime','outbreak-pause'];
+ const boxes=await Promise.all(buttons.map(id=>phone.locator('#'+id).boundingBox()));
+ boxes.forEach((a,i)=>{
+  assert(a.width>=44&&a.height>=44&&a.x>=0&&a.x+a.width<=390&&a.y+a.height<=844,buttons[i]+' fits the phone');
+  boxes.slice(i+1).forEach((b,j)=>assert(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y,buttons[i]+' is clear of '+buttons[i+1+j]));
+ });
  await phone.locator('#outbreak-fire').tap();
- await phone.locator('#outbreak-points').filter({hasText:'25 pts'}).waitFor();
+ await phone.locator('#outbreak-magazine').filter({hasText:/^2\d$/}).waitFor();
+ await phone.locator('#outbreak-aim').tap();
+ await phone.locator('#outbreak-hud[data-aim="on"]').waitFor();
+ await phone.locator('#outbreak-aim').tap();
+ // The firing thumb steers while it holds the button.
+ const phoneFrame=mobile.frames().find(f=>f.url().includes('/campus/'));
+ const turned=await phoneFrame.evaluate(async()=>{
+  const angle=()=>document.querySelector('#render-stats').dataset.camera.split(',')[3],fire=document.querySelector('#outbreak-fire'),before=angle();
+  const send=(type,x)=>fire.dispatchEvent(new PointerEvent(type,{pointerId:9,pointerType:'touch',clientX:x,clientY:600,bubbles:true}));
+  send('pointerdown',320);send('pointermove',280);await new Promise(r=>setTimeout(r,400));send('pointerup',280);return before!==angle();
+ });
+ assert(turned,'Sliding the Fire button turns the view');
+ await phone.locator('#outbreak-swap').tap();
+ await phone.locator('#outbreak-weapon').filter({hasText:'Scatter blaster'}).waitFor();
  await phone.locator('#outbreak-chime').tap();
- await phone.locator('#chime-state').filter({hasText:'Frozen'}).waitFor();
- await phone.getByRole('button',{name:'Exit game'}).tap();
+ await phone.locator('#chime-state').filter({hasText:'Stunned'}).waitFor();
+ await phone.getByRole('button',{name:'Pause'}).tap();
+ await phone.getByRole('button',{name:'Leave game'}).tap();
  assert.equal(await phone.locator('#outbreak-hud').isVisible(),false);
  assert.equal(await phone.locator('a[href*="zombie-arena"]').count(),0);
  assert.deepEqual(errors,[]);
- console.log('First-person campus rounds, jelly hits, scoring, mouse look, bell, touch controls and legacy bookmark return passed.');
+ console.log('Briefing, firing, reload, aiming, weapon swap, bell, pause and resume, touch controls and legacy bookmark return passed.');
 }finally{await browser.close();}

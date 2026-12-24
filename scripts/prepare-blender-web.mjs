@@ -4,7 +4,7 @@ import {access,copyFile,mkdir,readFile,writeFile,readdir,rm,stat} from 'node:fs/
 import path from 'node:path';
 import {build} from 'esbuild';
 import {packageCampusOverview} from './package-campus-overview.mjs';
-import {selectWebAsset} from './select-web-asset.mjs';
+import {selectLeanCampus,selectWebAsset} from './select-web-asset.mjs';
 import site from '../data/campus-site.json' with {type:'json'};
 const root=process.cwd(),source=path.join(root,'blender/game'),dest=path.join(root,'public/campus');await mkdir(dest,{recursive:true});
 // Reflink large checked-in models where the local filesystem supports it.
@@ -17,7 +17,7 @@ const entries=new Set([...viewerEntries,studyStart]);
 // An incremental local build may still contain the retired arena entry points.
 for(const name of ['zombie-arena.mjs','zombie-arena.css','spore-basin.mjs'])await rm(path.join(dest,name),{force:true});
 await mkdir(path.join(dest,'data'),{recursive:true});
-for(const name of ['campus-building-studies.mjs','gym-study.mjs','library-study.mjs','clock-crown-study.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await copy(path.join(root,'data',name),path.join(dest,'data',name));
+for(const name of ['campus-building-studies.mjs','gym-study.mjs','library-study.mjs','clock-crown-study.mjs','centre-block-study.mjs','front-stair-study.mjs','frontage-columns.mjs','comprehensive-building-study.mjs','courtyard-studies.mjs','memorial-study.mjs','front-street-study.mjs','entrance-tree-study.mjs','form6-walkway-study.mjs','hall-roof-study.mjs'])await copy(path.join(root,'data',name),path.join(dest,'data',name));
 await mkdir(path.join(dest,'references'),{recursive:true});
 for(const image of ['memorial-2025-cc0.jpg','chung-ling-class-of-1925.webp']){
  await copy(path.join(root,'data/references/online',image),path.join(dest,'references',image));
@@ -37,7 +37,8 @@ const outputDirectories=new Set([...assets,...moduleFiles].map(file=>path.dirnam
 await Promise.all([...outputDirectories].map(dir=>mkdir(dir,{recursive:true})));
 for(const file of assets){
  const selected=file.endsWith('.glb')?await selectWebAsset(source,optimizedRoot,file,manifest):{path:path.join(source,file),optimized:false};
- await copy(selected.path,path.join(dest,file));
+ const lean=file===coreAsset.source&&!process.env.FULL_CAMPUS?await selectLeanCampus(root,selected.path):null;
+ await copy(lean??selected.path,path.join(dest,file));
  if(selected.optimized)optimizedCount++;
 }
 await mkdir(path.join(dest,'vendor/three'),{recursive:true});

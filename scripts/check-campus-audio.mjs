@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
-const browser=await chromium.launch({channel:'chrome'});
+const browser=await chromium.launch({channel:'chrome',args:process.platform==='darwin'?['--use-angle=metal']:[]});
 try{
  for(const touch of [false,true]){
   const page=await browser.newPage({hasTouch:touch,isMobile:touch,viewport:touch?{width:390,height:844}:{width:1000,height:680}});
@@ -37,10 +37,15 @@ try{
   assert.equal(recordings.length,0);
   await press(view.locator('#outbreak-start'));
   await view.locator('body.outbreak').waitFor();
+  // The mouse is captured during play, so desktop visitors use the keys.
+  const play=async()=>{await press(view.locator('#outbreak-play'));await view.locator('#outbreak-menu').waitFor({state:'hidden'});};
+  const pause=()=>touch?press(view.locator('#outbreak-pause')):page.keyboard.press('Escape');
+  const ring=()=>touch?press(view.locator('#outbreak-chime')):page.keyboard.press('Space');
   await soundtrack('outbreak-loop.mp3');
   assert.ok(recordings.every(url=>url.endsWith('/outbreak-loop.mp3')));
-  await press(view.locator('#outbreak-chime'));
+  await play();await ring();
   await frame.waitForFunction(()=>window.audioProbe.voices>=4);
+  await pause();
   await press(view.locator('.game-audio'));
   await frame.waitForFunction(()=>document.querySelector('audio').paused&&document.querySelector('#campus-audio').value==='off');
   await press(view.locator('.game-audio'));
@@ -61,7 +66,7 @@ try{
   await page.reload();await walk.waitFor();
   assert.equal(await view.locator('#campus-audio').inputValue(),'effects');
   const count=recordings.length;
-  await press(view.locator('#outbreak-start'));await press(view.locator('#outbreak-chime'));
+  await press(view.locator('#outbreak-start'));await play();await ring();
   const current=page.frames().find(f=>f.url().includes('/campus/'));
   await current.waitForFunction(()=>window.audioProbe.voices>=4&&document.querySelector('audio').paused);
   assert.equal(recordings.length,count);

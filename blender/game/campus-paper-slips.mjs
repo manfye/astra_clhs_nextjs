@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {disposeObject} from './campus-resources.mjs';
 import {noteLandmarks as landmarks} from './campus-destinations.mjs';
+import {shownNote} from './note-wall-anchor.mjs';
 
 const reach=6;
 const refreshMs=120000;
@@ -92,7 +93,8 @@ export function installPaperSlips({scene,camera,canvas,valid,loadModel,invalidat
 
  function refresh(){
   const groups=new Map(),seen=new Set(),now=Date.now();
-  function add(note){
+  function add(saved){
+   const note=shownNote(saved);
    if(seen.has(note.id)||Math.hypot(note.x-camera.position.x,note.z-camera.position.z)>reach+.4)return;
    seen.add(note.id);
    const coords=[note.x,note.y,note.z];

@@ -19,7 +19,7 @@ export function addHighClouds(sky){
               +texture2D(cloudMap,streak*6.0).r*0.13;
    float cover=smoothstep(0.40,0.73,cloud)*smoothstep(0.008,0.11,direction.y);
    float day=smoothstep(0.35,0.72,vSunDirection.y);
-   vec3 clear=retColor*mix(vec3(0.96,0.97,1.0),vec3(0.48,0.73,1.16),day*smoothstep(0.0,0.35,direction.y));
+   vec3 clear=retColor*mix(vec3(0.96,0.97,1.0),vec3(0.34,0.62,1.22),day*smoothstep(0.0,0.35,direction.y));
    vec3 vapour=mix(vec3(1.48,1.15,0.93),vec3(1.52,1.65,1.85),day);
    gl_FragColor=vec4(mix(clear,vapour,cover*0.76*(1.0-sundisk)),1.0);`
  );
@@ -51,13 +51,15 @@ export function finishPenangTerrain(root,sky){
     float aspect=dot(normalize(vLandNormal).xz,normalize(sun.xz));
     float light=smoothstep(-0.42,0.42,aspect);
     float mottle=texture2D(landMottle,vLandPosition.xz/1200.0).r;
-    vec3 slope=mix(vec3(0.067,0.131,0.130),vec3(0.19,0.26,0.18),light)*(0.90+0.2*mottle);
+    vec3 slope=mix(vec3(0.045,0.115,0.075),vec3(0.17,0.29,0.13),light)*(0.90+0.2*mottle);
     float range=length(vLandPosition.xz-cameraPosition.xz);
-    float haze=0.08+0.86*(1.0-exp(-range/6900.0));
+    float haze=0.08+0.86*(1.0-exp(-range/9500.0));
     vec3 air=mix(vec3(0.94,0.84,0.72),vec3(0.68,0.85,1.00),day);
     vec3 ridge=mix(slope,air,haze);
     float lowland=1.0-smoothstep(12.0,200.0,vLandPosition.y);
-    gl_FragColor=vec4(mix(ridge,air+vec3(0.16),0.90*lowland),1.0);
+    // The coastal plain reads as hazy greenery and rooftops, not as cloud.
+    vec3 plain=mix(vec3(0.24,0.31,0.19)*(0.82+0.36*mottle),air,0.16+0.80*(1.0-exp(-range/5200.0)));
+    gl_FragColor=vec4(mix(ridge,plain,0.85*lowland),1.0);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`

@@ -16,7 +16,7 @@ Open http://localhost:3000. Production: `npm run build && npm start`.
 The main `/` route serves the detailed Blender campus in an isolated iframe. `/classic` keeps the earlier procedural explorer as a lightweight fallback; its controls and features differ.
 
 - Choose a destination in aerial **or walking** mode. **Reset view** returns to the whole campus.
-- Drag to orbit, scroll/pinch to zoom. Select **Walk around** for ground-floor exploration.
+- Drag to orbit, scroll/pinch to zoom. Select **Walk around** to explore the ground floor and the front block's upper corridors.
 - While the canvas is focused: WASD/arrows move, Q/E turn, R/F look up/down, Enter interacts, Escape exits walking. Touch users move with the visible left pad and drag the scene to look.
 - **Campus map** shows approximate footprints, your location and heading. **Take a short tour** visits the gate, frontage, dewan and bell at your pace.
 - **Settings & help** contains lighting, Auto/Low/High quality, instructions, model limitations and rendering counters. Auto starts lower on small/coarse-pointer screens and lowers quality after sustained slow active frames.
@@ -32,7 +32,7 @@ The main `/` route serves the detailed Blender campus in an isolated iframe. `/c
 - `scripts/prepare-blender-web.mjs` bundles the viewer, packages verified web assets and publishes the Three.js add-ons used by the viewer, studies and offline exporter to `public/campus`.
 - The `src/components` files documented below belong to `/classic` and the original procedural/export pipeline.
 
-Run `npm run test:viewer` for destination, keyboard, focus, tree-buffer and optional-loading regression checks, alongside navigation checks, typecheck and build. Appearance refinements apply to the web viewer; the source `.blend` and mapped footprints remain unchanged. Interiors and planting remain approximate, and upper storeys remain inaccessible.
+Run `npm run test:viewer` for destination, keyboard, focus, tree-buffer and optional-loading regression checks, alongside navigation checks, typecheck and build. Appearance refinements apply to the web viewer; the source `.blend` and mapped footprints remain unchanged. Interiors and planting remain approximate, and upper storeys are closed except the front block's west corridors.
 
 ## Model and evidence
 
@@ -78,6 +78,12 @@ Ground-room partitions use approximate 10 × 12 m modules inside the mapped wing
 
 `navigation.ts` contains collision and movement logic; `walkable-campus.ts` builds the connected architecture; `batch-static.ts` batches static meshes while retaining building picking and instanced planting. The simulation substeps movement to prevent tunneling and clears held input on focus loss.
 
+### Front staircase
+
+Choose **Front staircase** or **First-floor corridor**, then **Walk around**. The stairs beside the clock tower climb two storeys to the west upper corridors of the front block. The user identified the location, right of the tower seen from the field; the flights, doorways and all dimensions are interpretive. Upper classrooms are shut. Zombie escape uses these stairs too. Campus notes and memories stay on the ground floor.
+
+`data/front-stair-study.mjs` holds the dimensions and walkable surfaces, and `npm run build:frontage` builds the geometry. A visitor carries a floor height, so corridors can overlap in plan.
+
 Run `npm run test:navigation` (Node 22.6+ with TypeScript stripping; verified with Node 24), `npm run typecheck`, and `npm run build`. The navigation checks cover every ground-floor doorway in both directions, wall blocking, sliding, long-step anti-tunneling, campus boundaries and reset locations. They test the navigation geometry; browser checks additionally verify actual scene rendering and interaction.
 
 ## Online-photo detail pass — 7 September 2026
@@ -116,11 +122,24 @@ The [compressed whole-school GLB](blender/exports/chung-ling-school.glb) include
 
 Painted galleries, sheltered concrete, classroom plaster, annex hoods and sills use real surface scans with separate colour, normal and roughness maps. The downloadable school GLB includes those maps. [Material sources](data/materials/poly-haven/README.md) · [Walking-height comparison](docs/reviews/2026-11-30-gallery-surface-scans.jpg)
 
-Select **Zombie escape** in the explorer toolbar to play at your current campus location. Shoot the floating zombie jellies with light pulses for 25 points each and follow the amber signals to rescue three survivors. Press **Space** or tap **Ring bell** to freeze the jellies for three seconds. Each rescue restores the bell as the horde picks up speed. Reach the green beacon and spend two seconds inside its ring to evacuate. The game saves your fastest finish in this browser.
+Select **Zombie escape** in the explorer toolbar to start a first-person shooter in and around the school buildings. The campus view stays in place until you press **Start escape**. Rounds then open where you are walking, or at the chosen destination. Distant places use the front entrance. Rescue three survivors, one each in a front classroom, a side-wing classroom and an upper corridor of the front block, then hold the school hall for 20 seconds while help arrives. The marker follows a walkable route through doors and up the front staircase. Two invented energy weapons are carried: a pulse rifle and a scatter blaster. Headshots deal extra damage, quick kills multiply the score, and health returns after five seconds without a hit. Each rescue restores health, ammunition and the bell, and brings runners and brutes into the horde. Glowing crates hold more ammunition.
 
-Click the campus scene to enable first-person mouse look. Move with WASD, hold Shift to run and click or press **Enter** to cast another pulse. On a touchscreen, use the movement pad, drag to look and tap **Shoot pulse**. Exit game returns you to your previous campus view.
+| Action | Keyboard and mouse | Touch |
+| --- | --- | --- |
+| Move, sprint | WASD, Shift | Left pad, pushed further to sprint |
+| Look | Mouse | Drag the scene |
+| Fire | Left button or Enter | Hold **Fire**, slide it to steer |
+| Aim | Right button, or C to toggle | **Aim** |
+| Reload, bash | R, V | **Reload**, **Bash** |
+| Switch weapon | 1, 2 or wheel | **Swap** |
+| Stun the horde for three seconds | Space | **Ring bell** |
+| Pause | Escape | **Pause** |
 
-With a local preview running, `npm run test:zombie` checks campus entry, mouse look, bell actions, touch controls and returning to exploration. Set `CAMPUS_TEST_URL` when using a port other than 3000.
+The rules are in `outbreak-rules.mjs`, route finding in `outbreak-paths.mjs`, the undead in `outbreak-horde.mjs` and the weapons in `outbreak-arms.mjs`, all under `blender/game`. The figures and weapons are original geometry built in code. Room positions come from `outbreak-places.mjs` and follow the approximate campus layout. `outbreak-walls.mjs` indexes the building's surfaces, so walls, desks and ceilings stop shots. The best score is kept in the browser.
+
+Some embedded browsers refuse to capture the mouse. The view then follows the mouse directly, and holding it near an edge keeps turning. If a browser releases a captured mouse, the game pauses. Choose **Resume** to continue, and click the scene if the mouse is not captured again. **Leave game** returns you to your previous campus view.
+
+With a local preview running, `npm run test:zombie` plays full rounds with a bot from every destination, then checks firing, reloading, aiming, the bell, pausing, touch controls and returning to exploration. Set `CAMPUS_TEST_URL` when using a port other than 3000.
 
 ## Graphics review
 
@@ -135,7 +154,7 @@ Run `npm run test:graphics` against a local preview. Set `CAMPUS_TEST_URL` to it
 | Bell garden | From the saved eye-level view, gold occupies 13–40% of the crown crop, leaving visible sky between its loops. The fixed desktop stone sample has median green of 105–165 and at least 16 levels between red and blue. The ground crop beside the left trunk retains 5–45% green. Entering the walk from this view must put the visitor within ringing range on desktop and phone. [Bell comparison](docs/reviews/2026-11-30-bell-landmark.jpg) · [Garden floor study](docs/reviews/2026-11-30-bell-ground.jpg) |
 | Academic courtyards | In the fixed phone view, green pixels occupy less than 40% of the west gallery crop (330 × 200 pixels starting at 30, 380). Review the east view for legible gallery openings, brick joints and a visible paved foreground. The campus map links to the public reference for the current place. [Courtyard comparison](docs/reviews/2026-11-30-academic-framing.jpg) |
 | Form 6 walkway | The fittings should span the corridor. In the fixed phone view, a 16 × 16 pixel patch of shaded paving at (187, 684) should have median RGB channels between 40 and 105, with at most 18 levels separating them. This allows daylight shade while catching a heavy colour cast. [Walkway comparison](docs/reviews/2026-11-30-form6-corridor.jpg) |
-| Clock-tower frontage | From the field in the fixed desktop view, the clock centre should be at least 45 luminance levels brighter than its bezel. The first school-name character should span 10–17 pixels against a dial about 25 pixels across. The upper frontage panes should retain their green tint. High detail should submit at most 3.3 million triangles at this distance. Check the four characters, hands and glass against the official frontage photo. [Clock-tower comparison](docs/reviews/2026-11-30-clock-inscription.jpg) |
+| Clock-tower frontage | From the field in the fixed desktop view, the clock centre should be at least 45 luminance levels brighter than its bezel. The first school-name character should span 10–17 pixels against a dial about 20 pixels across. The upper frontage panes should retain their green tint. High detail should submit at most 3.3 million triangles at this distance. Check the four characters, hands and glass against the official frontage photo. [Clock-tower comparison](docs/reviews/2026-11-30-clock-inscription.jpg) |
 | Football turf | Compare the foreground in the fixed clock-tower view with the lawn in the official frontage photo. Fine contrast is the RMS luminance difference from a 5 × 5 pixel local mean. The reference patch measures 9.3 levels on an 8-bit scale. Accept 5–13 in the desktop and phone crops. Also check for visible tiling and speckling at field level. [Field comparison](docs/reviews/2026-11-30-field-turf.jpg) |
 | Front street and walking arrival | In the fixed desktop daylight view, check the weathered road against the July 2022 gate photo. The 45 × 20 pixel road patch at (450, 556) should have median green between 105 and 170, with red at least as bright as green, green at least as bright as blue, and 6–42 levels between red and blue. Both ways of entering the gate walk must face the clock tower. [Gate comparison](docs/reviews/2026-11-30-gate-arrival.jpg) |
 | Front gate planting | Two fixed phone crops straddle the outer crowns against the sky. Green pixels should cover 60–95% of each crop so the branches still frame the entrance and leave visible canopy gaps. After visiting the Form 6 walkway, returning to the gate on Low must stay below 3 million triangles. |
@@ -150,10 +169,28 @@ The parked Kancil uses refractive glass for nearby High views and simple tinted 
 
 The roof patch threshold is specific to this camera, material and lighting. Recheck the reference before updating it after an intentional layout or lighting change. The example comparison shows the November 2026 roof and courtyard pass. [Matched render crops](docs/reviews/2026-11-30-graphics-pass.jpg) · [Campus photo reference notes](data/references/online/2026-11-30-roofs-walkways-trees.md) · [Chrome frame timing tools](https://developer.chrome.com/docs/devtools/performance/reference)
 
+## Opening flight and chalkboard
+
+A plain visit glides from above the town to the school front in under five seconds (`blender/game/campus-arrival.mjs`). Any drag, scroll or key hands over the camera. Shared links and chosen places open directly, and reduced-motion visitors start at the school front. The flight waits up to 2.5 seconds for the surrounding town to load.
+
+The classroom duty board (`campus-chalkboard.mjs`) keeps its chalk in a bitmap. The duster smears and lifts it over several passes. A tap or Enter wipes a whole line for keyboard and touch visitors.
+
+## Smooth walking
+
+`blender/game/campus-warm.mjs` prepares newly loaded surfaces in small background slices. Without it, the first look into the mirror foyer froze the page for over a second. The live reflection waits until its own versions are ready. With a local preview running, `npm run test:walk` plans a route of about 13.5 km over every reachable place, including the upper corridors, and walks it in the real viewer. It fails on any pause over 150 ms, browser error or place a visitor gets stuck.
+
+## Photos, spot links and score cards
+
+**Photo** (or **P**) opens photo mode with portrait, story and wide frames, zoom and a lighting switch. Pictures are drawn on the visitor's device and leave it only when they save or share them. Every picture keeps the OpenStreetMap credit.
+
+**Share spot** makes a link such as `/#walk=bell-view,-37.4,1.68,-73.8,60,10`: place, eye position in metres, heading and tilt in degrees. Overhead views use `#view=`. After a Zombie escape round, **Share score** makes a score card and a `/#beat=4200,2008` link that opens the game with that score and batch year to beat. Scores in links are not verified. There is no server, account or online leaderboard. The last batch year is remembered in browser storage.
+
+`blender/game/campus-share-link.mjs` reads and writes links, and `campus-share.mjs` draws pictures and runs the controls. With a local preview running, `npm run test:share` checks both on desktop and phone-sized pages.
+
 ## Campus guest notes
 
 Press **N** or choose **Menu → Notes at this spot** to read nearby memories or pin one at the walking position. To pin a slip on a wall, face it from within three metres, choose **Choose wall spot**, then tap or click the patch you want. Pressing Enter selects the centre of the view. **Use floor** switches the draft back before posting. From an overview, this enters walking at the selected destination. Select **Show spot** to open the campus map. A rust-coloured ring marks the note, the green arrow shows your position, and the caption gives the distance as you walk. The paper marker is also visible in the scene. [Phone map comparison](docs/reviews/2026-11-30-note-map.jpg)
 
 Opening Notes from the menu starts at the heading for reading. During a visit, closing Notes keeps unfinished text, name and batch year in the current page. Reopening Notes within one metre of the same spot restores the draft at its original coordinates. Reloading the page clears unpublished drafts. The N shortcut focuses the message field while the visitor can still post. Text is limited to 300 characters. The name and four-digit batch year are optional. The server records the date and nearest landmark. Floor notes use the ground height. Wall notes retain the selected point and outward direction so the fold faces the reader.
 
-Visitors can pin three notes per anonymous browser session, shared across tabs and reloads. New notes occupy three create-only slots under `guest-notes/v2/` in private Vercel Blob storage. Landmark entries under `memories/v1/` index those notes and retain earlier posts. Configure the store's read/write token as the **server-only** environment variable `CAMPUS_NOTES_BLOB_READ_WRITE_TOKEN` for the target project. Each landmark page loads on demand, up to twelve notes at a time. If the allowance check fails, visitors can retry it in the open form and keep their draft. To hide a note, remove its landmark entry in the store dashboard. Cached listings can take up to 30 seconds to refresh. With a production build available, `npm run test:notes` exercises two guest sessions and the real API handler against a local Blob fixture.
+Visitors can pin three notes per anonymous browser session, shared across tabs and reloads. New notes occupy three create-only slots under `guest-notes/v2/` in private Vercel Blob storage. Landmark entries under `memories/v1/` index those notes and retain earlier posts. Configure the store's read/write token as the **server-only** environment variable `CAMPUS_NOTES_BLOB_READ_WRITE_TOKEN` for the target project. Each landmark page loads on demand, up to twelve notes at a time. If the allowance check fails, visitors can retry it in the open form and keep their draft. Notes pinned to the front wall before the December 2026 rebuild are shown on the new piers (`shownNote` in `note-wall-anchor.mjs`). Their saved data is unchanged. To hide a note, remove its landmark entry in the store dashboard. Cached listings can take up to 30 seconds to refresh. With a production build available, `npm run test:notes` exercises two guest sessions and the real API handler against a local Blob fixture.

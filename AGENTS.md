@@ -11,7 +11,7 @@ Build an interactive Three.js reconstruction of Chung Ling High School, Penang (
 - Interior and bell source notes: `data/references/README.md`. Standalone interior studies remain available; two mapped academic wings also contain connected approximate ground-floor rooms. Do not assert surveyed room layouts or exact measurements. Keep the user photos outside `public/`.
 - User references: https://www.youtube.com/watch?v=wZRuvPmXPZk and https://www.youtube.com/watch?v=HtOKhpxznxc .
 - Keep geometry generation separate from interface components. Dispose GPU resources and listeners on unmount.
-- Walking changes must also pass `npm run test:navigation`; preserve real door openings and collision boundaries. Upper floors remain inaccessible until stairs and floor collision are implemented.
+- Walking changes must also pass `npm run test:navigation`; preserve real door openings and collision boundaries. Only the west side of the front block has walkable upper corridors, reached by the stairs beside the clock tower (`data/front-stair-study.mjs`). Other upper floors stay inaccessible until they have stairs and floor collision.
 - Verify changes with `npm run typecheck`, `npm run build`, and browser interaction when rendering changes.
 - No deployment is configured. Local browser verification does not prove deployment.
 

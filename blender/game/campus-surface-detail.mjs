@@ -48,13 +48,13 @@ export function addCampusSurfaceDetail(material,texture,kind){
    vec2 rotated = mat2(0.8, -0.6, 0.6, 0.8) * campusUV;
    float tuft = texture2D(campusSurfaceMap, rotated * 7.3).r;
    float campusDry = smoothstep(0.46, 0.72, 0.63 * campusMottle + 0.37 * tuft);
-   diffuseColor.rgb *= mix(vec3(0.84, 0.89, 0.80), vec3(1.39, 1.07, 0.79), campusDry);
+   diffuseColor.rgb *= mix(vec3(0.61, 0.84, 0.56), vec3(0.89, 0.99, 0.67), campusDry * 0.8);
    diffuseColor.rgb *= 0.91 + 0.18 * campusGrain;`:
    'diffuseColor.rgb *= 0.975 + campusMottle * 0.025 + (campusGrain - 0.5) * 0.018;'}
   `);
   shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
    roughnessFactor = clamp(roughnessFactor + (campusGrain - 0.5) * 0.04, 0.0, 1.0);`);
  };
- material.customProgramCacheKey=()=>`${baseKey}/campus-finish-v2/${kind}`;
+ material.customProgramCacheKey=()=>`${baseKey}/campus-finish-v3/${kind}`;
  material.needsUpdate=true;
 }

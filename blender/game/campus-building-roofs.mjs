@@ -48,6 +48,26 @@ export function updateAcademicRoofDetail(group,camera,pixelHeight){
  return changed;
 }
 
+/** Small vent gables on both long slopes. Their number and spacing are illustrative. */
+function roofGablets(r,clay,plaster){
+ const pitch=(r.ridgeY-r.eaveY)/r.halfWidth,front=r.halfWidth*.62,half=.95,height=.92;
+ const y=d=>r.ridgeY-pitch*d,base=y(front),peak=base+height,back=front-height/pitch;
+ const faces=[],covers=[];
+ for(const sign of [-1,1])for(const share of [.27,.73]){
+  const z=r.minZ+(r.maxZ-r.minZ)*share,at=(d,yy,dz)=>[r.x+sign*d,yy,z+dz];
+  faces.push(...at(front,base,-half),...at(front,base,half),...at(front,peak,0));
+  // Roof planes overhang the vent wall and die into the tiled slope behind it.
+  const nose=front+.16,drop=.08;
+  for(const side of [-1,1])covers.push(...at(nose,peak+.05,0),...at(back,peak+.05,0),...at(nose,base-drop,side*(half+.14)),...at(back,peak+.05,0),...at(front,base-drop,side*(half+.14)),...at(nose,base-drop,side*(half+.14)));
+ }
+ return [['vent wall',faces,plaster],['vent cover',covers,clay]].map(([name,positions,material])=>{
+  const g=new THREE.BufferGeometry(),count=positions.length/3;
+  g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(new Float32Array(count*2),2));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(count*3).fill(.92),3));g.computeVertexNormals();
+  const mesh=new THREE.Mesh(g,material);mesh.name=`Academic roof / OSM ${r.osmId} ${name}`;return mesh;
+ });
+}
+
 export function addAcademicWingRoofs(root){
  // Served GLB retains smooth generic gables above its roof slabs. Replace only
  // those elevated roof batches, otherwise they conceal the new ceramic surface.
@@ -64,27 +84,45 @@ export function addAcademicWingRoofs(root){
  const tiles=tileTexture(),clay=new THREE.MeshStandardMaterial({name:'Photo study / academic ceramic tiles',color:'#785b4c',map:tiles,bumpMap:tiles,bumpScale:.008,roughness:.9,vertexColors:true});
  const plaster=new THREE.MeshStandardMaterial({name:'Photo study / academic gable plaster',color:'#e2dfcf',roughness:.9});
  const metal=new THREE.MeshStandardMaterial({color:'#727871',roughness:.75,metalness:.12});
- const gutters=[],caps=[],ranges=[],matrix=new THREE.Matrix4();
+ const gutters=[],caps=[],ranges=[],up=new THREE.Vector3(0,1,0),along=new THREE.Vector3(0,0,1);
+ clay.side=plaster.side=THREE.DoubleSide;
+ // Stretch a unit part between two points. Caps run along Y and gutters along Z.
+ const span=(from,to,axis)=>{
+  const run=to.clone().sub(from),length=run.length(),scale=axis===up?new THREE.Vector3(1,length,1):new THREE.Vector3(1,1,length);
+  return new THREE.Matrix4().compose(from.clone().add(to).multiplyScalar(.5),new THREE.Quaternion().setFromUnitVectors(axis,run.normalize()),scale);
+ };
  for(const r of academicRoofStudies){
-  const length=r.maxZ-r.minZ,rise=r.ridgeY-r.eaveY,z=(r.minZ+r.maxZ)/2;
-  for(const sign of [-1,1]){
+  const rise=r.ridgeY-r.eaveY,hip=r.halfWidth;
+  // The photographed wings are hipped: each end falls at the same pitch as the
+  // sides. `limits` gives a course's extent; `place` maps it onto the campus.
+  const slopes=[
+   ...[-1,1].map(sign=>({name:'tiled slope',flip:sign<0,seed:sign,from:r.minZ,to:r.maxZ,limits:d=>[r.minZ+hip-d,r.maxZ-hip+d],place:(a,d)=>[r.x+sign*d,a]})),
+   ...[-1,1].map(sign=>({name:'tiled hip',flip:sign>0,seed:3*sign,from:r.x-hip,to:r.x+hip,limits:d=>[r.x-d,r.x+d],place:(a,d)=>[a,sign<0?r.minZ+hip-d:r.maxZ-hip+d]})),
+  ];
+  for(const slope of slopes){
    // Shallow overlapping courses give close views a real ceramic silhouette.
-   const positions=[],uvs=[],colors=[],indices=[],lips=[];
+   const positions=[],uvs=[],colors=[],indices=[],lips=[],length=slope.to-slope.from;
    const rows=Math.ceil(r.halfWidth/.42),columns=Math.ceil(length/.48),rowStep=r.halfWidth/rows,columnStep=length/columns;
    for(let row=0;row<rows;row++)for(let col=0;col<columns;col++){
-    const start=positions.length/3,near=row*rowStep,far=Math.min(r.halfWidth,near+rowStep+.022),baseZ=r.minZ+col*columnStep;
+    const near=row*rowStep,far=Math.min(r.halfWidth,near+rowStep+.022),base=slope.from+col*columnStep;
+    const [low,high]=slope.limits(far);
+    if(base+columnStep<=low||base>=high)continue;
+    const start=positions.length/3;
     const hash=(Math.imul(col+1,73856093)^Math.imul(row+1,19349663)^r.osmId)>>>0;
-    const fired=kilnVariation(baseZ/6.8,near/3.1,r.osmId+sign);
-    const streak=kilnVariation(baseZ/1.9,near/9.3,r.osmId);
+    const fired=kilnVariation(base/6.8,near/3.1,r.osmId+slope.seed);
+    const streak=kilnVariation(base/1.9,near/9.3,r.osmId);
     const eave=near/r.halfWidth;
     const tone=.79+.20*fired+.12*streak+((hash%23)/22-.5)*.11-.10*eave*eave;
     // The supplier's photo shows a warmer western slope and a darker eastern wing.
     const aged=r.x>0?.09:.025;
     const rgb=[tone*(1-aged),tone*(1-aged*.44),tone+(1-fired)*.05];
-    for(const dist of [near,far])for(let sample=0;sample<5;sample++){
-     const zz=baseZ+sample*columnStep/4;
-     const yy=r.ridgeY-rise*dist/r.halfWidth+.028+.026*Math.sin(sample*Math.PI/4)+(dist===far?.01:0);
-     positions.push(r.x+sign*dist,yy,zz);uvs.push((zz-r.minZ)/1.92,dist/.84);colors.push(...rgb);
+    for(const dist of [near,far]){
+     const [min,max]=slope.limits(dist);
+     for(let sample=0;sample<5;sample++){
+      const a=Math.max(min,Math.min(max,base+sample*columnStep/4)),[xx,zz]=slope.place(a,dist);
+      const yy=r.ridgeY-rise*dist/r.halfWidth+.028+.026*Math.sin(sample*Math.PI/4)+(dist===far?.01:0);
+      positions.push(xx,yy,zz);uvs.push((a-slope.from)/1.92,dist/.84);colors.push(...rgb);
+     }
     }
     for(let sample=0;sample<4;sample++)indices.push(start+sample,start+sample+1,start+sample+6,start+sample,start+sample+6,start+sample+5);
     // Thin lower lip catches shade between courses without separate meshes.
@@ -96,24 +134,26 @@ export function addAcademicWingRoofs(root){
    }
    const topCount=indices.length;
    for(const index of lips)indices.push(index);
-   if(sign<0)for(let i=0;i<indices.length;i+=3)[indices[i],indices[i+1]]=[indices[i+1],indices[i]];
+   if(slope.flip)for(let i=0;i<indices.length;i+=3)[indices[i],indices[i+1]]=[indices[i+1],indices[i]];
    const geometry=new THREE.BufferGeometry();geometry.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geometry.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geometry.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geometry.setIndex(indices);
-   geometry.computeVertexNormals();geometry.computeBoundingBox();ranges.push({geometry,topCount});const material=clay;material.side=THREE.DoubleSide;
-   const mesh=new THREE.Mesh(geometry,material);mesh.name=`Academic roof / OSM ${r.osmId} tiled slope`;group.add(mesh);
-   gutters.push(matrix.clone().makeTranslation(r.x+sign*r.halfWidth,r.eaveY-.06,z));
+   geometry.computeVertexNormals();geometry.computeBoundingBox();ranges.push({geometry,topCount});
+   const mesh=new THREE.Mesh(geometry,clay);mesh.name=`Academic roof / OSM ${r.osmId} ${slope.name}`;group.add(mesh);
   }
-  const ends=new THREE.BufferGeometry();ends.setAttribute('position',new THREE.Float32BufferAttribute([
-   r.x-r.halfWidth,r.eaveY,r.minZ,r.x,r.ridgeY,r.minZ,r.x+r.halfWidth,r.eaveY,r.minZ,
-   r.x-r.halfWidth,r.eaveY,r.maxZ,r.x+r.halfWidth,r.eaveY,r.maxZ,r.x,r.ridgeY,r.maxZ,
-  ],3));ends.computeVertexNormals();const endMaterial=plaster;endMaterial.side=THREE.DoubleSide;
-  group.add(new THREE.Mesh(ends,endMaterial));
-  caps.push(matrix.clone().compose(new THREE.Vector3(r.x,r.ridgeY+.06,z),new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),Math.PI/2),new THREE.Vector3(1,length,1)));
+  const ridgeEnds=[r.minZ+hip,r.maxZ-hip].map(z=>new THREE.Vector3(r.x,r.ridgeY+.06,z));
+  caps.push(span(...ridgeEnds,up));
+  const corner=(sx,z,y)=>new THREE.Vector3(r.x+sx*hip,y,z);
+  for(const sx of [-1,1]){
+   caps.push(span(ridgeEnds[0],corner(sx,r.minZ,r.eaveY+.05),up),span(ridgeEnds[1],corner(sx,r.maxZ,r.eaveY+.05),up));
+   gutters.push(span(corner(sx,r.minZ,r.eaveY-.06),corner(sx,r.maxZ,r.eaveY-.06),along));
+  }
+  for(const z of [r.minZ,r.maxZ])gutters.push(span(corner(-1,z,r.eaveY-.06),corner(1,z,r.eaveY-.06),along));
+  group.add(...roofGablets(r,clay,plaster));
  }
  // Unit-length ridge caps and gutters keep detail batched across both roofs.
  const ridgeMaterial=clay.clone();ridgeMaterial.vertexColors=false;ridgeMaterial.map=null;ridgeMaterial.bumpMap=null;
  const ridge=new THREE.InstancedMesh(new THREE.CylinderGeometry(.14,.14,1,12),ridgeMaterial,caps.length);caps.forEach((m,i)=>ridge.setMatrixAt(i,m));ridge.name='Academic roofs / ceramic ridge caps';group.add(ridge);
  const gutter=new THREE.InstancedMesh(new THREE.BoxGeometry(.13,.13,1),metal,gutters.length);
- gutters.forEach((m,i)=>{const length=academicRoofStudies[Math.floor(i/2)].maxZ-academicRoofStudies[Math.floor(i/2)].minZ;m.scale(new THREE.Vector3(1,1,length));gutter.setMatrixAt(i,m);});gutter.name='Academic roofs / slim eave gutters';group.add(gutter);
+ gutters.forEach((m,i)=>gutter.setMatrixAt(i,m));gutter.name='Academic roofs / slim eave gutters';group.add(gutter);
  for(const mesh of group.children){mesh.castShadow=mesh.receiveShadow=true;if(mesh.isInstancedMesh){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}}
  roofDrawRanges.set(group,ranges);root.add(group);return group;
 }

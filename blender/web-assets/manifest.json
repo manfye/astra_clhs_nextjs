@@ -3,16 +3,6 @@
   "method": "Lossless WebP, identical-buffer deduplication and lossless meshopt streams",
   "assets": [
     {
-      "source": "arcade/zombie-jelly.glb",
-      "source_sha256": "576a0da8425b06cd6bc28edd1847b8b9dc3b677938a98da2caea335f559ab2c8",
-      "optimized_sha256": "576a0da8425b06cd6bc28edd1847b8b9dc3b677938a98da2caea335f559ab2c8",
-      "original_bytes": 24224,
-      "optimized_bytes": 24224,
-      "converted_images": 0,
-      "decoded_rgba_identical": true,
-      "geometry_animation_bytes_identical": true
-    },
-    {
       "source": "school/surface-scans.glb",
       "source_sha256": "2243588ed409c81eed54d5faa05774da138c99ac744d53e985594dc7eae64a37",
       "optimized_sha256": "6e84b8e3ffbedf202edf0f1989b294583db07628b06dd06e44325753f1912237",
@@ -93,6 +83,16 @@
       "geometry_animation_bytes_identical": true
     },
     {
+      "source": "school/neighbourhood.glb",
+      "source_sha256": "46426019632b23921c2ea52e8759bf6366dbf0c73512df5be9da69ad398ec4c8",
+      "optimized_sha256": "369cd4b1e662a2d85b20a3c411322eaf983ee65c0a9c258fe59ada09dbed5b6c",
+      "original_bytes": 1999064,
+      "optimized_bytes": 986156,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
       "source": "school/shelter.glb",
       "source_sha256": "eb4b4b1a4b0d2c2f363328d49ca0c0d035b516d4441d20e702ffc17be26f084d",
       "optimized_sha256": "62a281830e815f6bed35839c66229a33e6115ea489430bf961c946c0e1adec4a",
@@ -138,6 +138,16 @@
       "optimized_sha256": "4b207f35862a0057ace2783583c1150ec8a3eb068025c930353cdc07c3ca1497",
       "original_bytes": 85292,
       "optimized_bytes": 85292,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "frontage/centre-block.glb",
+      "source_sha256": "29cd5006a4d2c79774eeafdc9e71792b8862663d6bbcb271634ac190c34e3d22",
+      "optimized_sha256": "114c90e6a02b788b0850379bd0079672ca0220237b031f18e9096b3e85d543b2",
+      "original_bytes": 1044080,
+      "optimized_bytes": 311364,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

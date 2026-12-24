@@ -97,21 +97,23 @@ function deskContactShadows(stations){
 }
 
 /** Keep two light slots even outdoors so the doorway can reuse the same shaders. */
+const wingRooms=[-57,68].flatMap(x=>[-82,-70,-58,-46,-34].map(z=>({x,z,wing:true})));
 export function installClassroomLights(root){
- const lights=[-99,-95].map(z=>{
+ const lights=[0,1].map(i=>{
   const light=new THREE.SpotLight(0xfff3dd,0,7.4,1.42,.82,2);
-  light.position.set(0,3.75,z);light.name='Teaching room fluorescent';
-  light.target.position.set(0,.5,z);root.add(light,light.target);
+  light.position.set(0,3.75,-99+i*4);light.name='Teaching room fluorescent';
+  light.target.position.set(0,.5,-99+i*4);root.add(light,light.target);
   return light;
  });
- let lastRoom;
+ let last;
+ /** Front rooms are narrow and deep, wing rooms are wide: the two fittings follow the room. */
  return room=>{
-  if(room===lastRoom)return;
-  lastRoom=room;
-  for(const light of lights){
-   light.intensity=room===undefined?0:30;
-   if(room!==undefined){light.position.x=room;light.target.position.x=room;}
-  }
+  if(room?.x===last?.x&&room?.z===last?.z)return;
+  last=room;
+  lights.forEach((light,i)=>{
+   const side=i*2-1;light.intensity=room?room.wing?52:30:0;light.distance=room?.wing?11:7.4;
+   if(room){light.position.set(room.x+(room.wing?side*2.4:0),3.75,room.z+(room.wing?0:side*2));light.target.position.set(light.position.x,.5,light.position.z);}
+  });
  };
 }
 
@@ -165,7 +167,11 @@ export function installWalkDetail(root,kit,obstacles,lightClassroom){
   // Inside furniture is subpixel in distant campus views. The offline export
   // explicitly includes the complete kit irrespective of its authoring camera.
   group.visible=rooms.some(x=>(x-p.x)**2+(p.z+97.5)**2+(p.y-1.8)**2<65**2);
-  const room=p.y<4.2&&p.z>-103&&p.z<-92.5?rooms.find(x=>Math.abs(x-p.x)<2.31):undefined;
+  let room;
+  if(p.y<4.2){
+   if(p.z>-103&&p.z<-92.5){const x=rooms.find(x=>Math.abs(x-p.x)<2.31);if(x!==undefined)room={x,z:-97};}
+   else{const wing=wingRooms.find(r=>Math.abs(r.x-p.x)<4.9&&Math.abs(r.z-p.z)<6);if(wing)room=wing;}
+  }
   lightClassroom(room);
  }
  return {group,updateRoomLight,showForExport(){group.visible=true;}};
