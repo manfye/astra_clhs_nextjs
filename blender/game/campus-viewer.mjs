@@ -636,7 +636,7 @@ try{
      const {createOutbreak}=await import('./campus-outbreak.mjs');
      if(disposed)return;
      outbreak=createOutbreak({audio,scene,campus:campus.scene,camera,walker,controls,navigation,layout:data,invalidate,
-      warm:root=>warmSurfaces({renderer,scene,camera,root,stopped:()=>disposed||graphicsLost}).catch(()=>{}),loadStudent:()=>load('./student/student-game.glb'),furnish:()=>furnishingTask.load(),invalidateShadow:()=>lighting.invalidate()});
+      warm:root=>warmSurfaces({renderer,scene,camera,root,stopped:()=>disposed||graphicsLost}).catch(()=>{}),loadStudent:()=>load('./student/student-game.glb'),loadUndead:()=>load('./zombie/zombie-parts.glb'),loadWeapons:()=>load('./weapons/weapons.glb'),furnish:()=>furnishingTask.load(),invalidateShadow:()=>lighting.invalidate()});
     }
     if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value),shared?.kind==='beat'?shared:null);
    }catch(error){if(!disposed){if(!outbreak?.active)audio.game(null);console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}

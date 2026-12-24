@@ -1,8 +1,8 @@
 {
-  "height_m": 1.71,
+  "height_m": 1.72,
   "bones": 16,
-  "mesh_batches": 14,
-  "triangles": 33111,
-  "glb_bytes": 1189984,
-  "limitations": "Generic original anatomy; segment weights need deformation cleanup for vigorous animations."
+  "mesh_batches": 4,
+  "triangles": 38000,
+  "glb_bytes": 1033756,
+  "limitations": "Generic original figure. Raised arms stretch the sides of the shirt slightly."
 }

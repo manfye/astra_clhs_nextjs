@@ -127,7 +127,7 @@
 </dialog>
 <section id="outbreak-hud" aria-label="Zombie escape" hidden>
  <div class="shooter-hurt" aria-hidden="true"></div>
- <div class="shooter-mission"><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span></div>
+ <div class="shooter-mission"><p id="outbreak-status" role="status"></p><span id="outbreak-guide"></span><div class="shooter-merit"><span id="outbreak-level">Level 1</span><i></i></div></div>
  <div class="shooter-score"><span id="outbreak-points">0 pts</span><button id="outbreak-pause" aria-keyshortcuts="Escape">Pause</button></div>
  <div class="shooter-banner"><strong id="outbreak-banner-title"></strong><span id="outbreak-banner-detail"></span></div>
  <div class="shooter-sight" aria-hidden="true"><i></i><i></i><i></i><i></i><b></b></div>
@@ -144,21 +144,41 @@
 <button id="outbreak-aim" class="shooter-key" aria-keyshortcuts="C" aria-pressed="false" hidden>Aim</button>
 <button id="outbreak-bash" class="shooter-key" aria-keyshortcuts="V" hidden>Bash</button>
 <button id="outbreak-chime" hidden aria-keyshortcuts="Space">Ring bell <kbd>Space</kbd><small id="chime-state">Stun the horde for 3s</small></button>
+<button id="outbreak-upgrade" hidden aria-keyshortcuts="E">Upgrade ready <kbd>E</kbd></button>
+<section id="outbreak-cards" role="dialog" aria-labelledby="outbreak-cards-title" tabindex="-1" hidden><div>
+ <h2 id="outbreak-cards-title">Choose an upgrade</h2><p id="outbreak-cards-text"></p>
+ <div class="upgrade-cards">
+  <button id="outbreak-card-0" aria-keyshortcuts="1"><kbd>1</kbd><strong id="card-name-0"></strong><span id="card-effect-0"></span><small id="card-level-0" aria-hidden="true"></small></button>
+  <button id="outbreak-card-1" aria-keyshortcuts="2"><kbd>2</kbd><strong id="card-name-1"></strong><span id="card-effect-1"></span><small id="card-level-1" aria-hidden="true"></small></button>
+  <button id="outbreak-card-2" aria-keyshortcuts="3"><kbd>3</kbd><strong id="card-name-2"></strong><span id="card-effect-2"></span><small id="card-level-2" aria-hidden="true"></small></button>
+  <button id="outbreak-card-3" aria-keyshortcuts="4"><kbd>4</kbd><strong id="card-name-3"></strong><span id="card-effect-3"></span><small id="card-level-3" aria-hidden="true"></small></button>
+ </div>
+ <button id="outbreak-cards-later">Choose later</button>
+</div></section>
 <section id="outbreak-menu" role="dialog" aria-labelledby="outbreak-menu-title" hidden><div>
  <h2 id="outbreak-menu-title"></h2><p id="outbreak-menu-text"></p>
  <dl id="outbreak-controls">
   <div><dt>WASD</dt><dd>Move, Shift to sprint</dd></div><div><dt>Mouse</dt><dd>Look, left to fire, right to aim</dd></div>
   <div><dt>R</dt><dd>Reload</dd></div><div><dt>1 to 5 or wheel</dt><dd>Switch weapon</dd></div>
-  <div><dt>V</dt><dd>Bash</dd></div><div><dt>Space</dt><dd>Bell, stuns the horde</dd></div>
+  <div><dt>V</dt><dd>Bash</dd></div><div><dt>Space</dt><dd>Bell, stuns the horde</dd></div><div><dt>E</dt><dd>Choose an upgrade</dd></div>
  </dl>
  <p class="shooter-touch">Left pad moves, and pushing it further sprints. Drag the scene to look. Hold Fire to shoot, and slide it to steer.</p>
- <fieldset id="outbreak-modes" class="shooter-choice"><legend>Mode</legend><label><input type="radio" name="outbreak-mode" value="escape" checked>Full escape</label><label><input type="radio" name="outbreak-mode" value="defence">Hall defence</label></fieldset>
- <fieldset id="outbreak-levels" class="shooter-choice"><legend>Difficulty</legend><label><input type="radio" name="outbreak-level" value="easy">Easy</label><label><input type="radio" name="outbreak-level" value="normal" checked>Normal</label><label><input type="radio" name="outbreak-level" value="hard">Hard</label></fieldset>
  <dl id="outbreak-result" hidden>
   <div><dt>Score</dt><dd><span id="result-score"></span> <small id="result-best"></small></dd></div><div><dt>Time</dt><dd id="result-time"></dd></div>
-  <div><dt>Kills</dt><dd id="result-kills"></dd></div><div><dt>Headshots</dt><dd id="result-heads"></dd></div><div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div><div><dt>Things smashed</dt><dd id="result-smashed"></dd></div>
+  <div><dt>Kills</dt><dd id="result-kills"></dd></div><div><dt>Headshots</dt><dd id="result-heads"></dd></div><div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div><div><dt>Things smashed</dt><dd id="result-smashed"></dd></div><div id="result-merits-row"><dt>Merits earned</dt><dd id="result-merits"></dd></div>
  </dl>
+ <fieldset id="outbreak-modes" class="shooter-choice"><legend>Mode</legend><label><input type="radio" name="outbreak-mode" value="escape" checked>Full escape</label><label><input type="radio" name="outbreak-mode" value="defence">Hall defence</label></fieldset>
+ <fieldset id="outbreak-levels" class="shooter-choice"><legend>Difficulty</legend><label><input type="radio" name="outbreak-level" value="easy">Easy</label><label><input type="radio" name="outbreak-level" value="normal" checked>Normal</label><label><input type="radio" name="outbreak-level" value="hard">Hard</label></fieldset>
+ <div id="outbreak-threat" role="group" aria-label="Threat level" hidden><span>Threat</span><button id="threat-down" aria-label="Lower threat">−</button><output id="threat-level"></output><button id="threat-up" aria-label="Raise threat">+</button><small id="threat-note"></small></div>
  <div class="shooter-actions"><button id="outbreak-play">Start escape</button><button id="outbreak-again" hidden>Play again</button><button id="outbreak-share" hidden>Share score</button><button id="outbreak-exit">Leave game</button></div>
+ <details id="outbreak-locker"><summary>Your locker <span id="locker-merits"></span></summary><p>Earn merits in every round. These upgrades stay for good.</p><ul>
+  <li><span><strong>Morning exercise</strong><small>Start with +8 health</small></span><span class="locker-level" id="locker-level-fitness" aria-hidden="true"></span><button id="buy-fitness"></button></li>
+  <li><span><strong>Target practice</strong><small>All damage +4%</small></span><span class="locker-level" id="locker-level-practice" aria-hidden="true"></span><button id="buy-practice"></button></li>
+  <li><span><strong>Bigger school bag</strong><small>Carry 12% more ammo</small></span><span class="locker-level" id="locker-level-bag" aria-hidden="true"></span><button id="buy-bag"></button></li>
+  <li><span><strong>Early bird</strong><small>Begin with an upgrade ready</small></span><span class="locker-level" id="locker-level-early" aria-hidden="true"></span><button id="buy-early"></button></li>
+  <li><span><strong>Library card</strong><small>Choose from four cards, not three</small></span><span class="locker-level" id="locker-level-choice" aria-hidden="true"></span><button id="buy-choice"></button></li>
+  <li><span><strong>Store room key</strong><small>Start with the rotary repeater</small></span><span class="locker-level" id="locker-level-key" aria-hidden="true"></span><button id="buy-key"></button></li>
+ </ul></details>
  <div id="outbreak-sound"></div>
 </div></section>
 <div id="capture-tools" role="group" aria-label="Photos and links"><button id="photo-open" aria-keyshortcuts="P" disabled>Photo</button><button id="spot-open" disabled>Share spot</button></div>

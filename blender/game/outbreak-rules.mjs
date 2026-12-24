@@ -17,17 +17,18 @@ export const special=['repeater','launcher','rail'];
 export const meleeRules={damage:70,reach:2.1,interval:.75};
 
 /** Every carried weapon shares one trigger. `update` reports what happened since the last frame. */
-export function createArsenal(){
- const fresh=id=>({id,magazine:weapons[id].magazine,reserve:weapons[id].reserve}),slots={rifle:fresh('rifle'),scatter:fresh('scatter')};
+export function createArsenal(boosts={magazine:1,reserve:1,haste:1}){
+ const size=id=>Math.ceil(weapons[id].magazine*boosts.magazine-1e-9),store=id=>Math.ceil(weapons[id].reserve*boosts.reserve-1e-9);
+ const fresh=id=>({id,magazine:size(id),reserve:store(id)}),slots={rifle:fresh('rifle'),scatter:fresh('scatter')};
  let current='rifle',cooldown=0,reloading=0,swapping=0,bloom=0,melee=0,held=false,pressed=false,haste=1;
- const slot=()=>slots[current],rule=()=>weapons[current];
+ const quick=()=>haste*boosts.haste,slot=()=>slots[current],rule=()=>weapons[current];
  function reload(){
-  if(reloading||swapping||slot().magazine===rule().magazine||!slot().reserve)return false;
-  reloading=rule().reload/haste;return true;
+  if(reloading||swapping||slot().magazine>=size(current)||!slot().reserve)return false;
+  reloading=rule().reload/quick();return true;
  }
  return {
   get current(){return current;},get rule(){return rule();},get magazine(){return slot().magazine;},get reserve(){return slot().reserve;},
-  get reloading(){return reloading>0;},get reloadProgress(){return reloading?1-reloading/(rule().reload/haste):0;},
+  get reloading(){return reloading>0;},get reloadProgress(){return reloading?1-reloading/(rule().reload/quick()):0;},get capacity(){return size(current);},
   get swapping(){return swapping;},get meleeing(){return melee;},get empty(){return Object.values(slots).every(s=>!s.magazine&&!s.reserve);},
   get lowReserve(){return Object.values(slots).reduce((n,s)=>n+(s.magazine+s.reserve)/weapons[s.id].magazine,0)<1.6;},
   spread(aiming,moving){return (aiming?rule().aimSpread:rule().spread*(moving?1.6:1))+bloom*(aiming?.35:1);},
@@ -37,21 +38,23 @@ export function createArsenal(){
    if(id===current||!slots[id])return false;
    current=id;swapping=.42;reloading=0;bloom=0;pressed=false;return true;
   },
+  /** Change to a carried weapon that can still fire. */
+  swapToLoaded(){const other=Object.values(slots).find(s=>s.id!==current&&(s.magazine||s.reserve));return Boolean(other)&&this.swap(other.id);},
   get carried(){return Object.keys(slots);},
   /** Take a found weapon, or refill it when already carried. Returns whether it is new. */
   give(id){const isNew=!slots[id];slots[id]=fresh(id);if(current===id)reloading=0;else this.swap(id);return isNew;},
   melee(){if(melee>0)return false;melee=meleeRules.interval;reloading=0;return true;},
-  collect(){for(const s of Object.values(slots))s.reserve=Math.min(weapons[s.id].reserve*1.5,s.reserve+weapons[s.id].pickup);},
+  collect(){for(const s of Object.values(slots))s.reserve=Math.min(store(s.id)*1.5,s.reserve+weapons[s.id].pickup);},
   /** Reload this many times faster for the rest of the round. */
   hasten(times){haste=times;reloading/=times;},
-  resupply(){for(const s of Object.values(slots))s.reserve=Math.max(s.reserve,weapons[s.id].reserve);},
+  resupply(){for(const s of Object.values(slots))s.reserve=Math.max(s.reserve,store(s.id));},
   /** @returns {('shot'|'empty'|'reload'|'loaded')[]} */
   update(dt){
    const events=[],w=rule(),s=slot();
    cooldown=Math.max(0,cooldown-dt);swapping=Math.max(0,swapping-dt);melee=Math.max(0,melee-dt);bloom=Math.max(0,bloom-dt*.05);
    if(reloading){
     reloading=Math.max(0,reloading-dt);
-    if(!reloading){const n=Math.min(w.magazine-s.magazine,s.reserve);s.magazine+=n;s.reserve-=n;events.push('loaded');}
+    if(!reloading){const n=Math.max(0,Math.min(size(current)-s.magazine,s.reserve));s.magazine+=n;s.reserve-=n;events.push('loaded');}
    }
    // A tap can end before the next frame, and one during the pump waits for it: both still fire.
    if((held||pressed)&&!cooldown&&!swapping&&!reloading&&melee<.35&&(w.automatic||pressed)){

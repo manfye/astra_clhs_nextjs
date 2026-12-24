@@ -185,6 +185,26 @@ Visitors download `blender/web-assets/campus/campus-lean.glb`, built from the co
 
 From inside the school hall, walls hide most of the campus. `npm run build:hall-sight` (with the site running) draws every object from a grid of standing points and writes the names of those never seen to `campus-hall-hidden.mjs`. The viewer skips them while someone stands in the hall. Run it again after changing the hall, its doors or the campus model.
 
+## Merits and upgrades
+
+Zombie escape runs on one loop: fight, earn merits, upgrade, fight harder. Kills, headshots, rescues and cleared waves give merits, shown as gold stars that fly to the player. A full bar gives one of three upgrade cards for the rest of the round (`E`, or the button on a phone). Every upgrade also makes new zombies tougher. All merits are saved in the browser and buy lasting upgrades in the locker, on the briefing and result screens. Each win opens the next of five threat levels, with a tougher horde and more merits. Rules are in `outbreak-upgrades.mjs`; nothing is sent to a server.
+
+## Student model
+
+`node scripts/build-student.mjs` sculpts the uniformed student as smooth solids, with shading in its vertex colours, and writes `student-game.glb`. It needs no Blender. The skeleton and idle movement come from the previous file. Run `npm run optimize:assets` afterwards. The figure is generic and not a likeness of anyone.
+
+## Weapon models
+
+`node scripts/build-weapons.mjs` sculpts the five weapons and the gloved hands and writes `blender/game/weapons/weapons.glb`. It needs no Blender. Run `npm run optimize:assets` afterwards. They are original sci-fi designs, not real firearms.
+
+Moving parts (magazine, pump, spinning barrels) and glowing cells are separate pieces, named after the weapon. A vertex colour's fourth number says how metallic that spot is. The simple shapes in `outbreak-arms.mjs` stand in until the file arrives, and stay if it fails to load. Sight heights and muzzle positions there must match the sculpted shapes.
+
+## Zombie model
+
+`node scripts/build-zombie.mjs` sculpts the zombies' body parts the same way and writes `blender/game/zombie/zombie-parts.glb`. It needs no Blender. Run `npm run optimize:assets` afterwards. Both scripts share `scripts/sculpt.mjs`.
+
+One zombie is about 23,000 triangles, or 8,400 in the lighter copy used on phones. Each part sits in the frame of its own joint, and `outbreak-horde.mjs` draws one batch per part. The simple shapes in that file stand in until the sculpted parts arrive, and stay if they fail to load. Clothes colours are chosen per zombie: the fourth number of a vertex colour marks shirt (0), trousers (0.5) or neither (1), and the game multiplies the first two by that zombie's colours.
+
 ## Breakable furniture and rounds
 
 `outbreak-breakables.mjs` lets desks, chairs, teacher tables and entrance planters shatter during Zombie escape. Breaking one hides only its own triangles, clears its collision and lets shots through. Everything returns when a round restarts or ends. The briefing prepares routes, shot surfaces and materials, so starting a round does not freeze the page. Rounds have three difficulty levels, and each survivor gives a lasting benefit.

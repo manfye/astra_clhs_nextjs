@@ -1,5 +1,7 @@
 # Uniformed student game asset
 
+**Current model:** `student-game.glb` is now sculpted by `node scripts/build-student.mjs` (about 38,000 triangles, 4 materials, vertex colours, no textures). It keeps the original skeleton and idle movement. The Blender files, preview image and notes below describe the earlier version, and rebuilding from Blender would replace the new figure.
+
 Original generic student, approximately 1.71 m tall, facing glTF +Z. This is an anatomical modeling study, not a scan or a real person's likeness.
 
 - `student-character.blend`: editable 14 mesh batches, 16-bone skeleton, vertex weights, breathing and head-and-arm idle animation and studio camera.

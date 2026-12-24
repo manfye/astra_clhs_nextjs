@@ -1,8 +1,8 @@
 {
   "scenes": 1,
-  "rigged_meshes": 14,
+  "rigged_meshes": 4,
   "bones": 16,
   "animation_clips": 1,
-  "bytes": 1189984,
-  "sha256": "fa5cd43ea26ee765031c03e15b526f2ea83fe677dafe02dd2ec49f72e9af1a3d"
+  "bytes": 1033756,
+  "sha256": "b0ae07e0e38cf4473fed920d361218871834953dee1ac0b1d8f5b4ef34e362a0"
 }

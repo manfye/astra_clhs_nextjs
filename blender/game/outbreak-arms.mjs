@@ -22,7 +22,7 @@ function builder(group){
   tube:(r,l,m,x,y,z,o={})=>add(new THREE.CylinderGeometry(r,o.r2??r,l,o.n??18),m,x,y,z,o.rx??Math.PI/2,o.ry,o.rz,o.in)};
 }
 function hand(b,m,parent,x,y,z,mirror=1){
- const g=new THREE.Group();g.userData.hand=true;g.position.set(x,y,z);parent.add(g);
+ const g=new THREE.Group();g.userData.hand=mirror;g.position.set(x,y,z);parent.add(g);
  b.box(.062,.07,.085,m.glove,0,0,0,{r:.42,in:g});
  for(let i=0;i<4;i++)b.box(.05,.019,.022,m.glove,-.018*mirror,.026-i*.0185,-.046,{r:.45,ry:.35*mirror,in:g});
  b.box(.021,.022,.062,m.glove,-.03*mirror,.034,-.012,{r:.45,ry:-.2*mirror,in:g});
@@ -88,16 +88,43 @@ function railgun(m){
  hand(b,m,g,.006,-.084,.125,1);const support=hand(b,m,g,-.006,-.05,-.19,-1);
  g.userData={magazine,support,sight:.108,muzzle:-.54};return g;
 }
+/** Where each hand's bar or grip sits, and which cells glow, on the sculpted weapons. */
+const fits={
+ rifle:{grip:[0,-.082,.088],hold:[0,-.001,-.19],glow:'cell'},scatter:{grip:[0,-.086,.102],hold:[0,-.030,-.20],glow:'hot'},
+ repeater:{grip:[0,-.092,.190],hold:[0,-.092,-.072],glow:'hot'},launcher:{grip:[0,-.094,.172],hold:[0,-.052,-.175],glow:'hot'},rail:{grip:[0,-.084,.122],hold:[0,-.006,-.19],glow:'arc'},
+};
+const moving=['magazine','pump','spin'];
+/** Painted surface of the sculpted weapons: the vertex colour's fourth number is how metallic it is. */
+function finish(transparent){
+ const material=new THREE.MeshStandardMaterial({name:'Blaster / sculpted',vertexColors:true,roughness:1,metalness:1,transparent});
+ material.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','diffuseColor.rgb*=vColor.rgb;')
+  .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(0.92,0.30,vColor.a);').replace('#include <metalnessmap_fragment>','float metalnessFactor=0.85*smoothstep(0.5,0.9,vColor.a);');};
+ material.customProgramCacheKey=()=>'blaster-finish-v1';return material;
+}
+const sculpted=(asset,name,light)=>asset.getObjectByName(name+(light?'-light':''))?.geometry;
 const models={rifle,scatter,repeater,launcher,rail:railgun};
 /** Weapons lying in the school, without the hands that hold them. */
 export function createDisplays(){
- const m=kit(false),stand={};
+ const m=kit(false),stand={},spins={};let paint=null;
  for(const [id,make] of Object.entries(models)){
-  const g=make(m);const hands=[];g.traverse(o=>{if(o.userData.hand)hands.push(o);if(o.isMesh){o.renderOrder=0;o.frustumCulled=true;}});
+  const g=make(m);const hands=[];if(g.userData.spin)spins[id]=g.userData.spin.position.clone();g.traverse(o=>{if(o.userData.hand)hands.push(o);if(o.isMesh){o.renderOrder=0;o.frustumCulled=true;}});
   for(const h of hands){h.removeFromParent();h.traverse(o=>o.geometry?.dispose());}
   g.name='Loose weapon / '+id;g.scale.setScalar(1.7);stand[id]=g;
  }
- return {stand,dispose(){for(const g of Object.values(stand))g.traverse(o=>o.geometry?.dispose());for(const x of Object.values(m))x.dispose();}};
+ /** The sculpted versions, one group per weapon, ready to replace the simple ones. */
+ function dress(asset){
+  paint??=finish(false);const made={};
+  for(const [id,{glow}] of Object.entries(fits)){
+   const g=new THREE.Group();g.name='Loose weapon / '+id;g.scale.setScalar(1.7);
+   for(const part of ['',...moving.map(k=>'-'+k)])for(const [end,material] of [['',paint],['-glow',m[glow]]]){
+    const geometry=sculpted(asset,id+part+end,true);if(!geometry)continue;
+    const mesh=new THREE.Mesh(geometry,material);if(part==='-spin')mesh.position.copy(spins[id]);g.add(mesh);
+   }
+   if(g.children.length)made[id]=g;
+  }
+  return made;
+ }
+ return {stand,dress,dispose(){paint?.dispose();for(const g of Object.values(stand))g.traverse(o=>o.geometry?.dispose());for(const x of Object.values(m))x.dispose();}};
 }
 
 export function createArms(){
@@ -112,8 +139,20 @@ export function createArms(){
  const petals=[0,1].map(i=>{const p=new THREE.Mesh(new THREE.ShapeGeometry(star),flare[0]);p.rotation.y=i*Math.PI/2;p.scale.setScalar(i?.8:1);p.renderOrder=1002;p.frustumCulled=false;flash.add(p);return p;});
  rig.add(flash);
  let aim=0,kick=0,sprint=0,phase=0,swayX=0,swayY=0,flashFor=0,bash=0,charge=0,whirl=0,spun=0,turned=0;
- const muzzle=new THREE.Vector3();
- return {rig,get aim(){return aim;},
+ const muzzle=new THREE.Vector3();let paint=null;
+ /** Swap the simple shapes for the sculpted ones, keeping every moving part's own group. */
+ function dress(asset,light=false){
+  if(paint)return;paint=finish(true);
+  const put=(parent,name,material,at)=>{const geometry=sculpted(asset,name,light);if(!geometry)return;const mesh=new THREE.Mesh(geometry,material);mesh.frustumCulled=false;mesh.renderOrder=1001;if(at)mesh.position.copy(at);parent.add(mesh);};
+  for(const [id,g] of Object.entries(guns)){
+   const {grip,hold,glow}=fits[id];if(!sculpted(asset,id,light))continue;
+   const holders=[[g,id],...moving.filter(k=>g.userData[k]).map(k=>[g.userData[k],id+'-'+k])],hands=[];g.traverse(o=>{if(o.userData.hand)hands.push(o);});
+   for(const holder of [...holders.map(([h])=>h),...hands])for(const mesh of holder.children.filter(o=>o.isMesh)){mesh.removeFromParent();mesh.geometry.dispose();}
+   for(const [holder,name] of holders){put(holder,name,paint);put(holder,name+'-glow',m[glow]);}
+   for(const h of hands){const right=h.userData.hand>0;put(h,right?'grip-hand':'hold-hand',paint,new THREE.Vector3(...(right?grip:hold)).sub(h.position));}
+  }
+ }
+ return {rig,dress,get aim(){return aim;},
   fire(id){const {warm,kick:punch}=weapons[id],heavy=punch>.03;kick=Math.min(1.5,kick+(heavy?1.35:id==='repeater'?.3:.55));turned+=id==='launcher'?Math.PI*.4:0;whirl=Math.min(34,whirl+7);flashFor=.05;charge=1;for(const p of petals)p.material=flare[warm?1:0];flash.rotation.z=Math.random()*6;flash.scale.setScalar(heavy?1.7:.85+Math.random()*.35);},
   bash(){bash=.36;},
   muzzle(target){rig.updateWorldMatrix(true,false);return target.copy(muzzle).applyMatrix4(rig.matrixWorld);},
@@ -129,7 +168,7 @@ export function createArms(){
    const sway=(calm?0:1)*(1-aim*.85),stepX=Math.sin(phase)*(moving?.011:.0025)*sway,stepY=-Math.abs(Math.cos(phase))*(moving?.012:.003)*sway;
    const down=arsenal.swapping?Math.sin(Math.min(1,arsenal.swapping/.42)*Math.PI/2):0;
    const r=arsenal.reloadProgress,dip=arsenal.reloading?Math.sin(Math.PI*clamp(r*1.05,0,1)):0,hit=Math.sin(bash/.36*Math.PI);
-   gun.position.set(lerp(.17*narrow,0,aim)+stepX-swayX+sprint*-.05-hit*.12,lerp(-.17,-gun.userData.sight,aim)+stepY+swayY-down*.32-dip*.07-sprint*.02+hit*.05,lerp(-.36,-.27,aim)+kick*.055-hit*.2);
+   gun.position.set(lerp(.17*narrow,0,aim)+stepX-swayX+sprint*-.05-hit*.12-dip*.05*narrow,lerp(-.17-(1-narrow)*.05,-gun.userData.sight,aim)+stepY+swayY-down*.32+dip*.055-sprint*.02+hit*.05,lerp(-.36-(1-narrow)*.08,-.27,aim)+kick*.055-hit*.2);
    gun.rotation.set(kick*.075*(1-aim*.55)-down*.7+dip*.32-sprint*.22+swayY*1.3,swayX*1.6+sprint*.62+hit*.9+dip*.15,-dip*.55+sprint*.12-swayX*1.2+hit*.5);
    const {magazine,support,pump,spin,step}=gun.userData;
    whirl*=Math.exp(-1.6*dt);spun+=whirl*dt;if(spin)spin.rotation.z=(step?turned:spun)+(arsenal.reloading?r*Math.PI*2:0);

@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import {createOutbreak} from '../blender/game/campus-outbreak.mjs';
 import {createPaths} from '../blender/game/outbreak-paths.mjs';
 import {createArsenal,createHealth,chooseKind,damageAt,defence,special,stages,undead,waveRule,weapons} from '../blender/game/outbreak-rules.mjs';
+import {createLocker,createProgress,locker,meritsNeeded,perkLevels,perks,threatLevels,underThreat} from '../blender/game/outbreak-upgrades.mjs';
 import {indoors} from '../blender/game/outbreak-places.mjs';
 import {createWalls} from '../blender/game/outbreak-walls.mjs';
 import {createCampusNavigation} from '../blender/game/campus-navigation.mjs';
@@ -24,6 +25,21 @@ import {destinations} from '../blender/game/campus-destinations.mjs';
  assert(damageAt('scatter',4,false)>damageAt('scatter',20,false));
  const health=createHealth();assert.equal(health.hurt(60),false);health.update(4);assert.equal(health.value,40);
  for(let i=0;i<30;i++)health.update(.1);assert(health.value>40,'Health returns after a quiet spell');assert(health.hurt(200));
+}
+
+// Merits fill a bar, a full bar gives one upgrade, and saved merits buy lasting ones.
+{
+ const p=createProgress(),deal=p.deal(()=>.5);assert.equal(deal.length,3);assert.equal(new Set(deal).size,3);assert.equal(p.take('power'),false,'Nothing to choose before the bar is full');
+ assert.equal(p.earn(meritsNeeded(0)-1),0);assert.equal(p.earn(1),1);assert.equal(p.level,1);const shared=p.boosts;assert(p.take('power'));assert.equal(p.pending,0);assert.equal(shared,p.boosts);assert(Math.abs(p.boosts.damage-1.15)<1e-9);
+ assert(p.earn(900)>5,'A big reward gives several');for(let i=0;i<9;i++)p.take('power');assert.equal(p.taken.power,perkLevels);assert(!p.deal(Math.random).includes('power'),'A complete upgrade is no longer offered');
+ while(p.deal(Math.random).length){p.earn(500);p.take(p.deal(Math.random)[0]);}assert(p.boosts.guard>.5&&p.boosts.slow<.5&&p.boosts.damage<2,'Everything together stays within bounds');
+ const store=new Map(),storage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v)},box=createLocker(storage);assert.equal(box.buy('bag'),false,'Upgrades cost merits');
+ box.add(130);assert(box.buy('bag')&&box.buy('bag'));assert.equal(box.merits,10);const again=createLocker(storage);assert.equal(again.merits,10);assert.equal(again.owned.bag,2);assert.equal(createProgress(again.owned).boosts.reserve,1.24);
+ again.add(9999);while(again.buy('key'));assert.equal(again.owned.key,1);assert.equal(again.cost('key'),undefined);
+ store.set('clhs.outbreak.locker','{"merits":-5,"owned":{"bag":99,"key":"x"}}');const odd=createLocker(storage);assert.equal(odd.merits,0);assert.equal(odd.owned.bag,locker.bag.costs.length);store.set('clhs.outbreak.locker','oops');assert.equal(createLocker(storage).merits,0);assert(createLocker(undefined));
+ const foe=createLocker(storage);assert.equal(foe.open,0);assert(foe.won(0));assert.equal(foe.threat,1);assert.equal(foe.won(0),false,'An old level opens nothing new');for(let i=1;i<9;i++)foe.won(i);assert.equal(foe.open,threatLevels);foe.setThreat(99);assert.equal(createLocker(storage).threat,threatLevels);assert(underThreat({harm:1,crowd:1,score:1},3).score>1.7);
+ const gun=createArsenal({magazine:1.5,reserve:1.24,haste:1});assert.equal(gun.magazine,45);assert.equal(gun.reserve,149);assert.equal(gun.reload(),false);
+ const dry=createArsenal();assert(dry.swapToLoaded());assert.equal(dry.current,'scatter');assert.equal(Object.values(perks).length,12);
 }
 
 // Found weapons join the ones already carried, and a second one refills it.
@@ -57,7 +73,11 @@ const walker={active:false,floor:0,start(x,z,tx,tz,look,feet){
  camera.lookAt(tx,camera.position.y,tz);return true;
 },stop(){this.active=false;}};
 const heard=[],audio={cue:(name,volume,place)=>{if(place)heard.push({name,...place});},game(){}};
+// OWNED=full plays with every locker upgrade, to judge the balance.
+if(process.env.OWNED==='full')records.set('clhs.outbreak.locker',JSON.stringify({merits:0,owned:Object.fromEntries(Object.entries(locker).map(([id,l])=>[id,l.costs.length]))}));
 const game=createOutbreak({audio,scene,camera,walker,controls,navigation,layout,invalidate(){},random});
+// The bot takes the first upgrade whenever cards open.
+let picked=0;{const tick=game.update;game.update=dt=>{tick(dt);for(let i=0;game.state.phase==='choosing'&&i<20;i++){picked++;press('outbreak-card-0');}};}
 {
  // Looking ahead in slices must give the same routes as working them out on demand.
  const area={x0:-20,x1:30,z0:-125,z1:-90},ahead=createPaths(navigation,layout.boundary),cold=createPaths(navigation,layout.boundary);
@@ -75,6 +95,7 @@ function play(limit=900){
   // Between waves, walk to the nearest weapon on offer. Otherwise stay by the beacon.
   const pick=siege?.rest>0?gear.offers().map(s=>s.g.position).sort((a,b)=>a.distanceTo(p)-b.distanceTo(p))[0]:null,goal=pick??signal,held=siege&&!pick&&signal.distanceTo(p)<4.5;if(siege)waves=Math.max(waves,siege.wave);
   if(routed!==goal||!routed.at?.equals(goal)){route.flood(goal.x,goal.z,400,goal.y);routed=goal;if(goal===signal&&game.state.site!==visited.at(-1))visited.push(game.state.site);routed.at=goal.clone();}
+  assert(actors.every(a=>!a.head||Number.isFinite(a.head.x+a.head.y+a.head.z)),'Every zombie, standing or fallen, has a real pose');
   const alive=actors.filter(a=>a.diedAt===undefined&&a.head);mostAlive=Math.max(mostAlive,alive.length);
   const threat=alive.filter(a=>Math.abs(a.floor-walker.floor)<1.5).map(a=>({a,d:Math.hypot(a.x-p.x,a.z-p.z)})).sort((x,y)=>x.d-y.d)[0];
   highest=Math.max(highest,walker.floor);if(indoors(p.x,p.z,walker.floor))inside+=dt;
@@ -102,7 +123,8 @@ function play(limit=900){
 
 const results=[],only=Number(process.env.ROUNDS??0);
 for(const destination of only?destinations.slice(0,only):destinations){
- camera.position.set(0,120,0);game.start(destination);
+ camera.position.set(0,120,0);if(process.env.THREAT!==undefined){while(game.state.savings.open<threatLevels)game.state.savings.won(game.state.savings.open);game.state.savings.setThreat(Number(process.env.THREAT));}else game.state.savings.setThreat(0);
+ game.start(destination);
  assert(game.active&&!game.running,'The briefing waits for the player');
  assert(camera.position.y===120&&!walker.active&&!camera.children.some(o=>o.visible),'The briefing keeps the opening view');assert(!el('outbreak-menu').hidden);
  press('outbreak-play');assert(game.running&&walker.active,destination.name);assert(el('outbreak-menu').hidden);
@@ -118,21 +140,23 @@ for(const destination of only?destinations.slice(0,only):destinations){
  const before=game.state.actors.map(a=>[a.x,a.z]);for(let i=0;i<30;i++)game.update(dt);
  before.forEach(([x,z],i)=>assert(Math.hypot(game.state.actors[i].x-x,game.state.actors[i].z-z)<1e-6,'The bell stops the horde'));
  const end=play();
- results.push({name:destination.name,won:el('outbreak-menu-title').textContent==='Everyone made it',...end});
+ results.push({merits:end.progress.earned,upgrades:end.progress.count,name:destination.name,won:el('outbreak-menu-title').textContent==='Everyone made it',...end});
  if(end.phase!=='finished')console.log('Still running:',destination.name,JSON.stringify({...end.siege,rule:0}),'player',camera.position.toArray().map(n=>+n.toFixed(1)).join(),'goal',end.goal.toArray().map(n=>+n.toFixed(1)).join(),JSON.stringify(end.actors.map(a=>[a.kind,+a.x.toFixed(1),+a.z.toFixed(1),+a.floor.toFixed(1),Math.round(a.health),a.aimed,a.strike&&+a.strike.toFixed(1),+(a.shove?.x??0).toFixed(1)])),'t',Math.round(end.time),end.magazine,end.reserve,end.weapon);
  assert.equal(end.phase,'finished','A round ends at '+destination.name);
  if(end.rescued===3){
   assert.deepEqual(end.visited.slice(0,3).map(s=>s.kind).sort(),['front','upstairs','wing'],'Every rescue is in another part of the school');
   assert.equal(end.visited[3].kind,'hall');assert(end.highest>4,'One survivor waits upstairs');
  }
+ assert(end.progress.earned>0);if(end.rescued===3)assert(end.progress.count>2,'A round gives several upgrades');
+ const saved=JSON.parse(records.get('clhs.outbreak.locker')).merits;assert.equal(el('result-merits').textContent,'+'+(end.progress.earned+(results.at(-1).won?40:0)));
  press('outbreak-again');assert(game.running);
- press('outbreak-exit');
+ press('outbreak-exit');assert.equal(JSON.parse(records.get('clhs.outbreak.locker')).merits,saved,'Merits are saved once');
  assert(!game.active&&!walker.active);assert.equal(camera.position.y,120);assert.equal(camera.children.length,0);
 }
 if(process.argv.includes('--table'))for(const r of results)console.log(r.won?'won ':'lost',r.name.padEnd(30),'rescued',r.rescued,'time',Math.round(r.time),'kills',r.stats.kills,'heads',r.stats.heads,'acc',Math.round(r.stats.hits/r.stats.shots*100),'health',Math.round(r.health),'crowd',r.mostAlive,'indoors',Math.round(r.inside/r.time*100)+'%','waves',r.waves,'guns',r.carried.length,'top',r.highest.toFixed(1),r.visited.map(s=>s.kind[0]).join(''));
 const wins=results.filter(r=>r.won).length;
 assert(only||wins>=results.length*.4,'A steady player can win: '+wins+' of '+results.length);
-assert(results.every(r=>r.stats.kills>0));assert.equal(records.size,1);
+assert(results.every(r=>r.stats.kills>0));assert.deepEqual([...records.keys()].filter(k=>k!=='clhs.outbreak.locker').length,1);
 
 // A pane, a desk and a doorway: only solid surfaces stop a shot.
 {
@@ -193,4 +217,5 @@ key('keydown','Escape');assert(!game.running&&game.active,'Escape pauses');
 const frozen=game.state.time;game.update(1);assert.equal(game.state.time,frozen);
 key('keydown','Escape');assert(game.running,'Escape again resumes');
 press('outbreak-exit');assert.equal(scene.fog,null);game.dispose();
+{const full=results.filter(r=>r.rescued===3),mean=k=>Math.round(full.reduce((n,r)=>n+r[k],0)/Math.max(1,full.length));console.log('A full round gives the bot '+mean('merits')+' merits and '+mean('upgrades')+' upgrades.');}
 console.log('Zombie escape: weapons, health, bells, explosions, hall defence, pause and '+results.length+' bot rounds passed. The bot won '+wins+'.');

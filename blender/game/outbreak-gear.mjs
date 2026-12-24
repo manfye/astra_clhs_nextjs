@@ -18,6 +18,13 @@ export function createGear(){
  const paint=(color,opacity)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false,fog:false});
  const lights={offer:[paint(0x78f8df,.9),paint(0x78f8df,.13)],loot:[paint(0xffb84a,.95),paint(0xffb84a,.2)]};
  const slots=Array.from({length:7},()=>{const g=new THREE.Group(),ring=new THREE.Mesh(ringShape,lights.loot[0]),shaft=new THREE.Mesh(shaftShape,lights.loot[1]);ring.position.y=.04;g.add(ring,shaft);g.visible=false;root.add(g);return {g,ring,shaft,model:null,id:null,kind:null,until:0,live:false};});
+ /** Loose weapons change to the sculpted shapes too, including any already lying about. */
+ function dress(asset){
+  for(const [id,g] of Object.entries(displays.dress(asset))){
+   for(const mesh of stand[id].children)mesh.geometry.dispose();stand[id]=g;
+   for(const s of slots)if(s.model&&s.id===id){s.model.removeFromParent();s.model=g.clone();s.model.position.y=.95;s.g.add(s.model);}
+  }
+ }
  const live=()=>slots.filter(s=>s.live);
  function put(kind,id,at,until){
   const s=slots.find(s=>!s.live)??slots.reduce((a,b)=>a.until<b.until?a:b);
@@ -40,7 +47,7 @@ export function createGear(){
  const shots=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,1),new THREE.MeshBasicMaterial({toneMapped:false}),flying.length);shots.frustumCulled=false;shots.setColorAt(0,new THREE.Color());root.add(shots);
  for(let i=0;i<flying.length;i++)shots.setMatrixAt(i,none);
  const colour=new THREE.Color(),d=new THREE.Vector3();
- return {root,canisters,get drops(){return live();},offers:()=>live().filter(s=>s.kind==='offer'),put,clear,addCanister,
+ return {root,dress,canisters,get drops(){return live();},offers:()=>live().filter(s=>s.kind==='offer'),put,clear,addCanister,
   drop(s){s.live=false;s.g.visible=false;},removeCanister,
   /** Distance to the first canister along a ray, before `range`. */
   hitCanister(from,dir,range){

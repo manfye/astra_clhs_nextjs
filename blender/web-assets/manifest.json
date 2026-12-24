@@ -184,10 +184,30 @@
     },
     {
       "source": "student/student-game.glb",
-      "source_sha256": "88c78b1f2f731003e264fc7eb5a70eb417d930340b7eb1af166dfc11088a65ef",
-      "optimized_sha256": "2e714367d85f379ff0cf45f9532ee1f248c71ce4f5e81315842221f8235d3cdb",
-      "original_bytes": 1033200,
-      "optimized_bytes": 674900,
+      "source_sha256": "b0ae07e0e38cf4473fed920d361218871834953dee1ac0b1d8f5b4ef34e362a0",
+      "optimized_sha256": "7b460f0ec380d19fc3a7fb279f8a6a1c89e44d0fe674eada3e2e640530660706",
+      "original_bytes": 1033756,
+      "optimized_bytes": 674460,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "zombie/zombie-parts.glb",
+      "source_sha256": "6099cd51ee971a04d3938d425cbbea3abff45629ca769aceecfc10c0c730e383",
+      "optimized_sha256": "ad36134678e3462b9d0a9654c306856f3072fae6f75755059ce4c2e3364f75ca",
+      "original_bytes": 756508,
+      "optimized_bytes": 594520,
+      "converted_images": 0,
+      "decoded_rgba_identical": true,
+      "geometry_animation_bytes_identical": true
+    },
+    {
+      "source": "weapons/weapons.glb",
+      "source_sha256": "19d55c7702e4c508247a80ad91e75f922a60f5324b38012b6659ffc742c78aa4",
+      "optimized_sha256": "98a74e56028326127efc20b2c62ec2e214d3debdc364a911eb50fd1ab2b859c0",
+      "original_bytes": 1198984,
+      "optimized_bytes": 970476,
       "converted_images": 0,
       "decoded_rgba_identical": true,
       "geometry_animation_bytes_identical": true

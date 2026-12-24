@@ -100,6 +100,20 @@ try{
  await desktop.locator('#outbreak-weapon').filter({hasText:'Scatter blaster'}).waitFor();
  await desktop.close();
 
+ // Merits: buy from the locker, choose a card, and carry on where the round stopped.
+ for(const viewport of [{width:390,height:844},{width:740,height:360}]){
+  const loop=await browser.newPage({isMobile:true,hasTouch:true,viewport});loop.on('pageerror',e=>errors.push(e.message));
+  await loop.addInitScript(()=>{localStorage.setItem('clhs.outbreak.locker','{"merits":90,"owned":{"early":1}}');});
+  await loop.goto(base+'/campus/index.html');await loop.locator('#outbreak-start:enabled').tap({timeout:120000});
+  await loop.locator('#outbreak-locker summary').tap();await loop.locator('#buy-practice').tap();await loop.locator('#locker-merits').filter({hasText:'40 merits'}).waitFor();
+  assert(await loop.locator('#buy-fitness').isEnabled()&&await loop.locator('#buy-key').isDisabled());
+  await loop.locator('#outbreak-play').tap();await loop.locator('#outbreak-cards').waitFor({timeout:60000});assert.equal(await loop.locator('.upgrade-cards button:visible').count(),3);
+  for(const box of await Promise.all([0,1,2].map(i=>loop.locator('#outbreak-card-'+i).boundingBox())))assert(box.height>=44&&box.x>=0&&box.x+box.width<=viewport.width,'Cards fit the screen');
+  await loop.waitForTimeout(400);await loop.locator('#outbreak-card-1').tap();await loop.locator('#outbreak-cards').waitFor({state:'hidden'});await loop.locator('#outbreak-hud').waitFor();assert(await loop.locator('#outbreak-upgrade').isHidden());
+  if(process.env.SHOTS)await loop.screenshot({path:process.env.SHOTS+'/loop-'+viewport.width+'.png'});
+  await loop.close();
+ }
+
  const mobile=await browser.newPage({isMobile:true,hasTouch:true,viewport:{width:390,height:844}});
  mobile.on('pageerror',e=>errors.push(e.message));
  await mobile.goto(base);

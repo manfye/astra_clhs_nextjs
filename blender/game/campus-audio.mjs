@@ -138,7 +138,10 @@ export function installCampusAudio({control,music,musicControl,listen}){
    case 'clang':for(const [hz,v] of [[1420,.08],[2210,.05],[3170,.03]])tone(hz,hz*.985,.34,v,0,'triangle');noise(4000,1500,.05,.18);break;
    case 'horn':for(const hz of [147,185,220])tone(hz,hz*.98,1.3,.075,0,'sawtooth');tone(73,71,1.4,.16);break;
    case 'weapon':for(const [i,hz] of [392,523,784].entries())tone(hz,hz,.16,.08,i*.07,'triangle');noise(1800,2600,.08,.12,.04,'bandpass',2);break;
+   case 'merit':tone(1568,2093,.09,.035);break;
+   case 'level':[523,659,784,1047].forEach((hz,i)=>tone(hz,hz,.34,.075,i*.075));break;
    case 'tread':tone(74,34,.2,.3);noise(260,70,.16,.16);break;
+   case 'thud':tone(96,40,.13,.2*volume);noise(420,90,.15,.2*volume);noise(1300,500,.06,.05*volume,.05);break;
    case 'stomp':tone(70,26,.5,.55);noise(500,70,.5,.4);break;
    case 'swing':noise(500,1500,.17,.13,0,'bandpass',1.2);break;
    case 'reload':tone(260,180,.05,.12,.12,'square');noise(2400,1400,.05,.13,.14,'bandpass',2);tone(180,280,.05,.12,.95,'square');noise(2000,3000,.05,.14,.96,'bandpass',2);break;

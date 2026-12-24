@@ -7,6 +7,7 @@
 import fs from 'node:fs';
 import * as THREE from 'three';
 import {MeshoptSimplifier} from 'meshoptimizer';
+import {hypot,min,max,abs,sin,cos,sqrt,exp,PI,clamp,mix,step,join,cutOut,ball,egg,along,rod,lerp3,net,slope} from './sculpt.mjs';
 const target=new URL('../blender/game/student/student-game.glb',import.meta.url),output=process.argv[2]??target;
 const old=fs.readFileSync(target),cut=20+old.readUInt32LE(12),was=JSON.parse(old.subarray(20,cut)),blob=old.subarray(cut+8);
 await MeshoptSimplifier.ready;MeshoptSimplifier.useExperimentalFeatures=true;
@@ -19,14 +20,6 @@ const at=name=>new THREE.Vector3().setFromMatrixPosition(nodes.find(n=>n.name===
 const shoulder=at('upper_arm.L'),elbow=at('forearm.L'),wrist=at('hand.L'),hip=at('thigh.L'),knee=at('shin.L'),ankle=at('foot.L');
 
 // --- solids
-const {hypot,min,max,abs,sin,cos,sqrt,exp,PI}=Math,clamp=(v,a=0,b=1)=>min(b,max(a,v)),mix=(a,b,t)=>a+(b-a)*t,step=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t);};
-const join=(a,b,k)=>{const h=max(k-abs(a-b),0)/k;return min(a,b)-h*h*k/4;},cutOut=(a,b,k)=>-join(-a,b,k);
-const ball=(x,y,z,c,r)=>hypot(x-c[0],y-c[1],z-c[2])-r;
-const egg=(x,y,z,c,r)=>{const a=(x-c[0])/r[0],b=(y-c[1])/r[1],d=(z-c[2])/r[2],k=hypot(a,b,d),g=hypot(a/r[0],b/r[1],d/r[2]);return g<1e-9?-min(...r):k*(k-1)/g;};
-/** A tapering rod. Returns the distance, and leaves how far along it the point is in `along`. */
-let along=0;
-const rod=(x,y,z,a,b,r0,r1=r0)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],h=clamp(((x-a[0])*dx+(y-a[1])*dy+(z-a[2])*dz)/(dx*dx+dy*dy+dz*dz));along=h;return hypot(x-a[0]-dx*h,y-a[1]-dy*h,z-a[2]-dz*h)-mix(r0,r1,h);};
-const lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)];
 const profile=(rows,y)=>{if(y<=rows[0][0])return rows[0];for(let i=1;i<rows.length;i++)if(y<rows[i][0]){const a=rows[i-1],b=rows[i],t=step(a[0],b[0],y);return a.map((v,k)=>mix(v,b[k],t));}return rows.at(-1);};
 const plate=(x,y,z,A,B,C,r)=>{const p=new THREE.Vector3(x,y,z);tri.a.fromArray(A);tri.b.fromArray(B);tri.c.fromArray(C);return tri.closestPointToPoint(p,hold).distanceTo(p)-r;},tri=new THREE.Triangle(),hold=new THREE.Vector3();
 let seed=11;const random=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
@@ -106,7 +99,7 @@ for(let i=0;i<4;i++){const z=[.0265,.0095,-.0075,-.0235][i],len=[.066,.073,.068,
 const thumb=[move(wrist,.020,-.004,.022),move(wrist,.056,-.012,.043),move(wrist,.086,-.018,.047)];
 function arm(X,Y,Z){
  const x=abs(X),y=Y,z=Z;
- let d=rod(x,y,z,lerp3(shoulder,elbow,.25),elbow,.0395,.0330);
+ let d=rod(x,y,z,lerp3(shoulder,elbow,.62),elbow,.0370,.0330);
  d=join(d,rod(x,y,z,elbow,lerp3(elbow,wrist,.30),.0330,.0345),.008);
  d=join(d,rod(x,y,z,lerp3(elbow,wrist,.26),lerp3(elbow,wrist,.97),.0345,.0225),.008);
  if(y<wrist[1]+.05){
@@ -132,7 +125,7 @@ const cuff=lerp3(shoulder,elbow,.80),sleeveTop=[shoulder[0]-.022,shoulder[1]-.01
 function shirtSolid(X,Y,Z){
  const x=abs(X),[,w,t]=profile(torso,Y),zz=Z+.008;
  let d=((abs(x/w)**2.35+abs(zz/t)**2.35)**(1/2.35)-1)*min(w,t);d=max(d,.945-Y,Y-1.447);
- return join(d,rod(x,Y,Z,sleeveTop,cuff,.056,.063),.045);
+ return join(d,rod(x,Y,Z,sleeveTop,cuff,.056,.063),.026);
 }
 function shirt(X,Y,Z){
  const x=abs(X),front=step(.02,.07,Z);let d=shirtSolid(X,Y,Z);if(d>.03)return d;
@@ -214,32 +207,13 @@ const pair=(a,b,t)=>t<=0?[[a,1]]:t>=1?[[b,1]]:[[a,1-t],[b,t]];
 const side=x=>x>=0?'.L':'.R';
 const bindArm=p=>{const q=[abs(p[0]),p[1],p[2]],s=side(p[0]),up=(elbow[1]-q[1]);if(q[1]>wrist[1]+.03)return pair('upper_arm'+s,'forearm'+s,step(-.035,.035,up));return pair('forearm'+s,'hand'+s,step(-.018,.018,wrist[1]-q[1]));};
 const bindLeg=p=>{const s=side(p[0]);return p[1]>ankle[1]+.06?pair('thigh'+s,'shin'+s,step(-.045,.045,knee[1]-p[1])):pair('shin'+s,'foot'+s,step(-.02,.02,ankle[1]-p[1]));};
-const bindShirt=p=>{const x=abs(p[0]),low=step(1.06,.95,p[1]);const arm=step(.118,.205,x+max(0,p[1]-1.30)*.10);return arm>.001?pair('spine','upper_arm'+side(p[0]),arm):pair('spine','pelvis',low);};
+const trunk=(x,Y,Z)=>{const [,w,t]=profile(torso,Y);return ((x/w)**2.35+abs((Z+.008)/t)**2.35)**(1/2.35)*min(w,t)-min(w,t);};
+// The sleeve follows the arm. Its share grows with how much nearer the sleeve is than the body of the shirt.
+const bindShirt=p=>{const x=abs(p[0]),arm=step(-.004,.032,trunk(x,p[1],p[2])-rod(x,p[1],p[2],sleeveTop,cuff,.056,.063))*step(cuff[1]-.055,cuff[1]-.03,p[1]);return arm>.001?pair('spine','upper_arm'+side(p[0]),arm):pair('spine','pelvis',step(1.06,.95,p[1]));};
 const bindShorts=p=>{const x=p[0],t=step(.93,.80,p[1]);if(t<=0)return [['pelvis',1]];const l=step(-.03,.03,x);return [['pelvis',1-t],['thigh.L',t*l],['thigh.R',t*(1-l)]].filter(w=>w[1]>.001);};
 const bindHead=p=>pair('spine','head',step(1.40,1.475,p[1]));
 const only=name=>()=>[[name,1]];
 
-// --- surfaces: a net of points where the solid's skin crosses a fine grid
-function net(solid,[lo,hi],h){
- const n=[0,1,2].map(k=>Math.ceil((hi[k]-lo[k])/h)+1),[nx,ny,nz]=n,v=new Float32Array(nx*ny*nz),id=(i,j,k)=>i+nx*(j+ny*k);
- for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)v[id(i,j,k)]=solid(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);
- const cell=new Int32Array(nx*ny*nz).fill(-1),points=[],index=[],corner=[];for(let c=0;c<8;c++)corner.push([c&1,c>>1&1,c>>2]);
- const edges=[];for(let a=0;a<8;a++)for(const b of [1,2,4])if(!(a&b))edges.push([a,a|b]);
- for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
-  const c=corner.map(q=>v[id(i+q[0],j+q[1],k+q[2])]);let mask=0;c.forEach((d,q)=>{if(d<0)mask|=1<<q;});if(!mask||mask===255)continue;
-  let x=0,y=0,z=0,m=0;for(const [a,b] of edges){if((c[a]<0)===(c[b]<0))continue;const t=c[a]/(c[a]-c[b]),A=corner[a],B=corner[b];x+=mix(A[0],B[0],t);y+=mix(A[1],B[1],t);z+=mix(A[2],B[2],t);m++;}
-  cell[id(i,j,k)]=points.length;points.push([lo[0]+(i+x/m)*h,lo[1]+(j+y/m)*h,lo[2]+(k+z/m)*h]);
- }
- const quad=(a,b,c,d,flip)=>{if(min(a,b,c,d)<0)return;flip?index.push(a,c,b,a,d,c):index.push(a,b,c,a,c,d);};
- for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
-  const s=v[id(i,j,k)]<0;
-  if(s!==v[id(i+1,j,k)]<0)quad(cell[id(i,j-1,k-1)],cell[id(i,j,k-1)],cell[id(i,j,k)],cell[id(i,j-1,k)],!s);
-  if(s!==v[id(i,j+1,k)]<0)quad(cell[id(i-1,j,k-1)],cell[id(i-1,j,k)],cell[id(i,j,k)],cell[id(i,j,k-1)],!s);
-  if(s!==v[id(i,j,k+1)]<0)quad(cell[id(i-1,j-1,k)],cell[id(i,j-1,k)],cell[id(i,j,k)],cell[id(i-1,j,k)],!s);
- }
- return {points,index};
-}
-const slope=(f,p,e)=>{const g=[f(p[0]+e,p[1],p[2])-f(p[0]-e,p[1],p[2]),f(p[0],p[1]+e,p[2])-f(p[0],p[1]-e,p[2]),f(p[0],p[1],p[2]+e)-f(p[0],p[1],p[2]-e)],l=hypot(...g)||1;return g.map(v=>v/l);};
 const body=[[head,[1.33,1.72]],[hair,[1.50,1.74]],[arm,[.6,1.36]],[leg,[.05,.85]],[shirt,[.93,1.46]],[collar,[1.35,1.48]],[shorts,[.55,1]],[belt,[.94,.99]],[shoe,[0,.12]]];
 /** How much open sky a point sees, from the solids around it. */
 const shade=(p,n)=>{let hidden=0;for(const [i,s] of [.006,.014,.030,.055].entries()){const q=[p[0]+n[0]*s,p[1]+n[1]*s,p[2]+n[2]*s];let d=s;for(const [f,[a,b]] of body)if(q[1]>a-.06&&q[1]<b+.06)d=min(d,f(q[0],q[1],q[2]));hidden+=max(0,s-d)/s*[.34,.28,.22,.16][i];}return 1-.62*clamp(hidden);};
