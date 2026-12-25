@@ -1,8 +1,11 @@
 import * as THREE from 'three';
 
-const plaster=new Set(['Gallery limewash','Warm structural plaster','Painted jamb','Plaster window hood',
+// Repeated parts, such as window surrounds, that share a surface with the walls around them.
+const repeated=new Set(['Heritage moulded masonry','Photo study / comprehensive plaster']);
+const plaster=new Set(['Photo study / comprehensive plaster','Frontage / white painted masonry','Frontage / warm recessed plaster','Frontage / gallery ceiling plaster','Frontage / shaded gallery wall','Frontage / ochre dado','Frontage / stairwell plaster',
+ 'Gallery limewash','Warm structural plaster','Painted jamb','Plaster window hood',
  'Game / Exterior / room interior plaster','Game / Hall / warm white painted plaster','Game / Cream concrete trim']);
-const concrete=new Set(['Game / Material_468','Game / Material_505','Sheltered concrete','Cast concrete sill','Game / Concrete paving','Walkway screed','Heritage walkway concrete','Heritage moulded masonry','Comprehensive roof concrete','Photo study / Form 6 roof concrete']);
+const concrete=new Set(['Frontage / worn cement','Frontage / roof slab','Game / Material_468','Game / Material_505','Sheltered concrete','Cast concrete sill','Game / Concrete paving','Walkway screed','Heritage walkway concrete','Heritage moulded masonry','Comprehensive roof concrete','Photo study / Form 6 roof concrete']);
 // These two Blender batches contain only the circular bell steps and post footings.
 const bellStone=new Set(['Game / Material_447','Game / Material_449']);
 
@@ -41,31 +44,62 @@ export function createScanApplicator(library,scene){
   }
  }
  library.visible=false;scene.add(library);
- return function apply(root){
+ /** Which scan a mesh takes, or null where it keeps its own finish. */
+ function kindFor(mesh){
+  const m=mesh.material;
+  if(!mesh.isMesh||(mesh.isInstancedMesh&&!repeated.has(m?.name))||!mesh.geometry.attributes.normal||mesh.userData.scanMapping)return null;
+  return plaster.has(m?.name)?'Plaster':concrete.has(m?.name)||bellStone.has(m?.name)?'Concrete':null;
+ }
+ function finish(m,kind){
+  const scan=scans.get('Scanned '+kind),stone=bellStone.has(m.name);
+  if(m.map===scan.map)return;
+  if(stone){
+   m.color.set('#b3a085');
+   if(m.map)m.previousCampusAlbedo=m.map;
+  }
+  if(m.name==='Game / Material_505')m.color.set('#c4bfb2');
+  // Roof edges and eaves: pure white concrete turns violet under the sky.
+  if(m.name==='Game / Material_468')m.color.set('#d8cdb8');
+  if(m.normalMap)m.previousCampusNormal=m.normalMap;
+  m.map=scan.map;m.normalMap=scan.normalMap;m.normalScale.copy(scan.normalScale);
+  if(stone)m.normalScale.multiplyScalar(.55);
+  if(['Walkway screed','Heritage walkway concrete','Game / Material_468','Game / Material_505'].includes(m.name))m.normalScale.multiplyScalar(.38);
+  m.roughnessMap=scan.roughnessMap;m.roughness=m.name==='Walkway screed'?.82:1;m.needsUpdate=true;
+ }
+ function apply(root,only){
   root.updateWorldMatrix(true,true);
   const retired=new Set();
   root.traverse(mesh=>{
-   const m=mesh.material;
-   if(!mesh.isMesh||(mesh.isInstancedMesh&&m?.name!=='Heritage moulded masonry')||!mesh.geometry.attributes.normal||mesh.userData.scanMapping)return;
-   const stone=bellStone.has(m?.name);
-   const kind=plaster.has(m?.name)?'Plaster':(concrete.has(m?.name)||stone)?'Concrete':null;
-   if(!kind)return;
-   const scan=scans.get('Scanned '+kind);
-   const period=stone?1.15:m.name==='Heritage moulded masonry'?.64:kind==='Plaster'?2.1:2.8;
+   const kind=kindFor(mesh);if(!kind||only&&mesh.material!==only)return;
+   const m=mesh.material,period=bellStone.has(m.name)?1.15:m.name==='Heritage moulded masonry'?.64:kind==='Plaster'?2.1:2.8;
    retired.add(projectSurface(mesh,period));
-   mesh.userData.scanMapping=kind;
-   if(m.map===scan.map)return;
-   if(stone){
-    m.color.set('#b3a085');
-    if(m.map)m.previousCampusAlbedo=m.map;
-   }
-   if(m.name==='Game / Material_505')m.color.set('#c4bfb2');
-   if(m.normalMap)m.previousCampusNormal=m.normalMap;
-   m.map=scan.map;m.normalMap=scan.normalMap;m.normalScale.copy(scan.normalScale);
-   if(stone)m.normalScale.multiplyScalar(.55);
-   if(['Walkway screed','Heritage walkway concrete','Game / Material_468','Game / Material_505'].includes(m.name))m.normalScale.multiplyScalar(.38);
-   m.roughnessMap=scan.roughnessMap;m.roughness=m.name==='Walkway screed'?.82:1;m.needsUpdate=true;
+   mesh.userData.scanMapping=kind;finish(m,kind);
   });
   scene.traverse(o=>retired.delete(o.geometry));for(const g of retired)g.dispose();
+ }
+ /**
+  * Stand-ins wearing the finished surfaces, so those can be prepared while the plain ones stay in view.
+  * Changing a wall already on screen makes the very next frame build its surface, which stops the page.
+  * Dispose the stand-ins' materials once `apply` has run and been drawn. They are only ever drawn out of sight,
+  * one triangle each: a triangle is enough for the driver, and drawing past the made-up uv is an error.
+  */
+ apply.preview=root=>{
+  const group=new THREE.Group(),trials=new Map(),corner=new THREE.BufferAttribute(new Float32Array(6),2);
+  root.traverse(mesh=>{
+   const kind=kindFor(mesh);if(!kind)return;
+   const m=mesh.material;let trial=trials.get(m);
+   if(!trial){
+    trial=m.clone();trial.onBeforeCompile=m.onBeforeCompile;trial.customProgramCacheKey=m.customProgramCacheKey;
+    finish(trial,kind);trials.set(m,trial);
+   }
+   const copy=mesh.clone(false),geometry=new THREE.BufferGeometry();
+   for(const [name,attribute] of Object.entries(mesh.geometry.attributes))if(name!=='tangent')geometry.setAttribute(name,attribute);
+   geometry.setAttribute('uv',corner);geometry.setDrawRange(0,3);
+   copy.geometry=geometry;copy.material=trial;group.add(copy);
+  });
+  return {root:group,dispose(){for(const trial of trials.values())trial.dispose();}};
  };
+ /** The surfaces `apply` would change, for changing them one at a time. */
+ apply.surfaces=root=>{const found=new Set();root.traverse(mesh=>{if(kindFor(mesh))found.add(mesh.material);});return found;};
+ return apply;
 }

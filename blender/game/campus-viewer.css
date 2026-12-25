@@ -161,8 +161,6 @@ body:has(.choosing-wall) :is(.campus-interact,.game-joystick-zone,.visit,.explor
 body:has(#loading:not([hidden]))>:is(.brand,.explore,.tools,.visit,#walk-help){visibility:hidden}
 .game-audio-controls{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
 .game-audio-controls button{padding:3px 10px}
-.penalty-panel header{flex-wrap:wrap}
-.penalty-panel .game-audio-controls{order:1;flex-basis:100%}
 
 /* Zombie escape: a first-person shooter display over the campus. */
 body.outbreak>canvas{outline:0;cursor:none;filter:saturate(.76) contrast(1.05) brightness(var(--lift,.82));transition:filter .8s}
@@ -207,7 +205,21 @@ body.outbreak>canvas{outline:0;cursor:none;filter:saturate(.76) contrast(1.05) b
 #outbreak-menu[hidden],#outbreak-menu [hidden]{display:none}#outbreak-menu>div{width:min(500px,100%);padding:28px;background:#14231ef5;border:1px solid #f7f4e633;border-radius:8px}
 #outbreak-menu h2{margin:0;font-size:32px;line-height:1.1}#outbreak-menu p{margin:9px 0 0;font-size:16px;color:#dfe5d6}
 #outbreak-menu dl{margin:20px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}#outbreak-menu dt{font-size:13px;color:#ffd58a;font-weight:700}#outbreak-menu dd{margin:2px 0 0;font-size:15px;line-height:1.35}
-#outbreak-result dd{font-size:24px!important;font-weight:700}#outbreak-result small{font-size:13px;font-weight:400;color:#ffd58a}
+/* The end of a round: how far you got, the score, what it earned and one tip, then the way back in. */
+#outbreak-menu[data-kind="result"] h2{font-size:40px;color:#ff8f73}#outbreak-menu[data-kind="result"][data-won="on"] h2{color:#ffd05c}
+#outbreak-menu[data-kind="result"]>div{animation:result-settle .5s}@keyframes result-settle{0%{opacity:0;transform:translateY(10px);pointer-events:none}60%{opacity:1;transform:none}99%{pointer-events:none}}
+#result-track{list-style:none;display:flex;margin:20px 0 0;padding:0}#result-track li:not([hidden]){position:relative;flex:1;display:grid;justify-items:center;gap:6px;font-size:13px;color:#b9c3b6}
+#result-track i{position:relative;z-index:1;width:18px;height:18px;box-sizing:border-box;border-radius:50%;border:2px solid #7d8b80;background:#14231e}
+#result-track li+li::before{content:"";position:absolute;top:8px;right:50%;width:100%;height:2px;background:#7d8b80}
+#result-track li[data-state="done"]{color:#f7f4e6;font-weight:700}#result-track li[data-state="done"] i{background:#ffbf4d;border-color:#ffbf4d}#result-track li[data-state="done"]+li::before{background:#ffbf4d}
+#result-track li[data-state="here"]{color:#ff8f73;font-weight:700}#result-track li[data-state="here"] i{border-color:#ff8f73;box-shadow:inset 0 0 0 3px #14231e;background:#ff8f73}
+#outbreak-menu .result-total{display:flex;align-items:baseline;gap:12px;margin-top:20px}.result-total span{font-weight:700;color:#ffd58a}.result-total strong{font-size:44px;line-height:1;color:#f7f4e6;font-variant-numeric:tabular-nums}.result-total small{font-size:15px;color:#ffd58a}
+#outbreak-menu #outbreak-result dl{display:flex;flex-wrap:wrap;gap:10px clamp(12px,3.6vw,26px);margin-top:14px}#outbreak-menu #outbreak-result dd{font-size:20px;font-weight:700}
+.result-goal{display:grid;grid-template-columns:auto 1fr;gap:7px 12px;align-items:baseline;margin-top:18px;font-size:15px}.result-goal strong{color:#ffc83d}#result-goal{text-align:right;color:#dfe5d6}
+#result-goal-bar{grid-column:1/-1;height:8px;border-radius:2px;background:linear-gradient(#ffc83d,#ffc83d) left/var(--goal,0%) 100% no-repeat #f7f4e63d}
+#outbreak-menu #result-tip{margin-top:16px;color:#f7f4e6}
+#outbreak-menu[data-kind="result"] .shooter-actions button{flex:1 0 auto;padding:0 14px;white-space:nowrap}#outbreak-menu[data-kind="result"] #outbreak-again{flex:1 0 100%;min-height:52px;font-size:18px}
+@media(max-height:500px){#outbreak-menu[data-kind="result"] h2{font-size:30px}#result-track{margin-top:12px}#outbreak-menu[data-kind="result"] #outbreak-again{flex:2 0 auto;min-height:44px;font-size:16px}#outbreak-menu .result-total{margin-top:12px}.result-total strong{font-size:32px}}
 #outbreak-menu .shooter-touch{display:none}.shooter-actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}.shooter-actions button{padding:0 20px;font-weight:700;border-radius:var(--radius)}
 #outbreak-play,#outbreak-menu[data-kind="result"] #outbreak-again{background:#ffbf4d;border-color:#ffbf4d;color:#1c2418}
 .shooter-actions button:not(#outbreak-play){background:transparent;color:#f7f4e6;border-color:#f7f4e680}#outbreak-menu[data-kind="result"] #outbreak-again{background:#ffbf4d;color:#1c2418}
@@ -305,3 +317,12 @@ body.photo :is(.brand,.explore,.tools,.visit,.campus-interact,.mirror-memory,.ga
  /* Clear of the move control, which sits just above. */
  #outbreak-upgrade:not([hidden]){top:auto;bottom:max(8px,env(safe-area-inset-bottom));left:max(14px,env(safe-area-inset-left))}}
 @media(max-width:380px) and (min-height:501px){.shooter-mission{padding-top:5px;padding-bottom:5px}.shooter-merit{margin-top:3px}.shooter-health{top:115px;padding-top:4px;padding-bottom:4px}}
+/* Sideways phones with a notch: Fire moves clear of the screen edge, so its neighbours keep their distance from it. */
+@media(max-height:500px) and (pointer:coarse){body.outbreak{--side:max(18px,env(safe-area-inset-right))}
+ #outbreak-reload,#outbreak-swap,#outbreak-aim{right:calc(var(--side) + 84px)}#outbreak-bash{right:calc(var(--side) + 6px)}.shooter-bars{top:126px}}
+/* Safari's own bars can leave a sideways page under 300px tall. The move control drops below the health panel. */
+@media(max-height:330px) and (pointer:coarse){body.outbreak .game-joystick-zone{bottom:4px;left:max(56px,env(safe-area-inset-left))}.shooter-bars{width:122px}.shooter-bars div:not([hidden]){grid-template-columns:44px 1fr;gap:6px;font-size:12px}}
+#outbreak-play[data-busy]{background:linear-gradient(100deg,#ffbf4d 40%,#ffe3ac 50%,#ffbf4d 60%) 0 0/250% 100%;animation:getting-ready 1.3s linear infinite}@keyframes getting-ready{from{background-position:120% 0}to{background-position:-40% 0}}
+#walk[data-busy]{background:linear-gradient(100deg,#2f4f3f 40%,#5b8a72 50%,#2f4f3f 60%) 0 0/250% 100%;color:#fff;animation:getting-ready 1.3s linear infinite}
+@media(max-height:500px) and (min-width:640px){#outbreak-menu[data-kind="briefing"]>div{width:min(780px,calc(100vw - 40px));max-width:none}#outbreak-menu[data-kind="briefing"] h2{font-size:26px}#outbreak-menu[data-kind="briefing"] p{margin-top:6px;font-size:15px;line-height:1.4;max-width:none}#outbreak-menu[data-kind="briefing"] .shooter-choice:not([hidden]){display:inline-flex;align-items:center;gap:8px;margin:12px 18px 0 0!important;padding:0;vertical-align:top}#outbreak-menu[data-kind="briefing"] .shooter-choice+.shooter-choice:not([hidden]){margin-top:12px!important}#outbreak-menu[data-kind="briefing"] .shooter-choice legend{float:left;width:auto;margin:0}}
+#outbreak-loot[data-kind="offer"]{color:#a8f5e6}#outbreak-loot[data-kind="offer"] i{background:#4fe0c6}

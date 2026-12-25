@@ -59,9 +59,10 @@ export function createLeafSprayMap(){
  tex.anisotropy=4;tex.needsUpdate=true;return tex;
 }
 
-/** Curved sprays follow arching branch tips; close sprays retain three curved sections; smaller sprays use two. */
+/** Curved sprays follow arching branch tips; close sprays retain three curved sections; smaller sprays use two.
+ * Level 4 is a loose shell for phones, meant to be drawn around a solid core. */
 export function createCanopyLeaves(lod,gltfUvs=false){
- const count=[2400,960,320,128][lod],positions=[],colors=[],indices=[],uv=[],normals=[];
+ const count=[2400,960,320,128,112][lod],positions=[],colors=[],indices=[],uv=[],normals=[];
  const sections=lod===0?3:2;
  let seed=80926;
  const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};

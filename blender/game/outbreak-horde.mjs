@@ -94,13 +94,23 @@ export function createHorde(capacity=40,{light=false}={}){
  const body=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.82,side:THREE.DoubleSide});
  // A little sky light along the silhouette keeps the figures readable against dark rooms.
  const lit=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`float rim=pow(1.0-abs(dot(normalize(vViewPosition),normal)),3.0);
-  outgoingLight+=vec3(0.30,0.36,0.34)*rim*(0.35+0.65*max(0.0,normal.y))+diffuseColor.rgb*0.05;
+  outgoingLight+=vec3(0.30,0.36,0.34)*rim*0.42+diffuseColor.rgb*0.05;
   #include <opaque_fragment>`);};
- body.onBeforeCompile=lit;body.customProgramCacheKey=()=>'undead-rim-v1';
+ body.onBeforeCompile=lit;body.customProgramCacheKey=()=>'undead-rim-v2';
  // On sculpted parts the colour's fourth number says what to dye: 0 the shirt, a half the trousers, 1 nothing.
- const dressed=body.clone();dressed.customProgramCacheKey=()=>'undead-dyed-v1';
- dressed.onBeforeCompile=shader=>{lit(shader);shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 shirtDye;attribute vec3 trouserDye;')
-  .replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=color.a<0.25?shirtDye:color.a<0.75?trouserDye:vec3(1.0);vColor.a=1.0;');};
+ const dressed=body.clone();dressed.customProgramCacheKey=()=>'undead-dyed-v3';
+ dressed.onBeforeCompile=shader=>{lit(shader);shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nattribute vec3 shirtDye;attribute vec3 trouserDye;attribute vec2 form;varying float vSide;')
+  // form.x mirrors a figure so its wounds change sides. form.y closes the open chest under torn cloth.
+  .replace('#include <beginnormal_vertex>',`#include <beginnormal_vertex>
+ vSide=form.x;
+ float mend=form.y*step(0.9,color.a)*step(0.05,position.z)*step(length((position.xy-vec2(0.085,0.35))/vec2(0.13,0.15)),1.0);
+ objectNormal=mix(objectNormal,normalize(vec3(position.x*1.6,0.1,0.85)),mend);objectNormal.x*=form.x;`)
+  .replace('#include <begin_vertex>',`#include <begin_vertex>
+ transformed.z=mix(transformed.z,0.128*sqrt(max(0.0,1.0-pow(position.x/0.235,2.0))),mend);transformed.x*=form.x;`)
+  .replace('#include <color_vertex>','#include <color_vertex>\n vColor.rgb*=color.a<0.25?shirtDye:color.a<0.75?trouserDye:vec3(1.0);vColor.a=1.0;\n if(form.y>0.5&&color.a>0.9&&position.z>0.05&&length((position.xy-vec2(0.085,0.35))/vec2(0.13,0.15))<1.0)vColor.rgb=vec3(0.13,0.12,0.105)*shirtDye;');
+  // Mirroring turns every face around, so the lighting has to be told which way is out.
+  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nvarying float vSide;')
+   .replace('#include <normal_fragment_begin>',THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing','(gl_FrontFacing==(vSide>0.0))'));};
  const glow=new THREE.MeshBasicMaterial({color:0xffb43c,toneMapped:false}),ooze=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.3,emissive:0x7fae1e,emissiveIntensity:.75});
  // The sculpted growths already follow the trunk, so they need far less resizing.
  const batches={};let grown=false;
@@ -108,7 +118,7 @@ export function createHorde(capacity=40,{light=false}={}){
   const list=make(),pair=['arm','thigh','shin'].includes(name);
   const geometry=mergeVertices(mergeGeometries(list));for(const g of list)g.dispose();
   const mesh=new THREE.InstancedMesh(geometry,name==='eyes'?glow:name==='sac'?ooze:body,capacity*(pair?2:1));
-  mesh.name='Undead / '+name;mesh.frustumCulled=false;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  mesh.name='Undead / '+name;mesh.userData.movingShadow=name!=='eyes';mesh.receiveShadow=name!=='eyes';mesh.frustumCulled=false;mesh.count=0;mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   if(name!=='eyes'){mesh.setColorAt(0,new THREE.Color(1,1,1));mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);}
   root.add(mesh);batches[name]=mesh;
  }
@@ -130,7 +140,7 @@ export function createHorde(capacity=40,{light=false}={}){
    const lie=dead?a.lie?.at===a.diedAt?a.lie:a.lie=resting(a):null,settle=dead?ease(clamp(since/(fallTime*1.15))):0,rest=(from,to)=>dead?from+(to-from)*settle:from;
    // The legs give way first, then the body follows and rocks once as it lands.
    const buckle=dead&&a.kind!=='crawler'?Math.sin(clamp(since/fallTime)*Math.PI)*.8*(1-fall):0,rock=dead?Math.sin(clamp((since-fallTime)/.24)*Math.PI)*.05+(a.toss??0)*Math.sin(clamp(since/fallTime)*Math.PI):0;
-   const look=looks[a.kind],crawl=a.kind==='crawler',wide=look.wide??1,scream=clamp(1-Math.abs(time-(a.screamAt??-9)-.6)/.6);
+   const look=looks[a.kind],crawl=a.kind==='crawler',girth=a.girth??=kind.heavy||look.sac||look.wide?1:.93+(a.phase*733%1)*.17,wide=(look.wide??1)*girth,scream=clamp(1-Math.abs(time-(a.screamAt??-9)-.6)/.6);
    const run=a.kind==='runner'||a.fury>time||a.rush&&!crawl&&!kind.heavy,g=a.gait,stride=run?.85:.42,swing=Math.sin(g)*stride;
    const stagger=clamp(1-(time-a.hitAt)/.28),strike=a.strike===undefined?0:Math.sin(clamp((time-a.strike)/(kind.windup*1.5))*Math.PI);
    const sink=dead?clamp((since-fallTime-lieTime*.6)/(lieTime*.4))*.5:0;
@@ -140,10 +150,12 @@ export function createHorde(capacity=40,{light=false}={}){
    const lean=crawl?1.22+strike*-.3:(run?.42:.16)+strike*.22-stagger*.4-scream*.45,roll=Math.sin(g)*(run?.05:.09)+a.lurch;
    m.torso.multiplyMatrices(m.base,local(m.joint,0,hips,0,rest(lean,crawl?1.5:lie?.curl)+buckle*.25*(lie?-lie.curl*3:0),rest(Math.sin(g)*.12,lie?.roll),rest(roll,lie?.roll)));
    const outfit=a.outfit??=a.kind==='guard'?uniform:[shirts[Math.floor(a.phase*997)%shirts.length],trousers[Math.floor(a.phase*4999)%trousers.length]];
+   // Growths are modelled for one side, so those figures are never mirrored.
+   const side=look.sac||a.phase*311%1<.5?1:-1,mended=!look.sac&&a.phase*1709%1<.45?1:0;
    const flash=stagger*1.6;
    const fury=a.fury>time?.35:0;tint.setRGB(a.tone*look.tint[0]+flash+fury,a.tone*look.tint[1]+flash,a.tone*look.tint[2]+flash);
    if(a.stunned)tint.setRGB(.62,1.25,1.7);
-   const put=(name,index,matrix)=>{batches[name].setMatrixAt(index,matrix);if(batches[name].instanceColor)batches[name].setColorAt(index,tint);const {shirtDye,trouserDye}=batches[name].geometry.attributes;if(shirtDye){shirtDye.setXYZ(index,...outfit[0]);trouserDye.setXYZ(index,...outfit[1]);}};
+   const put=(name,index,matrix)=>{batches[name].setMatrixAt(index,matrix);if(batches[name].instanceColor)batches[name].setColorAt(index,tint);const {shirtDye,trouserDye}=batches[name].geometry.attributes;if(shirtDye){shirtDye.setXYZ(index,...outfit[0]);trouserDye.setXYZ(index,...outfit[1]);const trunk=name==='torso';batches[name].geometry.attributes.form.setXY(index,trunk||name==='head'?side:1,trunk?mended:0);}};
    m.out.copy(m.torso).scale(s.set(wide,1+(wide-1)*.25,wide));put('torso',n,m.out);
    if(look.sac){const swell=a.kind==='burster'?1+.05*Math.sin(time*5+a.phase)+(dead?clamp(since*8)*.4:0):1;m.leg.copy(m.out).scale(s.setScalar((grown?.86+look.sac*.115:look.sac/wide*1.12)*swell));put('sac',sacs++,m.leg);}
    if(look.armour)put('vest',vests++,m.out);
@@ -166,7 +178,7 @@ export function createHorde(capacity=40,{light=false}={}){
    n++;
   }
   for(const [name,mesh] of Object.entries(batches)){mesh.count=name==='sac'?sacs:name==='helmet'?helmets:name==='vest'?vests:n*(['arm','thigh','shin'].includes(name)?2:1);mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-   const {shirtDye,trouserDye}=mesh.geometry.attributes;if(shirtDye)shirtDye.needsUpdate=trouserDye.needsUpdate=true;}
+   const {shirtDye,trouserDye,form}=mesh.geometry.attributes;if(shirtDye)shirtDye.needsUpdate=trouserDye.needsUpdate=form.needsUpdate=true;}
   shadow.count=n;shadow.instanceMatrix.needsUpdate=true;
  }
  function spawn(kind,x,y,z,time,random){
@@ -182,6 +194,7 @@ export function createHorde(capacity=40,{light=false}={}){
    mesh.geometry.dispose();mesh.geometry=part;
    if(mesh.material!==body)continue;
    for(const dye of ['shirtDye','trouserDye'])part.setAttribute(dye,new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*3).fill(1),3).setUsage(THREE.DynamicDrawUsage));
+   part.setAttribute('form',new THREE.InstancedBufferAttribute(new Float32Array(mesh.instanceMatrix.count*2).fill(1),2).setUsage(THREE.DynamicDrawUsage));
    mesh.material=dressed;
   }
  }

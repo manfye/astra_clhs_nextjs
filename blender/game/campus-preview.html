@@ -164,10 +164,13 @@
   <div><dt>V</dt><dd>Bash</dd></div><div><dt>Space</dt><dd>Bell, stuns the horde</dd></div><div><dt>E</dt><dd>Choose an upgrade</dd></div>
  </dl>
  <p class="shooter-touch">Left pad moves, and pushing it further sprints. Drag the scene to look. Hold Fire to shoot, and slide it to steer.</p>
- <dl id="outbreak-result" hidden>
-  <div><dt>Score</dt><dd><span id="result-score"></span> <small id="result-best"></small></dd></div><div><dt>Time</dt><dd id="result-time"></dd></div>
-  <div><dt>Kills</dt><dd id="result-kills"></dd></div><div><dt>Headshots</dt><dd id="result-heads"></dd></div><div><dt>Accuracy</dt><dd id="result-accuracy"></dd></div><div><dt>Things smashed</dt><dd id="result-smashed"></dd></div><div id="result-merits-row"><dt>Merits earned</dt><dd id="result-merits"></dd></div>
- </dl>
+ <div id="outbreak-result" hidden>
+  <ol id="result-track" aria-label="How far you got"><li id="result-step-0"><i></i><span id="result-label-0"></span></li><li id="result-step-1"><i></i><span id="result-label-1"></span></li><li id="result-step-2"><i></i><span id="result-label-2"></span></li><li id="result-step-3"><i></i><span id="result-label-3"></span></li><li id="result-step-4"><i></i><span id="result-label-4"></span></li></ol>
+  <p class="result-total"><span>Score</span><strong id="result-score"></strong><small id="result-best"></small></p>
+  <dl><div><dt>Time</dt><dd id="result-time"></dd></div><div id="result-kills-row"><dt>Kills</dt><dd id="result-kills"></dd></div><div id="result-heads-row"><dt>Headshots</dt><dd id="result-heads"></dd></div><div id="result-accuracy-row"><dt>Accuracy</dt><dd id="result-accuracy"></dd></div><div id="result-smashed-row"><dt>Smashed</dt><dd id="result-smashed"></dd></div></dl>
+  <div class="result-goal"><strong><span id="result-merits"></span> merits</strong><span id="result-goal"></span><i id="result-goal-bar"></i></div>
+  <p id="result-tip"></p>
+ </div>
  <fieldset id="outbreak-modes" class="shooter-choice"><legend>Mode</legend><label><input type="radio" name="outbreak-mode" value="escape" checked>Full escape</label><label><input type="radio" name="outbreak-mode" value="defence">Hall defence</label></fieldset>
  <fieldset id="outbreak-levels" class="shooter-choice"><legend>Difficulty</legend><label><input type="radio" name="outbreak-level" value="easy">Easy</label><label><input type="radio" name="outbreak-level" value="normal" checked>Normal</label><label><input type="radio" name="outbreak-level" value="hard">Hard</label></fieldset>
  <label id="outbreak-turning">Look speed <input id="outbreak-look" type="range" min="40" max="250" step="10" value="100" aria-valuetext="100%"><output id="outbreak-look-value">100%</output></label>

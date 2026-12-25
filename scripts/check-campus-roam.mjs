@@ -51,6 +51,8 @@ try{
    .replace(/canvas:([\w$]+)\.domElement,orbit:/,(_,r)=>(found++,`canvas:(globalThis.__renderer=${r}).domElement,orbit:`));
   assert.equal(found,2,'The viewer exposes its walker to the check');await route.fulfill({response,body});
  });
+ // The computer keeps surfaces it has built before. A slightly different constant makes every run a first visit.
+ await page.addInitScript(digits=>{const send=WebGL2RenderingContext.prototype.shaderSource;WebGL2RenderingContext.prototype.shaderSource=function(shader,text){return send.call(this,shader,text.replace('0.3183098861837907','0.318'+digits));};},String(1000000+Math.floor(Math.random()*8999999)));
  await page.goto(base+'/campus/index.html?view=near');await page.locator('#photo-open:enabled').waitFor({timeout:60000});await page.waitForTimeout(3000);
  await page.locator('#walk').click();await page.locator('body.walking').waitFor();await page.locator('body>canvas').first().focus();await page.keyboard.down('w');
  const report=await page.evaluate(async({points,limit})=>{

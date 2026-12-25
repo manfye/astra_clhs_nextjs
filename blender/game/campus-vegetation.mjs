@@ -24,7 +24,9 @@ export function createVegetation({scene,data,farAsset,entranceTrees,exclude=()=>
  positions.forEach((p,i)=>{const key=`${Math.floor(p.x/cellWidth)},${Math.floor(p.z/cellWidth)}`;if(!cells.has(key))cells.set(key,{indices:[],batches:[[],[],[]]});cells.get(key).indices.push(i);});
  function addTemplate(lod,geometry,material){
   material.transparent=false;templates.push({geometry,material});
-  for(const cell of cells.values()){const batch=new THREE.InstancedMesh(geometry,material,cell.indices.length);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.count=0;batch.visible=false;batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);cell.batches[lod].push(batch);batches[lod].push(batch);}
+  for(const [key,cell] of cells){const batch=new THREE.InstancedMesh(geometry,material,cell.indices.length);batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);batch.count=0;batch.visible=false;batch.userData.sight='Canopy '+key;
+   // Coloured from the start, so its surface can be prepared before the first leaf is seen.
+   batch.setColorAt(0,colours[0]);batch.castShadow=true;batch.receiveShadow=true;scene.add(batch);cell.batches[lod].push(batch);batches[lod].push(batch);}
  }
  const foliage=new THREE.MeshStandardMaterial({name:'Canopy / vertex-coloured leaves',color:0xffffff,
   alphaTest:.28,roughness:0.8500000238418579,side:THREE.DoubleSide,vertexColors:true});

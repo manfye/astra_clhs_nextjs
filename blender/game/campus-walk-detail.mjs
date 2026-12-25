@@ -99,6 +99,8 @@ function deskContactShadows(stations){
 
 /** Keep two light slots even outdoors so the doorway can reuse the same shaders. */
 const wingRooms=[-57,68].flatMap(x=>[-82,-70,-58,-46,-34].map(z=>({x,z,wing:true})));
+// The middle of the Discipline Room, which shares the front rooms' size but has no desks to find it by.
+const disciplineRoom=29.2;
 export function installClassroomLights(root){
  const lights=[0,1].map(i=>{
   const light=new THREE.SpotLight(0xfff3dd,0,7.4,1.42,.82,2);
@@ -163,6 +165,10 @@ export function installWalkDetail(root,kit,obstacles,lightClassroom){
  // geometries stay owned by the visible instance batches and ground surfaces.
  for(const sample of kit.children)if(sample.isMesh)sample.geometry.dispose();
  root.add(group);
+ // The rear walls stop three centimetres short of the ceiling, which let a line of daylight in.
+ const cornice=new THREE.InstancedMesh(new THREE.BoxGeometry(4.46,.12,.06),new THREE.MeshStandardMaterial({name:'Room cornice',color:'#d8d3c3',roughness:.9}),boards.length+1);
+ cornice.name='Front rooms / rear cornice';[...boards.map(b=>b.x),disciplineRoom].forEach((x,i)=>cornice.setMatrixAt(i,new THREE.Matrix4().makeTranslation(x,3.98,-92.8)));
+ cornice.receiveShadow=true;cornice.castShadow=false;cornice.computeBoundingSphere();group.add(cornice);
  function updateRoomLight(camera){
   const p=camera.position;
   // Inside furniture is subpixel in distant campus views. The offline export
@@ -170,7 +176,7 @@ export function installWalkDetail(root,kit,obstacles,lightClassroom){
   group.visible=rooms.some(x=>(x-p.x)**2+(p.z+97.5)**2+(p.y-1.8)**2<65**2);
   let room;
   if(p.y<4.2){
-   if(p.z>-103&&p.z<-92.5){const x=rooms.find(x=>Math.abs(x-p.x)<2.31);if(x!==undefined)room={x,z:-97};}
+   if(p.z>-103&&p.z<-92.5){const x=[...rooms,disciplineRoom].find(x=>Math.abs(x-p.x)<2.31);if(x!==undefined)room={x,z:-97};}
    else{const wing=wingRooms.find(r=>Math.abs(r.x-p.x)<4.9&&Math.abs(r.z-p.z)<6);if(wing)room=wing;}
   }
   lightClassroom(room);

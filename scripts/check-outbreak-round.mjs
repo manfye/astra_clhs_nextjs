@@ -121,6 +121,16 @@ function play(limit=900){
  return {...game.state,mostAlive,highest,inside,visited,waves};
 }
 
+/** Where a spot is around the player, in degrees clockwise from straight ahead, as the warning arc turns. */
+const around=(x,z)=>{const f=camera.getWorldDirection(new THREE.Vector3()),dx=x-camera.position.x,dz=z-camera.position.z;return Math.atan2(dz*f.x-dx*f.z,dx*f.x+dz*f.z)*180/Math.PI;};
+const apart=(a,b)=>Math.abs(((a-b)%360+540)%360-180);
+// Through every round below, the arc must point at a living zombie that is close and out of view.
+let warned=0;const arc=el('outbreak-near');
+arc.style={setProperty(name,value){
+ if(name!=='--near-from')return;warned++;const shown=parseFloat(value),half=Math.atan(Math.tan(camera.fov*Math.PI/360)*camera.aspect)*180/Math.PI;
+ assert(apart(shown,0)>half,'The arc leaves zombies in view alone');
+ assert(game.state.actors.some(a=>a.diedAt===undefined&&Math.hypot(a.x-camera.position.x,a.z-camera.position.z)<5.5&&Math.abs(a.floor-walker.floor)<=1.6&&apart(around(a.x,a.z),shown)<1.5),'The arc points at a zombie nearby');
+}};
 const results=[],only=Number(process.env.ROUNDS??0);
 for(const destination of only?destinations.slice(0,only):destinations){
  camera.position.set(0,120,0);if(process.env.THREAT!==undefined){while(game.state.savings.open<threatLevels)game.state.savings.won(game.state.savings.open);game.state.savings.setThreat(Number(process.env.THREAT));}else game.state.savings.setThreat(0);
@@ -148,7 +158,7 @@ for(const destination of only?destinations.slice(0,only):destinations){
   assert.equal(end.visited[3].kind,'hall');assert(end.highest>4,'One survivor waits upstairs');
  }
  assert(end.progress.earned>0);if(end.rescued===3)assert(end.progress.count>2,'A round gives several upgrades');
- const saved=JSON.parse(records.get('clhs.outbreak.locker')).merits;assert.equal(el('result-merits').textContent,'+'+(end.progress.earned+(results.at(-1).won?40:0)));
+ const saved=JSON.parse(records.get('clhs.outbreak.locker')).merits;assert.equal(el('result-merits').textContent,'+'+(results.at(-1).won?end.progress.earned+40:Math.max(10,end.progress.earned)));
  press('outbreak-again');assert(game.running);
  press('outbreak-exit');assert.equal(JSON.parse(records.get('clhs.outbreak.locker')).merits,saved,'Merits are saved once');
  assert(!game.active&&!walker.active);assert.equal(camera.position.y,120);assert.equal(camera.children.length,0);
@@ -179,10 +189,22 @@ assert(results.every(r=>r.stats.kills>0));assert.deepEqual([...records.keys()].f
  assert(game.state.score>quiet,'A shot rings the bell');assert.equal(el('outbreak-banner-title').textContent,'The school bell');game.update(dt);
  assert(game.state.actors.every(a=>a.stunned),'The bell freezes everyone');assert.notEqual(pivot.rotation.z,0,'The bell swings');
  const twice=game.state.score;step(20);stand(-34,-75,-30,6.2,-70);fireOnce();assert.equal(game.state.score,twice,'Ringing it again so soon does not freeze them again');
+ // The warning arc on open ground: every side, but not zombies in view, far off, or on another storey.
+ {const one=game.state.actors[0];assert(one);game.state.actors.length=1;const x=7,z=-112;
+  const warn=(degrees,far,lift=0,lag=0)=>{
+   const seen=warned;
+   for(let i=0;i<4;i++){stand(x,z,x,walker.floor+1.68,z-5);camera.lookAt(x,camera.position.y,z-5);const turn=degrees*Math.PI/180;
+    Object.assign(one,{kind:'walker',x:x+Math.sin(turn)*far,z:z-Math.cos(turn)*far,floor:walker.floor+lift,y:walker.floor+lift-lag,bornAt:-9,diedAt:undefined,strike:undefined,stunned:true,health:999});game.state.actors.length=1;step();}
+   return !arc.hidden&&warned>seen;
+  };
+  for(const side of [90,180,-90,130])assert(warn(side,3),'A zombie at '+side+' degrees is pointed out');
+  assert(!warn(0,3),'One in view is not');assert(!warn(180,8),'nor one far off');assert(!warn(180,3,3.6),'nor one upstairs');
+  assert(warn(180,3,0,.9),'One still climbing a step is pointed out');}
  press('outbreak-exit');assert.equal(pivot.rotation.z,0);
 
  const page=document.querySelector;document.querySelector=q=>q.includes('outbreak-mode')?{value:'defence'}:null;
  game.start(destinations[0]);press('outbreak-play');let {siege,gear,goal}=game.state;
+ assert(gear.offers().some(o=>Math.abs(around(o.g.position.x,o.g.position.z))<40),'A defence opens facing a weapon to take');
  assert.equal(game.state.mode,'defence');assert(siege&&!siege.wave);assert.equal(gear.offers().length,3,'Three weapons to choose from');assert(gear.canisters.some(c=>c.live));
  const offer=gear.offers()[0],id=offer.id;stand(offer.g.position.x,offer.g.position.z,goal.x,1.6,goal.z);step();
  assert.equal(game.state.weapon,id);assert.equal(gear.offers().length,0,'Taking one closes the others');
@@ -192,6 +214,8 @@ assert(results.every(r=>r.stats.kills>0));assert.deepEqual([...records.keys()].f
  const make=(from,kind,x)=>Object.assign({...from},{kind,helmet:kind==='guard',health:undead[kind].health,scale:1,x,z:goal.z-4,y:goal.y,floor:goal.y,bornAt:-9,strike:undefined,shove:undefined,diedAt:undefined,head:undefined});
  const left=make(a,'burster',goal.x-1),guard=make(b,'guard',goal.x),right=make(c,'burster',goal.x+1);game.state.actors.push(left,guard,right);left.health=1;step();
  gear.addCanister({x:left.x,z:left.z,floor:goal.y});camera.lookAt(left.x,goal.y+.5,left.z);while(game.state.weapon!=='rifle')press('outbreak-swap');step(20);camera.lookAt(left.x,goal.y+.5,left.z);
+ // They wander while the rifle is raised. Bring the group back together around the canister.
+ for(const [who,x] of [[left,-1],[guard,0],[right,1]])Object.assign(who,{x:goal.x+x,z:goal.z-4,strike:undefined});step();camera.lookAt(left.x,goal.y+.5,left.z);
  const kills=game.state.stats.kills;fireOnce();step(30);assert.equal(game.state.stats.kills-kills,3,'One canister sets off the whole group');
  step(3);assert(siege.rest>0,'The wave is cleared');assert.equal(gear.offers().length,3,'The next choice opens');
  // A canister to the right is heard on the right, and one behind is duller.
@@ -210,12 +234,17 @@ assert(results.every(r=>r.stats.kills>0));assert.deepEqual([...records.keys()].f
 
 // Standing still loses, but never at once.
 camera.position.set(0,120,0);game.start(destinations[0]);press('outbreak-play');
+// The first zombie comes from ahead, and few follow until the visitor has fought one.
+{const first=game.state.actors;assert(first.length===1&&Math.abs(around(first[0].x,first[0].z))<32,'The first zombie is in view');
+ for(let i=0;i<30*24&&game.running;i++){game.update(dt);assert(game.state.actors.length<=2,'The horde holds back at first');}
+ assert(game.running&&game.state.health>30,'A visitor still finding the controls is not overrun: '+Math.round(game.state.health));}
 for(let i=0;i<30*180&&game.running;i++)game.update(dt);
-assert.equal(el('outbreak-menu-title').textContent,'Overrun');assert(game.state.time>12,'Survived '+game.state.time.toFixed(1)+' s without moving');
+assert.equal(el('outbreak-menu-title').textContent,'Overrun');assert(game.state.time>30,'Survived '+game.state.time.toFixed(1)+' s without moving');
 press('outbreak-again');assert(game.running);assert.equal(game.state.health,100);assert.equal(game.state.score,0);
 key('keydown','Escape');assert(!game.running&&game.active,'Escape pauses');
 const frozen=game.state.time;game.update(1);assert.equal(game.state.time,frozen);
 key('keydown','Escape');assert(game.running,'Escape again resumes');
 press('outbreak-exit');assert.equal(scene.fog,null);game.dispose();
 {const full=results.filter(r=>r.rescued===3),mean=k=>Math.round(full.reduce((n,r)=>n+r[k],0)/Math.max(1,full.length));console.log('A full round gives the bot '+mean('merits')+' merits and '+mean('upgrades')+' upgrades.');}
+assert(warned>results.length,'The warning arc shows during ordinary rounds');
 console.log('Zombie escape: weapons, health, bells, explosions, hall defence, pause and '+results.length+' bot rounds passed. The bot won '+wins+'.');

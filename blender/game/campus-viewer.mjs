@@ -3,14 +3,16 @@ import {loadCampusRelief} from './campus-surface-stream.mjs';
 import {installClassroomLights,installWalkDetail} from './campus-walk-detail.mjs';
 import {openDisciplineConnections} from './campus-discipline-room.mjs';
 import {createScanApplicator} from './campus-scanned-finishes.mjs';
+import {addWindowDepth} from './campus-window-depth.mjs';
 import {fitSportsCourt,fitSiteTrees} from './campus-school-finish.mjs';
 import {installSchoolShelter,schoolShelterSurfaces} from './campus-shelter.mjs';
-import {installGalleryLight} from './campus-gallery-light.mjs';
+import {installCentreLight,installGalleryLight} from './campus-gallery-light.mjs';
 import {finishPenangTerrain} from './campus-landscape.mjs';
 import {addAcademicWingRoofs,refineForm6Roof,updateAcademicRoofDetail} from './campus-building-roofs.mjs';
 import {addForm6WindowDivisions,addAcademicGalleryRails,addAcademicWindowDivisions,installAcademicGalleries} from './campus-building-windows.mjs';
-import {createHallSight} from './campus-hall-sight.mjs';
+import {createHallSight,inHallZone} from './campus-hall-sight.mjs';
 import {hiddenFromHall} from './campus-hall-hidden.mjs';
+import {createCampusSight} from './campus-sight.mjs';
 import {openBellPassage} from './campus-bell-passage.mjs';
 import {addHeritageWalkway} from './campus-heritage-walkway.mjs';
 import {inReplacementArea} from '../../data/comprehensive-building-study.mjs';
@@ -42,13 +44,15 @@ import {refineForm6Walkway} from './campus-form6-walkway.mjs';
 import {addMemorialStudy} from './campus-memorial.mjs';
 import {addCourtyardStudies,installCourtFinishes,installCourtyardBranches} from './campus-courtyards.mjs';
 import {createVegetation} from './campus-vegetation.mjs';
+import {createNet} from './campus-nets.mjs';
 import {disposeObject,optionalTask} from './campus-resources.mjs';
 import {installSchoolMemories} from './campus-school-memories.mjs';
 import {installCampusNotes} from './campus-notes.mjs';
 import {installCampusShare} from './campus-share.mjs';
 import {readShared} from './campus-share-link.mjs';
 import {createArrival,openingPose} from './campus-arrival.mjs';
-import {warmSurfaces} from './campus-warm.mjs';
+import {cutMaterialBatches} from './geometry-cutout.mjs';
+import {warmSurfaces,rehearse,holdArrivals,drawFirst,sendShapes,createRehearsal} from './campus-warm.mjs';
 import {createFieldGrass} from './campus-grass.mjs';
 import {createRenderSampler} from './render-sampling.mjs';
 
@@ -93,23 +97,96 @@ for(const id of ['quality','light-mode']){
 const notice=(message)=>{$('notice').hidden=!message;$('notice').querySelector('span').textContent=message;};
 const passingNotice=message=>{notice(message);setTimeout(()=>{if(!disposed&&$('notice').querySelector('span').textContent===message)updateFailureNotice();},6000);};
 /** Prepare newly loaded surfaces in the background, starting before their first frame where possible. */
-let warming=false,warmAgain=false,warmTimer=0;
+let warming=false,warmAgain=false,warmTimer=0;const arrivals=[];
+/** Where new kinds of surface are drawn out of sight first, and the kinds that need it no more. */
+let rehearsal=null;const rehearsed=new Set();
+/** Straight after something joins the scene, before a frame can draw it. */
+function holdNew(){if(disposed||graphicsLost||!drawCount)return;const admit=holdArrivals({renderer,scene});if(admit)arrivals.push(admit);}
+function admitNew(count=arrivals.length){if(!count||disposed)return;for(const admit of arrivals.splice(0,count))admit();lighting?.invalidate();}
+/** Prepare the surfaces something in view is about to change to, on stand-ins that are never seen. */
+async function prepareStandIns(root,patience){
+ const shared={renderer,scene,camera,stopped:()=>disposed||graphicsLost};
+ await warmSurfaces({...shared,root,patience});
+ if(!rehearsal||shared.stopped())return;
+ root.visible=false;scene.add(root);
+ try{await drawFirst({...shared,target:rehearsal,also:[root],done:rehearsed});}finally{root.removeFromParent();}
+}
 function warm(){
  if(warmTimer)return;
  warmTimer=setTimeout(async()=>{
   warmTimer=0;
-  if(disposed||graphicsLost||!drawCount)return;
+  if(disposed||graphicsLost||!drawCount){admitNew();return;}
   if(warming){warmAgain=true;return;}
-  warming=true;
-  try{await warmSurfaces({renderer,scene,camera,stopped:()=>disposed||graphicsLost});if(!disposed)void interactions?.prepareMirror();}
+  // Whatever joins while these are prepared waits for the next pass.
+  const ready=arrivals.length;warming=true;
+  const shared={renderer,scene,camera,stopped:()=>disposed||graphicsLost};
+  try{await warmSurfaces(shared);if(rehearsal){await drawFirst({...shared,target:rehearsal,done:rehearsed});await sendShapes({...shared,target:rehearsal,meshes:arrivals.slice(0,ready).flatMap(admit=>admit.meshes)});}if(!disposed){lighting.prepareMoving();void interactions?.prepareMirror();}}
   catch(error){if(!disposed)console.warn('Surface preparation skipped',error);}
-  finally{warming=false;if(warmAgain){warmAgain=false;warm();}}
+  finally{admitNew(ready);warming=false;if(warmAgain){warmAgain=false;warm();}else invalidate();}
  });
+}
+/**
+ * Prepare the opening behind the loading screen. Safari stops the whole page for each surface
+ * program it is asked to draw with before it is built, and a first visit needs about a hundred.
+ * Finishing details change most surfaces, so they get a moment to arrive before any are built.
+ */
+let viewReady=false,shareReady=false;
+async function prepareOpening(){
+ await Promise.race([Promise.allSettled(overviewTasks.map(detail=>detail.load())),new Promise(next=>setTimeout(next,2500))]);
+ if(disposed||graphicsLost)return;
+ // A repeat visit is ready at once. Only a real wait shows its progress.
+ const bar=$('load-progress'),amount=$('load-amount'),since=performance.now();
+ const onProgress=done=>{if(performance.now()-since>700){bar.value=done;amount.textContent=Math.floor(done*100)+'%';}},shared={renderer,scene,camera,stopped:()=>disposed||graphicsLost};
+ try{
+  let ready=false,built=0,drawn=0,queued;const show=()=>onProgress(built*.5+drawn*.5),asked=new Promise(next=>{queued=next;});
+  const building=warmSurfaces({...shared,hurry:true,patience:40000,onQueued:queued,onProgress:done=>{built=done;show();}}).then(()=>{ready=true;});
+  await Promise.race([building,asked]);
+  // A driver that kept its work from an earlier visit answers at once, however slow the device. Any other
+  // has a second step left for each surface, which can begin while the rest are still being built.
+  await Promise.race([building,new Promise(next=>setTimeout(next,300))]);
+  await Promise.all([building,drawFirst({...shared,done:rehearsed,markOnly:ready,patience:40000,onProgress:done=>{drawn=done;show();}})]);
+  rehearsal=createRehearsal(renderer);cleanup.push(()=>rehearsal.dispose());
+ }
+ catch(error){if(!disposed)console.warn('Surface preparation skipped',error);}
+ viewReady=true;dirty=true;invalidate();
+}
+/** While nothing moves, the last picture stays up until newly arrived surfaces are ready. */
+let heldSince=0,drawnView='';
+/** Whatever a visitor can change. A different view, window or daylight is always drawn at once. */
+function viewState(){const c=camera,size=renderer.domElement;return [...c.position.toArray(),...c.quaternion.toArray(),...c.projectionMatrix.elements,size.width,size.height,daylight].join();}
+function holdPicture(time){
+ if(!drawCount||!warmTimer&&!warming||viewState()!==drawnView){heldSince=0;return false;}
+ heldSince||=time;return time-heldSince<8000;
+}
+/** Resolves once no surfaces are waiting to be prepared. */
+async function surfacesReady(){while(!disposed&&!graphicsLost&&(warmTimer||warming))await new Promise(next=>setTimeout(next,40));}
+/** Keep a new arrival out of sight for the moment its surfaces take to prepare. */
+async function reveal(root){
+ const parts=[];root.traverse(o=>{if(o.isMesh){parts.push([o,o.layers.mask]);o.layers.mask=0;}});
+ try{await warmSurfaces({renderer,scene,camera,root,patience:4000,stopped:()=>disposed||graphicsLost});}
+ catch(error){if(!disposed)console.warn('Surface preparation skipped',error);}
+ finally{for(const [o,mask] of parts)o.layers.mask=mask;if(!disposed){lighting?.invalidate();invalidate();}}
+}
+/** Everything that loads around a place, whether or not anybody is there yet. */
+const approach=point=>closeDetails.filter(({resource,inView})=>!resource.done&&inView(point)).map(({resource})=>resource.load());
+/** A walk into surfaces still being prepared would freeze, so give them a moment first. */
+let walkRequest=0;
+async function walkWhenReady(point,begin){
+ const loads=approach(point),request=++walkRequest;
+ if(!loads.length&&!warmTimer&&!warming){begin();return;}
+ const within=(job,limit)=>Promise.race([job,new Promise(next=>setTimeout(next,limit))]);
+ // Quick waits pass without a word.
+ const say=setTimeout(()=>{walkButton.textContent='Getting ready…';walkButton.dataset.busy='on';},250);
+ await within(Promise.allSettled(loads),1500);await within(surfacesReady(),8000);
+ clearTimeout(say);delete walkButton.dataset.busy;
+ if(disposed||graphicsLost)return;
+ if(!walker?.active)walkButton.textContent='Walk around';
+ if(request===walkRequest&&!walker?.active&&!outbreak?.active&&!document.body.matches('.playing'))begin();
 }
 cleanup.push(()=>clearTimeout(warmTimer));
 function updateFailureNotice(){const names=[...failed.keys()];notice(names.length?`${names.join(', ')} could not load. You can keep exploring.`:'');$('retry-extras').hidden=!names.length;}
 let shadeArrivals;
-function task(name,run){const t=optionalTask(async()=>{await run();if(!disposed)shadeArrivals?.();warm();failed.delete(name);updateFailureNotice();invalidate();},error=>{if(disposed)return;console.warn(`${name} unavailable`,error);failed.set(name,t);updateFailureNotice();});tasks.push(t);return t;}
+function task(name,run){const t=optionalTask(async()=>{await run();if(!disposed){shadeArrivals?.();holdNew();}warm();failed.delete(name);updateFailureNotice();invalidate();},error=>{if(disposed)return;console.warn(`${name} unavailable`,error);failed.set(name,t);updateFailureNotice();});tasks.push(t);return t;}
 $('retry-extras').onclick=()=>{const retry=[...failed.values()];notice('Retrying optional details…');for(const t of retry)void t.load();};
 $('retry').onclick=()=>location.reload();
 async function json(path){const r=await fetch(path);if(!r.ok)throw new Error(`${path}: ${r.status}`);return r.json();}
@@ -287,10 +364,11 @@ function applyQuality(){
  lighting?.setQuality(quality);interactions?.setQuality(quality);lastVegetationPosition.setScalar(Infinity);invalidate();
 }
 $('quality').onchange=()=>{autoLow=false;slowFrames=0;applyQuality();};
-function setDaylight(golden){lighting?.setGoldenHour(golden);atmosphere?.setGoldenHour(golden);if(atmosphere)scene.environment=atmosphere.environment(renderer);invalidate();}
+let daylight;
+function setDaylight(golden){daylight=golden;lighting?.setGoldenHour(golden);atmosphere?.setGoldenHour(golden);if(atmosphere)scene.environment=atmosphere.environment(renderer);invalidate();}
 $('light-mode').onchange=()=>{if(scene)setDaylight($('light-mode').value==='golden');};
 function frame(time){
- raf=0;if(disposed||graphicsLost||document.hidden||!coreReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
+ raf=0;if(disposed||graphicsLost||document.hidden||!coreReady||!viewReady)return;const dt=lastFrame?Math.min(.05,(time-lastFrame)/1000):0;lastFrame=time;
  // OrbitControls emits change for every damping step that moves the camera.
  if(arrival&&flightReady){dirty=true;if(!arrival.step(dt))land();}
  const orbitMoving=!arrival&&!walker?.active&&controls.enabled&&controls.update();
@@ -326,35 +404,37 @@ function frame(time){
  hallSight??=createHallSight(scene,hiddenFromHall);if(hallSight.leaving(camera))lighting?.invalidate();
  lighting?.update();
  grass?.update(camera,quality,time);
- if(dirty||active||flying||orbitMoving){
+ const moving=active||flying||orbitMoving,held=!moving&&dirty&&holdPicture(time);
+ if(moving||dirty&&!held){
   renderer.info.reset();
   try{
-   hallSight.draw(camera,()=>renderer.render(scene,camera));
+   const render=()=>renderer.render(scene,camera);
+   // Hidden objects still cast shadows and appear in the foyer mirror. A zoomed view sees finer than the list.
+   if(!campusSight||!walker?.active||photoZoom>2||lighting?.pending||interactions?.mirrored||inHallZone(camera.position))hallSight.draw(camera,render);
+   else campusSight.draw(camera,render);
   }
   catch(error){
    console.error(error);
    graphicsLost=true;openingFailed('The browser could not render the 3D view.');
    return;
   }
-  drawCount++;dirty=false;
+  drawCount++;dirty=false;drawnView=viewState();
   if(drawCount===1&&!graphicsLost){
-   // The opening flight waits briefly for the town below it. A slow connection starts without it.
    const waiting=arrival;if(!waiting)loading.hidden=true;
    // Give the browser one visible campus frame before starting background detail.
    detailsFrame=requestAnimationFrame(()=>{
     detailsFrame=0;
     if(disposed||graphicsLost)return;
+    // Photos and shared spots need a picture on screen.
+    if(shareReady)share.enable();
     maybeLoadNearby();
-    const details=overviewTasks.map(detail=>detail.load());
-    if(waiting){
-     const depart=()=>{if(disposed||graphicsLost||loading.hidden)return;loading.hidden=true;flightReady=true;invalidate();};
-     void Promise.allSettled(details).then(()=>requestAnimationFrame(depart));setTimeout(depart,2500);
-    }
+    warm();
+    if(waiting&&!loading.hidden){loading.hidden=true;flightReady=true;invalidate();}
    });
   }
  }
  frameCount++;
- const continuing=active||flying||dirty||orbitMoving;
+ const continuing=active||flying||dirty&&!held||orbitMoving;
  if(statsSampler.due(time,continuing)){
  stats.textContent=`${quality} detail · ${renderer.info.render.calls} draw calls · ${renderer.info.render.triangles.toLocaleString()} triangles · ${renderer.info.memory.geometries} geometries · ${drawCount} frames drawn · ${vegetation?.uploads??0} tree buffer uploads · ${interactions?.reflectionRenders??0} mirror passes`;
  // Read-only counters for repeatable local QA, kept on the visible diagnostic output.
@@ -362,7 +442,7 @@ function frame(time){
  }
  if(continuing)invalidate();
 }
-let hallSight,grass,studentTask,basketballTask,outbreak,walkDetail,guestNotes,schoolMemories;
+let hallSight,campusSight,grass,studentTask,basketballTask,outbreak,walkDetail,guestNotes,schoolMemories;
 const closeDetails=[];
 function loadOnApproach(resource,inView){
  closeDetails.push({resource,inView});
@@ -433,6 +513,8 @@ try{
  }
  openBellPassage(campus.scene);removeOldComprehensiveCluster(campus.scene);const comprehensive=addComprehensiveBuilding(campus.scene);addHeritageWalkway(campus.scene);scene.add(campus.scene);refineClockCrown(campus.scene);refineTowerBells(campus.scene);refineTowerWindows(campus.scene);refinePhotoClock(campus.scene);addPhotoClockDial(campus.scene);addPhotoWindowDivisions(campus.scene);addPhotoFlagpoles(campus.scene);hideSolidGateLeaves(campus.scene);addGateDetails(campus.scene);addFrontStreet(campus.scene);photoTrees=addEntranceTrees(campus.scene);addFrontageCanopyDetails(campus.scene);
  const fallbackLetters=refineEntranceLettering(campus.scene);
+ // Both nets are set up before their surfaces are first prepared, long before a game starts.
+ const goalNet=createNet(campus.scene,'Game / Material_637',{radius:.75,stiffness:130,damping:5,flare:-1.3});let hoopNet=null;
  refineForm6Walkway(campus.scene);refineHallRoof(campus.scene);academicRoofs=addAcademicWingRoofs(campus.scene);refineForm6Roof(campus.scene);addForm6WindowDivisions(campus.scene);const fallbackRails=addAcademicGalleryRails(campus.scene),academicDivisions=addAcademicWindowDivisions(campus.scene);exposeHallExterior(campus.scene);addHallExterior(campus.scene);openDisciplineConnections(campus.scene);const courtyard=addCourtyardStudies(campus.scene);let photoFrontage=false;
  const fitCentreBlock=async asset=>{installCentreBlock(campus.scene,(await asset).scene);photoFrontage=true;};
  const centreTask=task('Central frontage',()=>fitCentreBlock(load('./frontage/centre-block.glb')));
@@ -467,7 +549,7 @@ try{
   }
  }
  grass=createFieldGrass(campus.scene);if(grass){scene.add(grass.mesh);cleanup.push(grass.dispose);}
- coreReady=true;select.disabled=false;$('reset').disabled=false;$('tour-start').disabled=false;invalidate();
+ coreReady=true;select.disabled=false;$('reset').disabled=false;$('tour-start').disabled=false;requestAnimationFrame(()=>void prepareOpening());
  // Enrich the already usable overview. Failures never tear down core architecture.
  const treesTask=task('Trees',async()=>{const results=await Promise.allSettled([json('./vegetation/placements.json'),load('./vegetation/canopy-far.glb')]);const failure=results.find(r=>r.status==='rejected');if(failure){for(const r of results.slice(1))if(r.status==='fulfilled')disposeObject(r.value.scene);throw failure.reason;}const [data,farAsset]=results.map(r=>r.value);if(disposed){disposeObject(farAsset.scene);return;}vegetation=createVegetation({scene,data,farAsset,entranceTrees:photoTrees,exclude:inReplacementArea});lastVegetationPosition.setScalar(Infinity);vegetation.update(camera,quality);lighting.invalidate();});
  overviewTasks.push(treesTask);
@@ -479,11 +561,12 @@ try{
   }
  }
  // Downloads finish in any order, so whatever each one adds gets the school's skylight shading.
- shadeArrivals=()=>includeShelterMaterials(campus.scene);
+ shadeArrivals=()=>{addWindowDepth(campus.scene);includeShelterMaterials(campus.scene);};
+ addWindowDepth(campus.scene);
  const sportFinish=task('Covered court finishes',async()=>{
   const asset=await load('./school/sports-court.glb');
   if(disposed){disposeObject(asset.scene);return;}
-  fitSportsCourt(campus.scene,asset.scene);
+  fitSportsCourt(campus.scene,asset.scene);hoopNet=createNet(asset.scene,'Hoop • braided net',{radius:.27,stiffness:400,damping:6,flare:2.5});
   includeShelterMaterials(asset.scene);
   lighting.invalidate();
  });overviewTasks.push(sportFinish);
@@ -491,8 +574,19 @@ try{
  const scanTask=task('Scanned wall and paving finishes',async()=>{
   const asset=await load('./school/surface-scans.glb');
   if(disposed){disposeObject(asset.scene);return;}
-  applyScans=createScanApplicator(asset.scene,scene);
-  applyScans(campus.scene);invalidate();
+  // These change the same walls, and a surface prepared without them would be the wrong one.
+  await Promise.allSettled([galleryTask.load(),shelterTask.load()]);
+  if(disposed){disposeObject(asset.scene);return;}
+  const apply=createScanApplicator(asset.scene,scene),preview=apply.preview(campus.scene);
+  if(drawCount)await prepareStandIns(preview.root,8000);
+  if(disposed){preview.dispose();return;}
+  // Each surface costs its first frame a little, so change one every other frame. A closing page stops here.
+  if(drawCount)for(const surface of apply.surfaces(campus.scene)){
+   apply(campus.scene,surface);dirty=true;invalidate();
+   await new Promise(next=>setTimeout(next,34));if(disposed){preview.dispose();return;}
+  }
+  // Anything that arrived meanwhile is finished along with the rest.
+  applyScans=apply;applyScans(campus.scene);invalidate();setTimeout(preview.dispose,5000);
  });loadOnApproach(scanTask,p=>p.y<80);
  const secondaryFacades=task('School window and roofline details',async()=>{
   const asset=await load('./school/secondary-facades.glb');
@@ -535,6 +629,8 @@ try{
   if(!response.ok)throw new Error('Could not load the gallery lighting');
   const bytes=new Uint8Array(await response.arrayBuffer());
   if(!disposed)installGalleryLight(campus.scene,bytes);
+  const block=campus.scene.getObjectByName('Central frontage / photo proportions'),soft=block&&await fetch('./frontage/centre-light.bin');
+  if(soft?.ok){const openness=new Uint8Array(await soft.arrayBuffer());if(!disposed){installCentreLight(block,openness);invalidate();}}
  });overviewTasks.push(galleryTask);
  if(hallFloor){
   const hallReflection=task('Hall floor reflection',async()=>{
@@ -543,8 +639,16 @@ try{
    // Reflect the indoor window bays from a baked room probe as the visitor
    // moves. The floor retains the original base colour and varnish wear map.
    texture.mapping=THREE.EquirectangularReflectionMapping;texture.colorSpace=THREE.SRGBColorSpace;
-   hallFloor.envMap=texture;hallFloor.envMapIntensity=1.5;hallFloor.roughness=.84;
-   hallFloor.needsUpdate=true;invalidate();
+   const polish=floor=>{floor.envMap=texture;floor.envMapIntensity=1.5;floor.roughness=.84;floor.needsUpdate=true;};
+   // Prepare the polished surface on a copy, so the floor in view changes without a pause.
+   let floorMesh;campus.scene.traverse(o=>{if(o.isMesh&&o.material===hallFloor)floorMesh??=o;});
+   if(floorMesh&&drawCount){
+    const trial=hallFloor.clone();trial.onBeforeCompile=hallFloor.onBeforeCompile;trial.customProgramCacheKey=hallFloor.customProgramCacheKey;polish(trial);
+    const copy=new THREE.Mesh(floorMesh.geometry,trial);copy.receiveShadow=floorMesh.receiveShadow;
+    await prepareStandIns(copy,4000);if(disposed)return;
+    polish(hallFloor);setTimeout(()=>trial.dispose(),5000);
+   }else polish(hallFloor);
+   invalidate();
   });loadOnApproach(hallReflection,p=>p.y<18&&Math.abs(p.x-7)<29&&Math.abs(p.z+74)<33);
  }
  const nearCourtyards=p=>Math.hypot(p.x,p.y,p.z+62)<165;
@@ -584,6 +688,8 @@ try{
  const memorialTask=task('Memorial detail',async()=>{const texture=await new THREE.TextureLoader().loadAsync('./references/memorial-2025-cc0.jpg');if(disposed){texture.dispose();return;}addMemorialStudy(campus.scene,texture);lighting.invalidate();});loadOnApproach(memorialTask,p=>p.distanceTo(mirrorLocation)<35);
  const navigationTask=task('Walking controls',async()=>{
   const [data,hall,placement,manifest]=await navigationPromise.catch(()=>Promise.all([json('./campus/navigation.json'),json('./dewan-collision.json'),json('./kancil/placement.json'),json('./campus/interactions.json')]));if(disposed)return;
+  // Without this list the walk simply draws everything.
+  void json('./campus/sight.json').then(sight=>{if(!disposed)campusSight=createCampusSight(scene,sight);}).catch(()=>{});
   data.obstacles.push(placement.collision);const navigation=createCampusNavigation(data,hall);drawMap(data);
   const furnishingTask=task('Paving and classroom furnishings',async()=>{
    const asset=await load('./school/walk-detail.glb');
@@ -599,21 +705,27 @@ try{
    const [x,y,z]=pose.eye,[tx,ty,tz]=pose.target;
    if(!walker.start(x,z,tx,tz,ty,y-1.68))view(restoredPlace);
   }
-  walkButton.disabled=false;walkButton.onclick=()=>{
-   if(walker.active){walker.stop();return;}
+  const beginWalk=()=>{
    const d=destinations.find(d=>d.id===select.value)??destinations[0];
    const framedLandmark=d.walkLookHeight!==undefined&&camera.position.distanceToSquared(new THREE.Vector3(...d.position))<.01;
    if(!framedLandmark&&camera.position.y<12&&navigation.standAt(camera.position.x,camera.position.z,camera.position.y-1.68)!==null){
     walker.start(camera.position.x,camera.position.z,controls.target.x,controls.target.z,undefined,camera.position.y-1.68);
    }else startDestinationWalk(d);
   };
-  guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,floorAt:navigation.floorAt,loadModel:load,canvas:renderer.domElement,startWalk:()=>walkButton.click(),notice:passingNotice,invalidate});
+  walkButton.disabled=false;walkButton.onclick=()=>{
+   if(walker.active){walker.stop();return;}
+   const d=destinations.find(d=>d.id===select.value)??destinations[0];
+   void walkWhenReady(camera.position.y<12?camera.position.clone():new THREE.Vector3(d.spawn[0],(d.floor??0)+1.7,d.spawn[1]),beginWalk);
+  };
+  guestNotes=installCampusNotes({scene,camera,walker,valid:navigation.valid,floorAt:navigation.floorAt,loadModel:load,canvas:renderer.domElement,startWalk:beginWalk,notice:passingNotice,invalidate});
   schoolMemories=installSchoolMemories({canvas:renderer.domElement,camera,destinations,valid:navigation.valid});
   cleanup.push(guestNotes.dispose,schoolMemories.dispose);
-  interactions=installCampusInteractions({renderer,audio,scene,campus:campus.scene,camera,walker,manifest,invalidate});interactions.setQuality(quality);
+  interactions=installCampusInteractions({renderer,audio,scene,campus:campus.scene,camera,walker,manifest,
+   // The mirror needs its own version of every surface, so it waits until a round is over.
+   holdMirror:()=>Boolean(outbreak?.active),invalidate});interactions.setQuality(quality);
   studentTask=task('Mirror character',async()=>{const asset=await load('./student/student-game.glb').catch(error=>{interactions.setStudent({scene:new THREE.Group(),animations:[]});throw error;});if(disposed)return;interactions.setStudent(asset);});
-  basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await loadActivity(import('./campus-basketball.mjs'),'./basketball/basketball-game.glb');if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({audio,ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
-  const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({audio,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
+  basketballTask=task('Basketball',async()=>{const [module,ballAsset]=await loadActivity(import('./campus-basketball.mjs'),'./basketball/basketball-game.glb');if(disposed){disposeObject(ballAsset.scene);return;}basketball=module.installCampusBasketball({net:()=>hoopNet,audio,canvas:renderer.domElement,setZoom:zoom=>{photoZoom=zoom;updateProjection();invalidate();},castFor:group=>lighting.follow(group),ballAsset,scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});void reveal(ballAsset.scene);});
+  const penaltyTask=task('Penalty kicks',async()=>{const module=await import('./campus-penalty.mjs');if(disposed)return;penalty=module.installCampusPenalty({net:goalNet,audio,cutMaterialBatches,canvas:renderer.domElement,setZoom:zoom=>{photoZoom=zoom;updateProjection();invalidate();},castFor:group=>lighting.follow(group),scene,campus:campus.scene,camera,controls,walker,manifest,invalidateShadow:()=>{lighting.invalidate();invalidate();}});});
   const pitchTask=task('Football field detail',async()=>{
    await penaltyTask.load();
    if(!penalty)throw new Error('Football controls unavailable');
@@ -642,7 +754,9 @@ try{
      const {createOutbreak}=await import('./campus-outbreak.mjs');
      if(disposed)return;
      outbreak=createOutbreak({audio,scene,campus:campus.scene,camera,walker,controls,navigation,layout:data,invalidate,
-      warm:root=>warmSurfaces({renderer,scene,camera,root,stopped:()=>disposed||graphicsLost}).catch(()=>{}),loadStudent:()=>load('./student/student-game.glb'),loadUndead:()=>load('./zombie/zombie-parts.glb'),loadWeapons:()=>load('./weapons/weapons.glb'),furnish:()=>furnishingTask.load(),invalidateShadow:()=>lighting.invalidate(),dusk:on=>{setDaylight(on?'dusk':$('light-mode').value==='golden');interactions?.setDusty(on);}});
+      warm:root=>warmSurfaces({renderer,scene,camera,root,stopped:()=>disposed||graphicsLost}).catch(()=>{}),loadStudent:()=>load('./student/student-game.glb'),loadUndead:()=>load('./zombie/zombie-parts.glb'),loadWeapons:()=>load('./weapons/weapons.glb'),furnish:()=>furnishingTask.load(),invalidateShadow:()=>lighting.invalidate(),castFor:group=>lighting.follow(group),dusk:on=>{setDaylight(on?'dusk':$('light-mode').value==='golden');interactions?.setDusty(on);if(!on)warm();},
+      rehearse:roots=>{if(disposed||graphicsLost||!drawCount)return;const draw=()=>renderer.render(scene,camera);rehearse(roots,draw);draw();},settled:surfacesReady,approach:(x,y,z)=>Promise.all(approach(new THREE.Vector3(x,y,z)))});
+     await Promise.race([outbreak.prepare(),new Promise(next=>setTimeout(next,1500))]);
     }
     if(!disposed)outbreak.start(destinations.find(d=>d.id===select.value),shared?.kind==='beat'?shared:null);
    }catch(error){if(!disposed){if(!outbreak?.active)audio.game(null);console.warn('Campus outbreak unavailable',error);notice('Could not open the outbreak. Select Zombie escape to retry.');}}
@@ -650,7 +764,7 @@ try{
   };
   share=installCampusShare({canvas:renderer.domElement,capture:captureView,spot:currentSpot,light:$('light-mode'),notice:passingNotice,round:()=>outbreak?.round,
    setZoom(zoom){photoZoom=zoom;updateProjection();invalidate();}});
-  cleanup.push(share.dispose);share.enable();
+  cleanup.push(share.dispose);shareReady=true;if(drawCount)share.enable();
   navReady=true;maybeLoadNearby();outbreakButton.disabled=false;outbreakButton.onclick=startOutbreak;
   if(shared?.kind==='beat'||new URLSearchParams(location.search).get('mode')==='outbreak')void startOutbreak();
  });void navigationTask.load();

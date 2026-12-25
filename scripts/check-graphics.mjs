@@ -5,7 +5,7 @@ import path from 'node:path';
 import {chromium} from 'playwright-core';
 import {noteLandmarks} from '../blender/game/campus-destinations.mjs';
 
-const base=process.env.CAMPUS_TEST_URL??'http://127.0.0.1:3000';
+const base=process.env.CAMPUS_TEST_URL??'http://localhost:3000';
 const out=process.env.CAMPUS_REVIEW_DIR??await mkdtemp(path.join(tmpdir(),'campus-graphics-'));
 await mkdir(out,{recursive:true});
 const browser=await chromium.launch({channel:'chrome',args:['--enable-unsafe-swiftshader']});

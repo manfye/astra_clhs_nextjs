@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import {createBasketballController} from './basketball-controller.mjs';
-import {SHOOT_X,BASKET_X,BASKET_Z} from './campus/basketball-rules.mjs';
+import {createFlickGame} from './flick-game.mjs';
+import {SHOOT_X,BASKET_X,BASKET_Y,BASKET_Z} from './campus/basketball-rules.mjs';
 
-export function installCampusBasketball({audio,scene,campus,camera,controls,walker,manifest,ballAsset,invalidateShadow=()=>{}}){
+export function installCampusBasketball({audio,scene,campus,camera,controls,walker,manifest,ballAsset,canvas,net=()=>null,setZoom=()=>{},castFor=()=>{},invalidateShadow=()=>{}}){
  const parts=new Map();campus.traverse(o=>{if(o.isMesh&&o.userData.source_object)parts.set(o.userData.source_object,o);});
  const basis=new THREE.Matrix4().makeRotationX(-Math.PI/2),inverse=basis.clone().invert();
  function worldMatrix(name){return basis.clone().multiply(new THREE.Matrix4().set(...manifest.groups[name].blender_matrix)).multiply(inverse);}
@@ -12,31 +13,50 @@ export function installCampusBasketball({audio,scene,campus,camera,controls,walk
  }
  const ball=restoreGroup('Basketball / animated original');
  const legacyParts=[...ball.children];for(const part of legacyParts)part.visible=false;
- const detailedBall=ballAsset.scene;detailedBall.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});ball.add(detailedBall);
+ const detailedBall=ballAsset.scene;detailedBall.traverse(o=>{if(!o.isMesh)return;o.castShadow=o.receiveShadow=true;
+  // Light bounced off the pale court keeps the ball orange under the roof.
+  if(o.material.map){o.material.emissive.set('#ffffff');o.material.emissiveMap=o.material.map;o.material.emissiveIntensity=.42;}
+ });ball.add(detailedBall);
  const marker=new THREE.Mesh(new THREE.TorusGeometry(.16,.018,8,32),new THREE.MeshBasicMaterial({color:'#e9be52',depthTest:false}));marker.rotation.y=Math.PI/2;marker.visible=false;marker.renderOrder=3;root.add(marker);
  const prompt=document.createElement('button');prompt.className='campus-interact';prompt.textContent='Enter · Play three-point shootout';prompt.hidden=true;document.body.append(prompt);
- const panel=document.createElement('section');panel.className='penalty-panel basketball-panel';panel.hidden=true;panel.setAttribute('aria-label','Three-point shootout');panel.innerHTML=`<header><strong>Three-point shootout</strong><button class="penalty-exit" type="button">Exit game · Esc</button></header><p class="penalty-score" aria-live="polite"></p><div class="penalty-ranges"><label>Aim <output>Centre</output><input aria-label="Basketball aim" type="range" min="-1.5" max="1.5" step=".1" value="0"></label><label>Power <output>55%</output><input aria-label="Basketball power" type="range" min="30" max="100" step="1" value="55"></label></div><button class="penalty-shoot" type="button">Shoot ball · Space</button>`;document.body.append(panel);
- const ranges=[...panel.querySelectorAll('input')],outputs=[...panel.querySelectorAll('output')],shoot=panel.querySelector('.penalty-shoot'),exit=panel.querySelector('.penalty-exit'),score=panel.querySelector('.penalty-score'),aside=document.querySelector('.explore')??document.querySelector('aside');
- let active=false,near=false,snapshot=null;
- let previousScore=0;
- const controller=createBasketballController({ball,marker,onChange:state=>{
+ const aside=document.querySelector('.explore')??document.querySelector('aside');
+ let active=false,near=false,snapshot=null,previousScore=0;
+ const netPoint=root.localToWorld(new THREE.Vector3(BASKET_X,BASKET_Y-.4,BASKET_Z)),down=new THREE.Vector3(0,-1,0);
+ const controller=createBasketballController({ball,marker,onNet:()=>net()?.kick(netPoint,down,2.4),onChange:state=>{
   if(state.active){
    if(state.phase==='flying')audio?.cue('bounce');
    if(state.phase==='result'||state.phase==='finished')audio?.cue(state.points>previousScore?'score':'miss');
   }
   previousScore=state.points;
-  score.textContent=`${state.points} points · ${state.shots}/5 shots${state.message?' · '+state.message:''}`;shoot.disabled=state.phase==='flying';shoot.textContent=state.phase==='finished'?'Play again':state.phase==='flying'?'Ball in flight…':'Shoot ball · Space';for(const range of ranges)range.disabled=state.phase==='flying';}});
- function aim(){const [x,p]=ranges.map(input=>Number(input.value));outputs[0].textContent=x===0?'Centre':`${Math.abs(x).toFixed(1)} m ${x<0?'left':'right'}`;outputs[1].textContent=`${p}%`;controller.aim(x,p);}
- function start(){if(active||!near)return;snapshot={position:camera.position.clone(),quaternion:camera.quaternion.clone()};walker.stop();active=true;near=false;prompt.hidden=true;panel.hidden=false;document.body.classList.add('playing');audio?.game(panel.querySelector('header'));exit.focus();if(aside)aside.hidden=true;controls.enabled=false;
-  const mobile=innerWidth<700;camera.position.copy(root.localToWorld(new THREE.Vector3(SHOOT_X+(mobile?4.5:3.4),mobile?2.4:1.7,BASKET_Z)));const target=root.localToWorld(new THREE.Vector3(BASKET_X,mobile?2.2:2.9,BASKET_Z));camera.lookAt(target);controls.target.copy(target);controller.start();aim();invalidateShadow();
+  game.update(state,state.points,`${state.points} points · ${state.shots}/5 shots`);
+ }});
+ /** The flick speed that reaches the hoop. It drifts towards each player's own, as fingers and mice differ. */
+ let pace=2.2,learnt=false;
+ try{const saved=Number(localStorage.getItem('clhs-basketball-pace'));if(saved>=.4&&saved<=8){pace=saved;learnt=true;}}catch{/* Storage is optional. */}
+ // Aim follows the flick's angle, ignoring the slight lean every thumb has.
+ const lean=({dx,dy})=>{const x=dx/dy*1.6;return Math.sign(x)*Math.max(0,Math.min(1.5,Math.abs(x)-.07));};
+ const game=createFlickGame({canvas,audio,title:'Three-point shootout',className:'basketball-panel',shootLabel:'Shoot ball',bestKey:'clhs-basketball-best',
+  hint:'Flick the ball straight up at the hoop. Your speed sets the distance. Arrow keys and Space work too.',
+  touchHint:'Flick the ball straight up at the hoop. Your speed sets the distance.',
+  verdict:points=>['No baskets this time','Off the mark','Finding your range','Good shooting','One away from perfect','Nothing but net!'][points/3],
+  bestLabel:(points,best,before)=>!points?'Watch whether the ball falls short or long, and adjust your speed.':before&&points>before?`New best. It was ${before} points.`:`Your best is ${best} points.`,
+  sliders:[{label:'Aim',name:'Basketball aim',min:-1.5,max:1.5,step:.1,value:0,format:x=>x===0?'Centre':`${Math.abs(x).toFixed(1)} m ${x<0?'left':'right'}`},{label:'Power',name:'Basketball power',min:30,max:100,step:1,value:55,format:p=>`${p}%`}],
+  // Seen from the shooting spot, right is towards smaller z.
+  onAim:(x,p)=>controller.aim(-x,p),onShoot:kick,onExit:stop,
+  onTrace(flick){controller.aim(-lean(flick),55);},
+  onFlick(flick){const x=lean(flick),off=18*Math.log(flick.speed/pace),power=64.5+Math.sign(off)*Math.max(0,Math.abs(off)-1.5);pace=Math.max(.4,Math.min(8,pace*(flick.speed/pace)**(learnt?.35:.8)));learnt=true;try{localStorage.setItem('clhs-basketball-pace',pace.toFixed(2));}catch{/* Storage is optional. */}game.set([x,power]);controller.aim(-x,power);controller.shoot();}});
+ /** During a game only the ball has a new shadow to draw. */
+ function moving(on){ball.traverse(o=>{if(o.isMesh){o.userData.movingShadow=on;o.castShadow=!on;}});castFor(on?root:null);invalidateShadow();}
+ function start(){if(active||!near)return;snapshot={position:camera.position.clone(),quaternion:camera.quaternion.clone()};walker.stop();active=true;near=false;prompt.hidden=true;document.body.classList.add('playing');if(aside)aside.hidden=true;controls.enabled=false;
+  const tall=innerHeight>innerWidth;camera.position.copy(root.localToWorld(new THREE.Vector3(SHOOT_X+(tall?4.2:4.4),tall?2.1:2,BASKET_Z)));const look=root.localToWorld(new THREE.Vector3(BASKET_X,tall?2.5:2.15,BASKET_Z));camera.lookAt(look);controls.target.copy(look);camera.updateMatrixWorld();setZoom(tall?1.1:1.45);controller.start();game.open();moving(true);
  }
- function stop(){if(!active)return;active=false;controller.stop();panel.hidden=true;document.body.classList.remove('playing');audio?.game(null);if(aside)aside.hidden=false;controls.enabled=true;const forward=new THREE.Vector3(0,0,-1).applyQuaternion(snapshot.quaternion);walker.start(snapshot.position.x,snapshot.position.z,snapshot.position.x+forward.x,snapshot.position.z+forward.z);camera.quaternion.copy(snapshot.quaternion);invalidateShadow();}
- function kick(){if(!active)return;if(controller.state.phase==='finished'){controller.start();aim();invalidateShadow();}else controller.shoot();}
- function key(event){if(document.body.classList.contains('outbreak'))return;if(event.ctrlKey||event.metaKey||event.altKey)return;if(event.code!=='Escape'&&event.target?.tagName!=='CANVAS')return;
+ function stop(){if(!active)return;active=false;setZoom(1);controller.stop();net()?.still();game.close();document.body.classList.remove('playing');if(aside)aside.hidden=false;controls.enabled=true;const forward=new THREE.Vector3(0,0,-1).applyQuaternion(snapshot.quaternion);walker.start(snapshot.position.x,snapshot.position.z,snapshot.position.x+forward.x,snapshot.position.z+forward.z);camera.quaternion.copy(snapshot.quaternion);moving(false);}
+ function kick(){if(!active)return;if(controller.state.phase==='finished'){controller.start();game.aim();}else controller.shoot();}
+ function key(event){if(document.body.classList.contains('outbreak'))return;if(event.ctrlKey||event.metaKey||event.altKey)return;
   if(active&&event.code==='Escape'){event.preventDefault();event.stopImmediatePropagation();stop();}
-  else if(active&&event.code==='Space'&&!event.repeat){event.preventDefault();kick();}
-  else if(!active&&near&&event.code==='Enter'&&!event.repeat){event.preventDefault();start();}
+  else if(active){if(game.key(event)){event.preventDefault();event.stopImmediatePropagation();}}
+  else if(near&&event.code==='Enter'&&event.target?.tagName==='CANVAS'&&!event.repeat){event.preventDefault();start();}
  }
- prompt.addEventListener('click',start);exit.addEventListener('click',stop);shoot.addEventListener('click',kick);for(const range of ranges)range.addEventListener('input',aim);addEventListener('keydown',key,true);
- return {get active(){return active;},update(dt){near=!active&&walker.active&&!document.hidden&&document.hasFocus()&&root.worldToLocal(camera.position.clone()).distanceTo(new THREE.Vector3(SHOOT_X,camera.position.y,BASKET_Z))<5;prompt.hidden=!near;if(active&&!document.hidden&&controller.update(dt))invalidateShadow();},dispose(){if(active)stop();removeEventListener('keydown',key,true);prompt.remove();panel.remove();for(const part of legacyParts)part.visible=true;ball.remove(detailedBall);detailedBall.traverse(o=>{if(o.isMesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){for(const value of Object.values(mat))if(value?.isTexture)value.dispose();mat.dispose();}}});marker.geometry.dispose();marker.material.dispose();root.remove(marker);}};
+ prompt.addEventListener('click',start);addEventListener('keydown',key,true);
+ return {get active(){return active;},update(dt){near=!active&&walker.active&&!document.hidden&&document.hasFocus()&&root.worldToLocal(camera.position.clone()).distanceTo(new THREE.Vector3(SHOOT_X,camera.position.y,BASKET_Z))<5;prompt.hidden=!near;if(active&&!document.hidden)controller.update(dt);},dispose(){if(active)stop();removeEventListener('keydown',key,true);prompt.remove();game.dispose();for(const part of legacyParts)part.visible=true;ball.remove(detailedBall);detailedBall.traverse(o=>{if(o.isMesh){o.geometry.dispose();const mats=Array.isArray(o.material)?o.material:[o.material];for(const mat of mats){for(const value of Object.values(mat))if(value?.isTexture)value.dispose();mat.dispose();}}});marker.geometry.dispose();marker.material.dispose();root.remove(marker);}};
 }

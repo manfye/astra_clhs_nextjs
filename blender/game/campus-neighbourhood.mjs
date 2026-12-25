@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createCanopyLeaves} from './campus-leaves.mjs';
 
 // Illustrative Penang street colours; no entry records a particular house.
 const walls=['#f0ebdd','#e8dcc0','#f2efe6','#dfd3bd','#d9e0d6','#ead2b4','#e9e3d3','#cfd9dc'];
@@ -69,7 +70,7 @@ export function installNeighbourhood(asset,leafyCrown){
  const batches=new Map(),matrix=new THREE.Matrix4(),at=new THREE.Vector3(),size=new THREE.Vector3(),turn=new THREE.Quaternion(),up=new THREE.Vector3(0,1,0);
  const add=(kind,x,y,z,angle,sx,sy,sz,color)=>{
   const key=[kind,Math.floor(x/SECTOR),Math.floor(z/SECTOR)].join('/');
-  if(!batches.has(key))batches.set(key,{kind,matrices:[],colors:[]});
+  if(!batches.has(key))batches.set(key,{key,kind,matrices:[],colors:[]});
   const batch=batches.get(key);
   batch.matrices.push(matrix.compose(at.set(x,y,z),turn.setFromAxisAngle(up,angle),size.set(sx,sy,sz)).clone());batch.colors.push(color);
  };
@@ -83,9 +84,12 @@ export function installNeighbourhood(asset,leafyCrown){
  for(let i=0;i<trees.length;i+=5){
   const [x,z,radius,height,shade]=trees.slice(i,i+5),color=leafA.clone().lerp(leafB,shade),angle=shade*40;
   const reach=Math.hypot(x-7,z),near=leafyCrown&&reach<230;
-  // Nearby trees also keep a plain crown, shown in place of the leaves on Low.
-  add(near?'plain':'crown',x,height-radius*.8,z,angle,radius*(1+.15*Math.sin(angle)),radius*.8,radius,color);
-  if(near){
+  const round=radius*(1+.15*Math.sin(angle));
+  if(!near)add('crown',x,height-radius*.8,z,angle,round,radius*.8,radius,color);
+  else{
+   // On Low, a dark core fills a light shell of leaves, so few sprays still read as a full crown.
+   add('plain',x,height-radius*.84,z,angle,round*.74,radius*.56,radius*.74,color.clone().multiplyScalar(.62));
+   add('sprays',x,height-radius*.8,z,angle,round*1.12,radius*.9,radius*1.12,new THREE.Color().setHSL(.25+shade*.04,.14,.88+shade*.10));
    const leaves=new THREE.Color().setHSL(.25+shade*.04,.14,.74+shade*.16),paired=reach<150;
    add('leaves',x+Math.cos(angle)*radius*(paired?.35:0),height-radius*.78,z+Math.sin(angle)*radius*(paired?.35:0),angle,radius*(paired?.85:1),radius*.76,radius*(paired?.85:1),leaves);
    // A second offset crown breaks up the repeated canopy beside the school.
@@ -100,11 +104,11 @@ export function installNeighbourhood(asset,leafyCrown){
  const round=crownGeometry();
  const trunk=new THREE.CylinderGeometry(.7,1,1,5,1,true).translate(0,.5,0);
  const parts={single:[()=>shell(1,2,true),paint],double:[()=>shell(2,2,true),paint],slab:[()=>shell(9,11,false),paint],roof:[gable,tile],
-  crown:[()=>round,leaf],plain:[()=>round,leaf],trunk:[()=>trunk,bark],leaves:[()=>leafyCrown.geometry,leafyCrown?.material]};
+  crown:[()=>round,leaf],plain:[()=>round,leaf],trunk:[()=>trunk,bark],leaves:[()=>leafyCrown.geometry,leafyCrown?.material],sprays:[()=>createCanopyLeaves(4,true),leafyCrown?.material]};
  const geometries=new Map(),used=new Set(),sectors=[];
- for(const {kind,matrices,colors} of batches.values()){
+ for(const {key,kind,matrices,colors} of batches.values()){
   const [make,material]=parts[kind];if(!geometries.has(kind))geometries.set(kind,make());used.add(material);
-  const mesh=new THREE.InstancedMesh(geometries.get(kind),material,matrices.length);mesh.name='Neighbourhood / '+kind;
+  const mesh=new THREE.InstancedMesh(geometries.get(kind),material,matrices.length);mesh.name='Neighbourhood / '+kind;mesh.userData.sight='Neighbourhood '+key;
   matrices.forEach((m,i)=>{mesh.setMatrixAt(i,m);mesh.setColorAt(i,colors[i]);});
   mesh.instanceMatrix.needsUpdate=mesh.instanceColor.needsUpdate=true;mesh.computeBoundingBox();mesh.computeBoundingSphere();
   mesh.receiveShadow=true;mesh.castShadow=kind!=='crown'&&kind!=='plain';asset.add(mesh);sectors.push({kind,mesh});
@@ -118,7 +122,7 @@ export function installNeighbourhood(asset,leafyCrown){
   let changed=false;
   for(const {kind,mesh} of sectors){
    const {center,radius}=mesh.boundingSphere;
-   const wanted=kind==='leaves'?quality!=='low':kind==='plain'?quality==='low'||!leafyCrown:true;
+   const wanted=kind==='leaves'?quality!=='low':kind==='plain'||kind==='sprays'?quality==='low':true;
    const visible=wanted&&camera.position.distanceTo(center)-radius<limit;
    if(mesh.visible!==visible){mesh.visible=visible;changed=true;}
   }

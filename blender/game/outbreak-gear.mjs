@@ -23,13 +23,15 @@ export function createGear(){
  function dress(asset){
   for(const [id,g] of Object.entries(displays.dress(asset))){
    for(const mesh of stand[id].children)mesh.geometry.dispose();stand[id]=g;
-   for(const s of slots)if(s.model&&s.id===id){s.model.removeFromParent();s.model=g.clone();s.model.position.y=.95;s.g.add(s.model);}
+   for(const s of slots)if(s.model&&s.id===id){s.model.removeFromParent();s.model=loose(id);s.g.add(s.model);}
   }
  }
+ /** Its own copy of a weapon, with a sun shadow that turns along with it. */
+ const loose=id=>{const model=stand[id].clone();model.traverse(o=>{if(o.isMesh)o.userData.movingShadow=true;});model.position.y=.95;return model;};
  const live=()=>slots.filter(s=>s.live);
  function put(kind,id,at,until){
   const s=slots.find(s=>!s.live)??slots.reduce((a,b)=>a.until<b.until?a:b);
-  s.model?.removeFromParent();s.model=stand[id].clone();s.model.position.y=.95;s.g.add(s.model);
+  s.model?.removeFromParent();s.model=loose(id);s.g.add(s.model);
   Object.assign(s,{kind,id,until,live:true});[s.ring.material,s.shaft.material]=lights[kind];s.g.position.set(at.x,at.floor,at.z);s.g.visible=true;return s;
  }
  const clear=kind=>{for(const s of slots)if(s.live&&(!kind||s.kind===kind)){s.live=false;s.g.visible=false;}};
@@ -38,7 +40,7 @@ export function createGear(){
  const tint=(g,hex)=>{const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');return g;};
  const parts=[tint(new THREE.CapsuleGeometry(.17,.46,5,18).translate(0,.42,0),0xb8432c),tint(new THREE.CylinderGeometry(.174,.174,.09,18).translate(0,.47,0),0xe8dfc4),tint(new THREE.CylinderGeometry(.16,.17,.06,18).translate(0,.04,0),0x33302c),tint(new THREE.CylinderGeometry(.035,.045,.12,10).translate(0,.88,0),0xa99c72),tint(new THREE.TorusGeometry(.09,.014,6,18).rotateX(Math.PI/2).translate(0,.93,0),0x33302c)].map(g=>g.index?g.toNonIndexed():g);
  const total=18,cans=new THREE.InstancedMesh(mergeGeometries(parts),new THREE.MeshStandardMaterial({name:'Gas canister',vertexColors:true,roughness:.45,metalness:.2}),total);for(const g of parts)g.dispose();
- cans.frustumCulled=false;cans.receiveShadow=true;root.add(cans);
+ cans.frustumCulled=false;cans.receiveShadow=cans.userData.movingShadow=true;root.add(cans);
  const shade=groundShadow(),shades=new THREE.InstancedMesh(shade.geometry.rotateX(-Math.PI/2).scale(.62,1,.86),shade.material,total);shades.frustumCulled=false;root.add(shades);
  const none=new THREE.Matrix4().makeScale(0,0,0),matrix=new THREE.Matrix4(),canisters=Array.from({length:total},()=>({live:false,x:0,y:0,z:0}));for(let i=0;i<total;i++){cans.setMatrixAt(i,none);shades.setMatrixAt(i,none);}let can=0;
  function addCanister(at){const i=can=(can+1)%total,c=canisters[i];Object.assign(c,{live:true,x:at.x,y:at.floor,z:at.z});cans.setMatrixAt(i,matrix.makeRotationY(i*1.7).setPosition(c.x,c.y,c.z));shades.setMatrixAt(i,matrix.makeTranslation(c.x,c.y+.019,c.z));cans.instanceMatrix.needsUpdate=shades.instanceMatrix.needsUpdate=true;return c;}

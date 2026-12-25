@@ -1,7 +1,7 @@
 // Run against a built explorer. The recess order only lives in the current document.
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
-const base=process.env.CAMPUS_TEST_URL??'http://127.0.0.1:3000';
+const base=process.env.CAMPUS_TEST_URL??'http://localhost:3000';
 const browser=await chromium.launch({channel:'chrome',args:process.platform==='darwin'?['--use-angle=metal']:['--enable-unsafe-swiftshader']});
 try{
  for(const mobile of [false,true]){

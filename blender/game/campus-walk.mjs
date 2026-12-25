@@ -10,18 +10,20 @@ export function installCampusWalk({camera,canvas,orbit,navigation,requestWalk,on
  const zone=document.createElement('div');zone.className='game-joystick-zone';zone.setAttribute('aria-label','Movement joystick');zone.innerHTML='<div class="game-joystick-base"><div class="game-joystick-knob"></div></div><span class="game-joystick-label">Drag to move</span>';document.body.append(zone);
  const base=zone.firstElementChild,knob=base.firstElementChild;
  const resetJoystick=()=>{far=false;analog.x=analog.y=0;joystickPointer=null;base.style.left='50%';base.style.top='50%';knob.style.transform='translate(-50%,-50%)';};
- const clear=()=>{keys.clear();lookPointer=null;resetJoystick();};
+ const waiting=new Set(),release=event=>{keys.delete(event.code);waiting.delete(event.code);};
+ const clear=()=>{waiting.clear();keys.clear();lookPointer=null;resetJoystick();};
  const stop=()=>{if(!active)return;active=false;settling=false;clear();zone.classList.remove('active');orbit.enabled=true;camera.getWorldDirection(forward);orbit.target.copy(camera.position).addScaledVector(forward,12);orbit.update();onState(false);invalidate();};
  const start=(x=7,z=-119,targetX=7,targetZ=-100,lookHeight,feet)=>{
   const standing=feet===undefined?(navigation.valid(x,z)?navigation.floorAt(x,z):null):navigation.standAt(x,z,feet);
   if(standing===null)return false;
-  floor=standing;clear();active=true;settling=false;orbit.enabled=false;camera.position.set(x,floor+1.68,z);camera.rotation.reorder('YXZ');camera.lookAt(targetX,lookHeight??camera.position.y,targetZ);zone.classList.add('active');canvas.focus({preventScroll:true});onState(true);invalidate();return true;};
+  floor=standing;const held=[...waiting];clear();for(const key of held)keys.add(key);active=true;settling=false;orbit.enabled=false;camera.position.set(x,floor+1.68,z);camera.rotation.reorder('YXZ');camera.lookAt(targetX,lookHeight??camera.position.y,targetZ);zone.classList.add('active');canvas.focus({preventScroll:true});onState(true);invalidate();return true;};
  function keydown(event){
   if(event.defaultPrevented||event.isComposing||event.ctrlKey||event.metaKey||event.altKey)return;
   if(!active){
    if(!requestWalk||event.repeat||!['KeyW','KeyA','KeyS','KeyD'].includes(event.code))return;
    if(event.target?.closest?.('input,textarea,select,[contenteditable]:not([contenteditable="false"]),dialog,[popover]'))return;
-   requestWalk();
+   // A walk may open a moment later. A key still held by then carries on.
+   waiting.add(event.code);requestWalk();
   }
   if(!active)return;
   if(event.code==='Escape'){stop();return;}
@@ -34,9 +36,9 @@ export function installCampusWalk({camera,canvas,orbit,navigation,requestWalk,on
   listen(window.parent,'keydown',event=>{
    if(!active&&(event.target===window.parent.document.body||event.target===window.parent.document.documentElement))keydown(event);
   });
-  listen(window.parent,'keyup',event=>keys.delete(event.code));
+  listen(window.parent,'keyup',release);
  }
- listen(window,'keyup',event=>keys.delete(event.code));listen(window,'blur',clear);listen(canvas,'blur',clear);listen(document,'visibilitychange',()=>{if(document.hidden)clear();});
+ listen(window,'keyup',release);listen(window,'blur',clear);listen(canvas,'blur',clear);listen(document,'visibilitychange',()=>{if(document.hidden)clear();});
  listen(canvas,'pointerdown',event=>{canvas.focus({preventScroll:true});if(!active||mouseFree&&event.pointerType==='mouse'||document.pointerLockElement===canvas||lookPointer!==null)return;lookPointer=event.pointerId;last=[event.clientX,event.clientY];canvas.setPointerCapture(event.pointerId);});
  function look(dx,dy){
   dx*=lookScale;dy*=lookScale;

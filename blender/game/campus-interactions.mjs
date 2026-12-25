@@ -1,13 +1,13 @@
 import * as THREE from 'three';
 import {createReflectionBudget} from './reflection-budget.mjs';
 import {disposeObject} from './campus-resources.mjs';
-import {warmSurfaces} from './campus-warm.mjs';
+import {drawFirst,warmSurfaces} from './campus-warm.mjs';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {bellInteraction} from './campus/bell-interaction.mjs';
 import {nearBell} from './campus/bell-proximity.mjs';
 import {MirrorDwell} from './campus/mirror-dwell.mjs';
 
-export function installCampusInteractions({renderer,audio,scene,campus,camera,walker,manifest,studentAsset={scene:new THREE.Group(),animations:[]},invalidate=()=>{}}){
+export function installCampusInteractions({renderer,audio,scene,campus,camera,walker,manifest,holdMirror=()=>false,studentAsset={scene:new THREE.Group(),animations:[]},invalidate=()=>{}}){
  const groups=manifest.groups,meshes=new Map();
  campus.traverse(o=>{if(o.isMesh&&o.userData.source_object)meshes.set(o.userData.source_object,o);});
  function members(label){return groups[label].objects.map(name=>{const mesh=meshes.get(name);if(!mesh)throw new Error(`Missing interactive mesh: ${name}`);return mesh;});}
@@ -25,8 +25,9 @@ export function installCampusInteractions({renderer,audio,scene,campus,camera,wa
   * first mirrored frame froze the page, so they are compiled a few at a time on the way there.
   */
  let mirrorReady=!renderer,preparing=false,stale=false,hasStudent=false,liveRange=12,closed=false;
+ const drawn=new Set();
  async function prepareMirror(){
-  if(!renderer||!hasStudent)return;
+  if(!renderer||!hasStudent||holdMirror())return;
   if(preparing){stale=true;return;}
   // Details loaded later change some surfaces. Hold the reflection until they are ready too.
   preparing=true;if(!mirrorActive)mirrorReady=false;
@@ -36,6 +37,7 @@ export function installCampusInteractions({renderer,audio,scene,campus,camera,wa
    await warmSurfaces({...shared,root:student,target:mirror.getRenderTarget()});
    for(const texture of new Set(studentTextures()))renderer.initTexture(texture);
    await warmSurfaces({...shared,target:mirror.getRenderTarget(),layers:mirror.camera.layers});
+   if(!mirrorActive)await drawFirst({...shared,target:mirror.getRenderTarget(),layers:mirror.camera.layers,also:[student],done:drawn});
   }catch(error){console.warn('Mirror preparation skipped',error);}
   finally{preparing=false;if(!closed){if(stale){stale=false;void prepareMirror();}else{mirrorReady=true;if(camera.position.distanceTo(mirror.position)<liveRange)invalidate();}}}
  }
@@ -71,7 +73,7 @@ export function installCampusInteractions({renderer,audio,scene,campus,camera,wa
    clean=null;
   }
  }
- return {setDusty,get animating(){return bellRemaining>0||mirrorActive;},get reflectionRenders(){return reflectionRenders;},setQuality(quality){reflectionBudget.setQuality(quality);liveRange=quality==='low'?7:12;const target=mirror.getRenderTarget(),size=quality==='low'?256:512,samples=quality==='low'?0:4;if(target.width!==size||target.samples!==samples){target.samples=samples;target.setSize(size,size);target.dispose();}invalidate();},setStudent(asset){mixer.stopAllAction();mixer.uncacheRoot(studentAsset.scene);student.remove(studentAsset.scene);disposeObject(studentAsset.scene);studentAsset=asset;student.add(asset.scene);asset.scene.traverse(o=>o.layers.set(1));mixer=new THREE.AnimationMixer(asset.scene);for(const clip of asset.animations)mixer.clipAction(clip).play();hasStudent=true;void prepareMirror();},prepareMirror,update(dt,time){
+ return {setDusty,get animating(){return bellRemaining>0||mirrorActive;},get mirrored(){return mirrorActive;},get reflectionRenders(){return reflectionRenders;},setQuality(quality){reflectionBudget.setQuality(quality);liveRange=quality==='low'?7:12;const target=mirror.getRenderTarget(),size=quality==='low'?256:512,samples=quality==='low'?0:4;if(target.width!==size||target.samples!==samples){target.samples=samples;drawn.clear();target.setSize(size,size);target.dispose();}invalidate();},setStudent(asset){mixer.stopAllAction();mixer.uncacheRoot(studentAsset.scene);student.remove(studentAsset.scene);disposeObject(studentAsset.scene);studentAsset=asset;student.add(asset.scene);asset.scene.traverse(o=>o.layers.set(1));mixer=new THREE.AnimationMixer(asset.scene);for(const clip of asset.animations)mixer.clipAction(clip).play();hasStudent=true;void prepareMirror();},prepareMirror,update(dt,time){
   const previousBellAngle=bellPivot.rotation.z;
   const active=walker.active&&!document.hidden&&document.hasFocus();near=active&&nearBell(camera.position.x,camera.position.z);button.hidden=!near;bellRemaining=Math.max(0,bellRemaining-dt);bell.update(dt);
   const distance=camera.position.distanceTo(mirror.position),visible=active&&mirrorReady&&distance<liveRange&&(distance<7||Math.abs(camera.position.x-mirror.position.x)<4)&&camera.position.z<mirror.position.z-.15;

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {chromium} from 'playwright-core';
 
-const base=process.env.CAMPUS_TEST_URL??'http://127.0.0.1:3000';
+const base=process.env.CAMPUS_TEST_URL??'http://localhost:3000';
 const browser=await chromium.launch({channel:'chrome',args:process.platform==='darwin'?['--use-angle=metal']:['--enable-unsafe-swiftshader']});
 const errors=[];
 try{
@@ -177,6 +177,30 @@ try{
  await phone.getByRole('button',{name:'Leave game'}).tap();
  assert.equal(await phone.locator('#outbreak-hud').isVisible(),false);
  assert.equal(await phone.locator('a[href*="zombie-arena"]').count(),0);
+ // Phones held sideways: Safari's bars leave little height, and the notch pushes some controls inwards.
+ for(const [width,height,side] of [[844,280,47],[844,360,47],[667,290,0]]){
+  const view=await browser.newContext({isMobile:true,hasTouch:true,viewport:{width,height}}),page=await view.newPage();page.on('pageerror',e=>errors.push(e.message));
+  await (await view.newCDPSession(page)).send('Emulation.setSafeAreaInsetsOverride',{insets:{left:side,right:side,bottom:side?21:0}});
+  await page.goto(campusUrl.split('?')[0]);await page.locator('#outbreak-start:enabled').click({timeout:120000});await page.locator('#outbreak-play').click();await page.locator('.game-joystick-zone.active').waitFor();
+  const clashes=await page.evaluate(()=>{
+   for(const id of ['outbreak-upgrade','outbreak-beacon','outbreak-boss'])document.getElementById(id).hidden=false;
+   const parts=['#outbreak-aim','#outbreak-fire','#outbreak-reload','#outbreak-swap','#outbreak-bash','#outbreak-chime','#outbreak-pause','.game-joystick-base','#outbreak-upgrade','.shooter-health','.shooter-bars','.shooter-ammo'].map(q=>[q,document.querySelector(q).getBoundingClientRect()]),found=[];
+   parts.forEach(([p,a],i)=>{
+    if(a.left<0||a.top<0||a.right>innerWidth||a.bottom>innerHeight)found.push(p+' leaves the screen');
+    for(const [q,b] of parts.slice(i+1))if(Math.min(a.right,b.right)-Math.max(a.left,b.left)>.5&&Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top)>.5)found.push(p+' covers '+q);
+   });return found;
+  });
+  assert.deepEqual(clashes,[],'Game controls at '+width+' by '+height);
+  // Standing still ends the round. The next go is on screen at once, without a wall of zeros above it.
+  if(height===280){
+   await page.locator('#outbreak-menu[data-kind="result"]').waitFor({timeout:120000});await page.waitForTimeout(700);
+   assert.equal(await page.locator('#result-kills-row').isVisible(),false);assert.equal(await page.locator('#result-merits').textContent(),'+10');
+   const reach=async()=>page.evaluate(()=>['outbreak-menu-title','result-track','outbreak-again','outbreak-exit'].filter(id=>{const b=document.getElementById(id).getBoundingClientRect();return b.top<0||b.bottom>innerHeight||b.left<0||b.right>innerWidth;}));
+   assert.deepEqual(await reach(),[],'Result sideways');await page.setViewportSize({width:390,height:664});await page.waitForTimeout(300);assert.deepEqual(await reach(),[],'Result upright');
+   await page.locator('#outbreak-again').tap();await page.locator('#outbreak-hud').waitFor();
+  }
+  await view.close();
+ }
  assert.deepEqual(errors,[]);
  console.log('Briefing, firing, reload, aiming, weapon swap, bell, pause and resume, touch controls and legacy bookmark return passed.');
 }finally{await browser.close();}

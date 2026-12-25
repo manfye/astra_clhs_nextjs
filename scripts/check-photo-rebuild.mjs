@@ -43,6 +43,13 @@ old.position.set(0,8,-107.9);wing.position.set(-40,8,-107.9);root.add(old,wing);
 const replacement=new THREE.Group();replacement.add(new THREE.Mesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial()));
 installCentreBlock(root,replacement);
 assert.equal(old.geometry.attributes.position.count,0);assert(wing.geometry.attributes.position.count>0);
+// The block's own soft light: open in front of the wall, dim behind the stairs, released with the block.
+{const {installCentreLight,centreLight:{min,size,step}}=await import('../blender/game/campus-gallery-light.mjs');const {disposeObject}=await import('../blender/game/campus-resources.mjs');
+ const bytes=await readFile('blender/game/frontage/centre-light.bin'),at=(...p)=>{const [i,j,k]=p.map((v,n)=>Math.floor((v-min[n])/step));return bytes[(k*size[1]+j)*size[0]+i];};
+ assert(at(7,6,-108.7)>at(7,6,-103)*3,'the space behind the front wall is far dimmer than the forecourt');
+ const block=new THREE.Group(),wall=new THREE.MeshStandardMaterial(),pane=new THREE.MeshStandardMaterial({transparent:true});block.add(new THREE.Mesh(new THREE.BoxGeometry(),wall),new THREE.Mesh(new THREE.BoxGeometry(),pane));
+ assert.throws(()=>installCentreLight(block,bytes.subarray(1)),/Incomplete/);installCentreLight(block,bytes);const grid=wall.centreOpenness;assert(grid.isData3DTexture&&!pane.centreOpenness);installCentreLight(block,bytes);assert.equal(wall.centreOpenness,grid);
+ let freed=0;grid.addEventListener('dispose',()=>freed++);disposeObject(block);assert.equal(freed,1);}
 assert.throws(()=>installCentreBlock(root,new THREE.Group()),/Empty centre block/);
 
 // Neighbouring homes and trees stay outside the school and mapped buildings.
@@ -67,8 +74,9 @@ const neighbourhood=installNeighbourhood(asset,crown);
 assert(asset.userData.externalSetting,'The portable school model must be able to skip its neighbours');
 const camera=new THREE.PerspectiveCamera(),shown=kind=>asset.children.filter(o=>o.visible&&o.name==='Neighbourhood / '+kind).length;
 camera.position.set(7,1.7,-150);neighbourhood.update(camera,'low');const low=shown('double');
-assert.equal(shown('leaves'),0,'Low must use the simple crowns');assert(shown('plain')>0);
-neighbourhood.update(camera,'high');assert.equal(shown('plain'),0);assert(shown('leaves')>0&&shown('double')>low);
+assert.equal(shown('leaves'),0,'Low must use the simple crowns');assert(shown('plain')>0&&shown('sprays')===shown('plain'),'every simple crown has its light shell of leaves');
+assert(asset.children.find(o=>o.name==='Neighbourhood / sprays').geometry.index.count/3<=448,'the phone shell stays lighter than the distant crown');
+neighbourhood.update(camera,'high');assert.equal(shown('plain')+shown('sprays'),0);assert(shown('leaves')>0&&shown('double')>low);
 camera.position.y=130;neighbourhood.update(camera,'low');assert(shown('double')>low,'Overviews show every street');
 let instances=0,triangles=0;const resources=new Set();
 asset.traverse(o=>{if(!o.isInstancedMesh)return;instances+=o.count;triangles+=o.count*(o.geometry.index?.count??o.geometry.attributes.position.count)/3;resources.add(o.geometry).add(o.material);});
@@ -85,3 +93,8 @@ for(const x of [10.19,10.14,10.38,10.21]){
 }
 for(const other of [{x:10.19,y:.4,z:-109.02},{x:14,y:1.7,z:-107.7,wall:{nx:0,nz:-1}},{x:10.1,y:1.7,z:-60,wall:{nx:0,nz:-1}}])if(shownNote(other)!==other)throw Error('Other notes must not move');
 console.log('Earlier wall notes stay in view on the rebuilt frontage.');
+
+// Unmodelled rooms get depth once, only behind solid glass, and keep any earlier finish.
+{const {addWindowDepth}=await import('../blender/game/campus-window-depth.mjs');const group=new THREE.Group(),pane=new THREE.MeshStandardMaterial({name:'Form 6 / sheltered window glass'}),wall=new THREE.MeshStandardMaterial({name:'Gallery limewash'});let earlier=0;pane.onBeforeCompile=()=>earlier++;
+ group.add(new THREE.Mesh(new THREE.BoxGeometry(),pane),new THREE.Mesh(new THREE.BoxGeometry(),wall));assert.equal(addWindowDepth(group),1);assert.equal(addWindowDepth(group),0);
+ const shader={uniforms:{},vertexShader:'#include <project_vertex>',fragmentShader:'#include <opaque_fragment>'};pane.onBeforeCompile(shader);assert(earlier===1&&shader.vertexShader.includes('vPanePoint')&&shader.fragmentShader.includes('#include <opaque_fragment>'));}

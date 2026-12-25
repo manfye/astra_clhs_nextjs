@@ -25,7 +25,7 @@ try{
    proto.createOscillator=function(){window.audioProbe.voices++;return osc.call(this);};
   });
   const recordings=[];page.on('request',r=>{if(r.url().endsWith('.mp3'))recordings.push(r.url());});
-  await page.goto(process.env.CAMPUS_TEST_URL??'http://127.0.0.1:3000');
+  await page.goto(process.env.CAMPUS_TEST_URL??'http://localhost:3000');
   const view=page.frameLocator('iframe'),walk=view.locator('#walk:enabled');
   await walk.waitFor({timeout:120000});
   const frame=page.frames().find(f=>f.url().includes('/campus/'));

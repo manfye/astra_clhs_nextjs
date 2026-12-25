@@ -62,6 +62,8 @@ export function installCentreBlock(root,asset){
   mesh.castShadow=mesh.receiveShadow=true;
   // The gallery light bake predates this wall and would shade it as an interior.
   mesh.userData.skipGalleryBake=true;
+  // Casting from both faces closes the seams where sun slipped in between wall and ceiling.
+  if(/masonry|plaster|slab/.test(mesh.material.name))mesh.material.shadowSide=THREE.DoubleSide;
  });
  root.add(asset);return asset;
 }

@@ -215,6 +215,8 @@ try{
   const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1000,height:680},hasTouch:touch,isMobile:touch});
   await page.goto(base+'/campus/index.html?view=front-classroom');
   await page.locator('#walk:enabled').click({timeout:120000});
+  // A walk waits a moment for nearby details, so look around once it has begun.
+  await page.locator('body.walking').waitFor();
   const canvas=page.locator('body>canvas').first(), bounds=await canvas.boundingBox();
   // Turn toward the side wall using the real walk control.
   for(const drag of [220,225]){

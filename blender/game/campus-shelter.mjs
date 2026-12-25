@@ -31,7 +31,7 @@ export function installSchoolShelter(materials,library){
   if(m.schoolShelter===atlas)return;
   const prior=m.onBeforeCompile,key=m.customProgramCacheKey();
   m.schoolShelter=atlas;
-  m.customProgramCacheKey=()=>key+'/school-sky-v1';
+  m.customProgramCacheKey=()=>key+'/school-sky-v2';
   m.onBeforeCompile=function(shader,renderer){
    prior.call(this,shader,renderer);
    Object.assign(shader.uniforms,{schoolSky:{value:atlas},schoolOrigin:{value:origin},schoolSpacing:{value:spacing},
@@ -61,7 +61,9 @@ export function installSchoolShelter(materials,library){
      float front=max(abs(vSchoolPoint.x-7.5)-63.5,abs(vSchoolPoint.z+106.25)-5.75);
      float weight=mix(0.20,1.0,smoothstep(-0.3,1.5,front));
      float access=mix(1.,.32+.68*sky,weight);
-     reflectedLight.indirectDiffuse*=access;reflectedLight.indirectSpecular*=access;
+     // Where little sky is in view, the light left has bounced off cream walls and dry ground.
+     vec3 bounce=mix(vec3(1.05,0.995,0.92),vec3(1.),smoothstep(.15,.75,sky));
+     reflectedLight.indirectDiffuse*=access*bounce;reflectedLight.indirectSpecular*=access;
     }`);
   };
   m.needsUpdate=true;

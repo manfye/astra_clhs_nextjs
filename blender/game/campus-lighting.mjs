@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import {createMovingShadows} from './campus-moving-shadows.mjs';
 import {campusLightPreset} from './campus-light-presets.mjs';
 /** Cached, focus-following sun shadows. Geometry is static except for the bell. */
 export function installCampusLighting({scene,camera,renderer,sun,fill,controls,walker,canopyBatches}){
@@ -8,7 +9,7 @@ export function installCampusLighting({scene,camera,renderer,sun,fill,controls,w
  sun.shadow.mapSize.setScalar(coarse?1024:2048);sun.shadow.bias=-.00004;sun.shadow.normalBias=.08;
  sun.shadow.autoUpdate=false;scene.add(sun.target);
  const offset=new THREE.Vector3().fromArray(initial.direction),focus=new THREE.Vector3(),lastFocus=new THREE.Vector3(Infinity,Infinity,Infinity);
- let lastRadius=0,disposed=false;
+ let lastRadius=0,disposed=false,moving=null;
  function applyPreset(golden){
   const preset=campusLightPreset(golden);offset.fromArray(preset.direction);sun.color.set(preset.sun);sun.intensity=preset.intensity;
   if(fill){fill.color.set(preset.skyFill);fill.groundColor.set(preset.groundFill);fill.intensity=preset.fillIntensity;}
@@ -37,5 +38,10 @@ export function installCampusLighting({scene,camera,renderer,sun,fill,controls,w
   Object.assign(sun.shadow.camera,{left:-radius,right:radius,top:radius,bottom:-radius,near:1,far:650});sun.shadow.camera.updateProjectionMatrix();sun.target.updateMatrixWorld(true);sun.shadow.needsUpdate=true;
  }
  update(true);
- return {update,setQuality(quality){const size=quality==='low'?1024:2048;if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;}},setGoldenHour(golden){applyPreset(golden);update(true);},invalidate(){sun.shadow.needsUpdate=true;},dispose(){disposed=true;sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
+ return {update,setQuality(quality){const size=quality==='low'?1024:2048;if(sun.shadow.mapSize.x!==size){sun.shadow.mapSize.setScalar(size);sun.shadow.map?.dispose();sun.shadow.map=null;sun.shadow.needsUpdate=true;}},setGoldenHour(golden){applyPreset(golden);update(true);},invalidate(){sun.shadow.needsUpdate=true;},/** The next frame draws the school's shadow again. */get pending(){return sun.shadow.needsUpdate;},
+  /** Get the shadows of moving things ready ahead of the first game. */
+  prepareMoving(){moving??=createMovingShadows({renderer,scene,sun});},
+  /** Give the marked meshes in this group sun shadows that follow them, or stop with nothing. */
+  follow(group){if(group||moving)(moving??=createMovingShadows({renderer,scene,sun})).follow(group);},
+  dispose(){disposed=true;moving?.dispose();sun.shadow.map?.dispose();sun.shadow.mapPass?.dispose();scene.remove(sun.target);}};
 }

@@ -80,7 +80,7 @@ export async function createBreakables({campus,layout,walls,stopped=()=>false,pa
  // --- flying pieces
  const root=new THREE.Group();root.name='Broken furniture';
  const total=260,pieces=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),new THREE.MeshStandardMaterial({name:'Broken pieces',roughness:.85}),total);
- pieces.frustumCulled=false;pieces.receiveShadow=true;pieces.setColorAt(0,new THREE.Color());root.add(pieces);
+ pieces.frustumCulled=false;pieces.receiveShadow=pieces.userData.movingShadow=true;pieces.setColorAt(0,new THREE.Color());root.add(pieces);
  const none=new THREE.Matrix4().makeScale(0,0,0),bits=Array.from({length:total},()=>({life:0,rest:false,p:new THREE.Vector3(),v:new THREE.Vector3(),r:new THREE.Euler(),w:new THREE.Vector3(),size:new THREE.Vector3(),floor:0,drag:0}));
  for(let i=0;i<total;i++)pieces.setMatrixAt(i,none);
  const n=48,soft=new Uint8Array(n*n*4);for(let y=0;y<n;y++)for(let x=0;x<n;x++){const r=Math.hypot((x+.5)/n*2-1,(y+.5)/n*2-1);soft.set([255,255,255,Math.round(255*Math.max(0,1-r)**1.7)],(y*n+x)*4);}
